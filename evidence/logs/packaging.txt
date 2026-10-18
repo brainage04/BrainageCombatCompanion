@@ -1,0 +1,5 @@
+Both release jars embed brainage_combat_protocol 1.0.0, byte-identical sha256=db469906d07516671daebb82025cff9bf66f015a0afba291426d99b9de2c5644.
+The actual BM client GameTest also asserted exactly one loaded protocol mod with both parent mods present.
+Release companion ZIP inspection found no testmixin/ entries, RenderEvidence.class, PacketAudit.class, BmClientGameTest.class or CosmeticOnlyClientGameTest.class.
+Companion jar sha256=038d62f0dc2ee8ef1e8d5ebcd4d093b9b7d4797f1494c2ae60912b4617d849b0
+BM jar sha256=85c9000aa897a8c1ecf5678369dde10e02d3413c0f9ae06046b9fc0991395630

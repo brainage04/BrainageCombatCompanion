@@ -1,0 +1,18 @@
+{
+  "required": true,
+  "package": "io.github.brainage04.brainage_combat_companion.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "MinecraftMixin",
+    "PlayerMixin",
+    "ItemInHandRendererMixin",
+    "HudMixin",
+    "EquipmentLayerRendererMixin",
+    "GameRendererMixin",
+    "CameraMixin",
+    "FishingHookRendererMixin",
+    "HumanoidModelMixin",
+    "AbstractSoundInstanceMixin"
+  ],
+  "injectors": {"defaultRequire": 1}
+}

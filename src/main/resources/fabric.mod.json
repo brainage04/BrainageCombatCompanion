@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "${mod_id}",
+  "version": "${mod_version}",
+  "name": "${mod_name}",
+  "description": "Server-agreed classic combat presentation for Brainage Minigames. Other servers are cosmetic-only, off by default.",
+  "authors": ["brainage04"],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["io.github.brainage04.brainage_combat_companion.CombatCompanion"],
+    "modmenu": ["io.github.brainage04.brainage_combat_companion.CompanionModMenu"]
+  },
+  "mixins": ["brainage_combat_companion.mixins.json"],
+  "depends": {"fabricloader": ">=${loader_version}", "minecraft": "~${minecraft_version}", "java": ">=${java_version}", "fabric-api": "*", "brainage_combat_protocol": "1.0.0"},
+  "suggests": {"modmenu": "*"}
+}

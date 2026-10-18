@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "io.github.brainage04.brainage_combat_companion.testmixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": ["PacketAuditMixin", "SoundAuditMixin", "RenderFrameMixin"],
+  "injectors": {"defaultRequire": 1}
+}

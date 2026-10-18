@@ -1,0 +1,22 @@
+package io.github.brainage04.brainage_combat_companion.testmixin;
+
+import io.github.brainage04.brainage_combat_companion.PacketAudit;
+import net.minecraft.client.multiplayer.ClientCommonPacketListenerImpl;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ServerboundAttackPacket;
+import net.minecraft.network.protocol.game.ServerboundSwingPacket;
+import net.minecraft.network.protocol.game.ServerboundUseItemPacket;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+@Mixin(ClientCommonPacketListenerImpl.class)
+abstract class PacketAuditMixin {
+    @Inject(method = "send", at = @At("HEAD"))
+    private void companionTest$packet(Packet<?> packet, CallbackInfo ci) {
+        if (packet instanceof ServerboundAttackPacket) PacketAudit.attacks++;
+        if (packet instanceof ServerboundSwingPacket) PacketAudit.swings++;
+        if (packet instanceof ServerboundUseItemPacket) PacketAudit.uses++;
+    }
+}

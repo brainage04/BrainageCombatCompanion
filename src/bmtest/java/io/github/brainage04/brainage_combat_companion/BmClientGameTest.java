@@ -1,0 +1,315 @@
+package io.github.brainage04.brainage_combat_companion;
+
+import com.mojang.authlib.GameProfile;
+import io.github.brainage04.brainage_combat.protocol.CombatStatePayload;
+import io.github.brainage04.brainage_minigames.BrainageMinigames;
+import io.github.brainage04.brainage_minigames.game.GameSetting;
+import io.github.brainage04.brainage_minigames.game.Match;
+import io.github.brainage04.brainage_minigames.game.MatchException;
+import io.github.brainage04.brainage_minigames.game.MatchManager;
+import io.github.brainage04.brainage_minigames.game.Minigames;
+import io.github.brainage04.brainage_minigames.game.SettingsStorage;
+import io.github.brainage04.brainage_minigames.game.TeamLayout;
+import io.github.brainage04.brainage_minigames.game.arena.BoxArena;
+import io.github.brainage04.fabricmoddingconventions.ClientGameTestServers;
+import io.netty.channel.embedded.EmbeddedChannel;
+import java.util.UUID;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
+import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+
+@SuppressWarnings("UnstableApiUsage")
+public final class BmClientGameTest implements FabricClientGameTest {
+    private Match match;
+    private ServerPlayer opponent;
+    private EmbeddedChannel channel;
+
+    @Override
+    public void runTest(ClientGameTestContext context) {
+        check(
+                FabricLoader.getInstance().isModLoaded("brainage_minigames"),
+                "BM integration run did not load BM");
+        check(
+                FabricLoader.getInstance().getAllMods().stream()
+                                .filter(
+                                        mod ->
+                                                mod.getMetadata()
+                                                        .getId()
+                                                        .equals("brainage_combat_protocol"))
+                                .count()
+                        == 1,
+                "Protocol mod was loaded more than once");
+        ClientGameTestServers.withDedicatedServer(
+                context,
+                CosmeticOnlyClientGameTest.localServerProperties(),
+                "Local BM combat integration",
+                server -> {
+                    try {
+                        context.waitFor(client -> CombatCompanion.POLICY.agreed());
+                        checkMode(context, "26.2", false);
+                        server.runOnServer(this::openMatch);
+                        context.waitTicks(4);
+                        for (int value : new int[] {0, 1, 2, 0}) {
+                            server.runOnServer(
+                                    mc -> {
+                                        mc.getCommands()
+                                                .performPrefixedCommand(
+                                                        mc.createCommandSourceStack(),
+                                                        "gamerule brainage_minigames:combat_mode "
+                                                                + value);
+                                    });
+                            String mode = value == 0 ? "26.2" : value == 1 ? "1.8" : "1.7";
+                            context.waitFor(client -> CombatCompanion.POLICY.mode().equals(mode));
+                            checkMode(context, mode, value != 0);
+                            CosmeticOnlyClientGameTest.verifySoundMapping(context, value != 0);
+                            attackDuringUse(context, server, value != 0);
+                            server.runOnServer(
+                                    mc -> {
+                                        opponent.setInvulnerable(true);
+                                        opponent.teleportTo(4.5, 100, 4.5);
+                                    });
+                            if (value != 0 || !RenderEvidence.hasModern())
+                                RenderEvidence.capture(context, server, mode);
+                            server.runOnServer(
+                                    mc -> {
+                                        channel.flushOutbound();
+                                        check(
+                                                channel.outboundMessages().stream()
+                                                        .noneMatch(
+                                                                packet ->
+                                                                        packet
+                                                                                        instanceof
+                                                                                        ClientboundCustomPayloadPacket
+                                                                                                custom
+                                                                                && custom.payload()
+                                                                                        .type()
+                                                                                        .id()
+                                                                                        .equals(
+                                                                                                CombatStatePayload
+                                                                                                        .TYPE
+                                                                                                        .id())),
+                                                "Vanilla opponent received companion payload");
+                                    });
+                        }
+                        // Per-game settings apply to newly opened matches, not an existing
+                        // snapshot.
+                        server.runOnServer(
+                                mc ->
+                                        mc.getCommands()
+                                                .performPrefixedCommand(
+                                                        mc.createCommandSourceStack(),
+                                                        "minigames settings classic combat_mode 2"));
+                        context.waitTicks(3);
+                        checkMode(context, "26.2", false);
+                        server.runOnServer(
+                                mc -> {
+                                    MatchManager.stop(match);
+                                    mc.getPlayerList().remove(opponent);
+                                    channel.finishAndReleaseAll();
+                                    openMatch(mc);
+                                });
+                        context.waitFor(client -> CombatCompanion.POLICY.mode().equals("1.7"));
+                        server.runOnServer(
+                                mc ->
+                                        mc.getPlayerList()
+                                                .getPlayers()
+                                                .getFirst()
+                                                .setGameMode(GameType.SPECTATOR));
+                        context.waitFor(client -> CombatCompanion.POLICY.mode().equals("26.2"));
+                        checkMode(context, "26.2", false);
+                        server.runOnServer(
+                                mc ->
+                                        mc.getPlayerList()
+                                                .getPlayers()
+                                                .getFirst()
+                                                .setGameMode(GameType.SURVIVAL));
+                        context.waitFor(client -> CombatCompanion.POLICY.mode().equals("1.7"));
+                        server.runOnServer(mc -> MatchManager.stop(match));
+                        context.waitFor(client -> CombatCompanion.POLICY.mode().equals("26.2"));
+                        checkMode(context, "26.2", false);
+                    } finally {
+                        server.runOnServer(
+                                mc -> {
+                                    if (match != null) MatchManager.stop(match);
+                                    if (opponent != null) mc.getPlayerList().remove(opponent);
+                                    if (channel != null) channel.finishAndReleaseAll();
+                                });
+                    }
+                });
+        context.runOnClient(
+                client ->
+                        check(
+                                !CombatCompanion.POLICY.agreed(),
+                                "Disconnect retained BM authority"));
+    }
+
+    private void attackDuringUse(
+            ClientGameTestContext context, TestDedicatedServerContext server, boolean allowed) {
+        server.runOnServer(
+                mc -> {
+                    var player = mc.getPlayerList().getPlayers().getFirst();
+                    player.getInventory().clearContent();
+                    player.setItemInHand(
+                            net.minecraft.world.InteractionHand.MAIN_HAND,
+                            new net.minecraft.world.item.ItemStack(
+                                    net.minecraft.world.item.Items.BOW));
+                    player.getInventory()
+                            .setItem(
+                                    9,
+                                    new net.minecraft.world.item.ItemStack(
+                                            net.minecraft.world.item.Items.ARROW, 64));
+                    player.teleportTo(0.5, 100, 0.5);
+                    player.setYRot(0);
+                    player.setXRot(0);
+                    opponent.teleportTo(0.5, 100, 2.5);
+                    opponent.getInventory().clearContent();
+                    opponent.setInvulnerable(false);
+                    opponent.setHealth(20);
+                    opponent.invulnerableTime = 0;
+                    for (var pos : net.minecraft.core.BlockPos.betweenClosed(-3, 99, -3, 3, 101, 4))
+                        player.level()
+                                .setBlock(
+                                        pos,
+                                        pos.getY() == 99
+                                                ? Blocks.SMOOTH_STONE.defaultBlockState()
+                                                : Blocks.AIR.defaultBlockState(),
+                                        3);
+                });
+        context.waitTicks(8);
+        context.runOnClient(
+                client -> {
+                    client.player.setYRot(0);
+                    client.player.setXRot(0);
+                    client.player.getInventory().setSelectedSlot(0);
+                });
+        context.waitFor(
+                client ->
+                        client.hitResult instanceof net.minecraft.world.phys.EntityHitResult hit
+                                && hit.getEntity().getUUID().equals(opponent.getUUID()));
+        context.getInput().holdMouse(1);
+        context.waitTicks(3);
+        context.runOnClient(
+                client -> {
+                    check(client.player.isUsingItem(), "Bow use was not active");
+                    PacketAudit.reset();
+                });
+        context.getInput().holdMouse(0);
+        context.waitTick();
+        context.getInput().releaseMouse(0);
+        context.runOnClient(
+                client -> {
+                    check(
+                            PacketAudit.attacks == (allowed ? 1 : 0),
+                            "Attack/use packet count did not follow explicit permission");
+                    check(client.player.isUsingItem(), "Attack cancelled bow use");
+                });
+        context.waitTicks(2);
+        server.runOnServer(
+                mc ->
+                        check(
+                                allowed ? opponent.getHealth() < 20 : opponent.getHealth() == 20,
+                                "Server hit acceptance did not follow the agreed combat mode"));
+        context.getInput().releaseMouse(1);
+        context.waitTicks(3);
+    }
+
+    private void openMatch(MinecraftServer server) {
+        ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
+        var cookie =
+                CommonListenerCookie.createInitial(
+                        new GameProfile(UUID.randomUUID(), "cc_opponent"), false);
+        opponent =
+                new ServerPlayer(
+                        server,
+                        server.overworld(),
+                        cookie.gameProfile(),
+                        cookie.clientInformation());
+        var connection = new Connection(PacketFlow.SERVERBOUND);
+        // This recorded vanilla client remains connected throughout the screenshot sequence.
+        channel =
+                new EmbeddedChannel(
+                        new io.netty.channel.ChannelOutboundHandlerAdapter() {
+                            @Override
+                            public void write(
+                                    io.netty.channel.ChannelHandlerContext context,
+                                    Object packet,
+                                    io.netty.channel.ChannelPromise promise)
+                                    throws Exception {
+                                super.write(context, packet, promise);
+                                if (packet
+                                        instanceof
+                                        net.minecraft.network.protocol.common
+                                                        .ClientboundKeepAlivePacket
+                                                keepAlive)
+                                    opponent.connection.handleKeepAlive(
+                                            new net.minecraft.network.protocol.common
+                                                    .ServerboundKeepAlivePacket(keepAlive.getId()));
+                            }
+                        },
+                        connection);
+        server.getPlayerList().placeNewPlayer(connection, opponent, cookie);
+        opponent.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
+        var countdown = Minigames.CLASSIC.setting(GameSetting.COUNTDOWN_SECONDS).orElseThrow();
+        SettingsStorage.set(server, Minigames.CLASSIC, countdown, 0);
+        try {
+            match =
+                    MatchManager.open(
+                            server,
+                            Minigames.CLASSIC,
+                            TeamLayout.parse("1v1").orElseThrow(),
+                            BrainageMinigames.id("kits/barebones"),
+                            (ignored, settings) ->
+                                    BoxArena.open(
+                                            server.overworld(),
+                                            21,
+                                            Blocks.SMOOTH_STONE.defaultBlockState()));
+            MatchManager.join(player, match, 1);
+            MatchManager.join(opponent, match, 2);
+        } catch (MatchException exception) {
+            throw new AssertionError(exception);
+        } finally {
+            SettingsStorage.reset(server, Minigames.CLASSIC, countdown);
+        }
+    }
+
+    private static void checkMode(ClientGameTestContext context, String mode, boolean legacy) {
+        context.runOnClient(
+                client -> {
+                    check(CombatCompanion.POLICY.mode().equals(mode), "Wrong synchronized mode");
+                    check(
+                            CombatCompanion.POLICY.noAttackCooldown() == legacy,
+                            "Wrong no-cooldown permission");
+                    check(
+                            CombatCompanion.POLICY.attackWhileUsing() == legacy,
+                            "Wrong attack/use permission");
+                    var chargeProbe =
+                            new net.minecraft.world.item.ItemStack(
+                                    net.minecraft.world.item.Items.DIAMOND_SWORD);
+                    chargeProbe.set(
+                            net.minecraft.core.component.DataComponents.MINIMUM_ATTACK_CHARGE,
+                            1.0F);
+                    client.player.resetAttackStrengthTicker();
+                    check(
+                            client.player.cannotAttackWithItem(chargeProbe, 0) != legacy,
+                            "The real client minimum-charge gate ignored server permission");
+                    for (Cosmetic feature : Cosmetic.values())
+                        check(
+                                CombatCompanion.enabled(feature) == legacy,
+                                "Preset did not follow BM mode");
+                });
+    }
+
+    private static void check(boolean condition, String message) {
+        if (!condition) throw new AssertionError(message);
+    }
+}

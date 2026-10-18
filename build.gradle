@@ -1,0 +1,53 @@
+import org.gradle.api.attributes.LibraryElements
+
+plugins {
+    id 'io.github.brainage04.fabric-mod-conventions' version '2.4.26'
+    id 'io.github.brainage04.java-quality-conventions' version '2.4.26'
+    id 'io.github.brainage04.production-gametests' version '2.4.26'
+    id 'io.github.brainage04.client-gametest-recorder' version '2.4.26'
+}
+repositories {
+    maven { url = 'https://maven.terraformersmc.com/releases/' }
+}
+dependencies {
+    implementation 'io.github.brainage04:brainage-combat-protocol:1.0.0'
+    include 'io.github.brainage04:brainage-combat-protocol:1.0.0'
+    compileOnly('com.terraformersmc:modmenu:20.0.1') { exclude group: 'net.fabricmc.fabric-api' }
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.13.4'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+productionGameTests.includeServer = false
+clientGameTestRecorder.guiScale = '2'
+
+
+def withBm = providers.gradleProperty('withBmTests').map(Boolean::parseBoolean).getOrElse(false)
+if (withBm) {
+    sourceSets.gametest.java.srcDir('src/bmtest/java')
+    dependencies {
+        // BM's release jar merges common classes; its classes-directory variant does not.
+        gametestCompileOnly('io.github.brainage04.brainage_minigames:brainage_minigames:1.0.0') {
+            attributes {
+                attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements, LibraryElements.JAR))
+            }
+        }
+        if (providers.gradleProperty('bmRuntimeJar').isPresent()) {
+            gametestRuntimeOnly files(providers.gradleProperty('bmRuntimeJar').get())
+            productionRuntimeMods files(providers.gradleProperty('bmRuntimeJar').get())
+        } else {
+            gametestRuntimeOnly 'io.github.brainage04.brainage_minigames:brainage_minigames:1.0.0'
+            productionRuntimeMods 'io.github.brainage04.brainage_minigames:brainage_minigames:1.0.0'
+        }
+    }
+}
+def testProfile = withBm ? (providers.gradleProperty('bmRuntimeJar').isPresent() ? 'bm-baseline' : 'bm') : 'nonbm'
+productionGameTests.clientRunDir = layout.buildDirectory.dir("run/${testProfile}")
+productionGameTests.clientJvmArgs.add('-Xmx4G')
+productionGameTests.clientJvmArgs.add("-Dcompanion.evidence=${file('evidence/screenshots').absolutePath}")
+productionGameTests.clientProgramArgs.addAll(['--width', '1280', '--height', '720'])
+tasks.named('processGametestResources') {
+    inputs.property 'testEntrypoint', withBm ? 'BmClientGameTest' : 'CosmeticOnlyClientGameTest'
+    filesMatching('fabric.mod.json') {
+        expand(mod_id: mod_id, mod_version: mod_version, mod_name: mod_name,
+                testEntrypoint: withBm ? 'BmClientGameTest' : 'CosmeticOnlyClientGameTest')
+    }
+}

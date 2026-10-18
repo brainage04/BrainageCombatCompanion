@@ -1,0 +1,27 @@
+pluginManagement {
+    repositories {
+        maven { url = uri('../FabricModdingConventions/build/local-repo') }
+        maven { url = 'https://maven.fabricmc.net/' }
+        maven { url = 'https://maven.architectury.dev/' }
+        mavenCentral()
+        gradlePluginPortal()
+    }
+    resolutionStrategy.eachPlugin {
+        def modules = [
+            'io.github.brainage04.fabric-mod-conventions': 'fabric-mod-conventions-gradle',
+            'io.github.brainage04.production-gametests': 'production-gametests-gradle',
+            'io.github.brainage04.client-gametest-recorder': 'client-gametest-recorder-gradle',
+            'io.github.brainage04.java-quality-conventions': 'java-quality-conventions-gradle'
+        ]
+        if (modules[requested.id.id]) {
+            useModule("io.github.brainage04:${modules[requested.id.id]}:${requested.version}")
+        }
+    }
+}
+rootProject.name = 'BrainageCombatCompanion'
+includeBuild(providers.gradleProperty('bmCheckout').getOrElse('../BrainageMinigames')) {
+    dependencySubstitution {
+        substitute module('io.github.brainage04:brainage-combat-protocol') using project(':protocol')
+        substitute module('io.github.brainage04.brainage_minigames:brainage_minigames') using project(':fabric')
+    }
+}

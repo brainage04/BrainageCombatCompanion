@@ -1,0 +1,200 @@
+package io.github.brainage04.brainage_combat_companion;
+
+import java.nio.file.Path;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
+import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
+import net.minecraft.client.CameraType;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+
+@SuppressWarnings("UnstableApiUsage")
+public final class RenderEvidence {
+    private static boolean modern;
+
+    /** Test-only hold during extraction: screenshot readback must not refill an empty bar. */
+    public static boolean emptyChargeFrame;
+
+    private RenderEvidence() {}
+
+    public static boolean hasModern() {
+        return modern;
+    }
+
+    public static void capture(
+            ClientGameTestContext context, TestDedicatedServerContext server, String mode) {
+        if (mode.equals("26.2")) modern = true;
+        String prefix = mode.replace('.', '_');
+        server.runOnServer(
+                mc -> {
+                    ServerPlayer player = mc.getPlayerList().getPlayers().getFirst();
+                    player.setGameMode(GameType.SURVIVAL);
+                    player.getInventory().clearContent();
+                    player.getInventory().setItem(0, new ItemStack(Items.DIAMOND_SWORD));
+                    player.getInventory().setItem(1, new ItemStack(Items.BOW));
+                    player.getInventory().setItem(2, new ItemStack(Items.FISHING_ROD));
+                    player.getInventory().setItem(3, new ItemStack(Items.APPLE, 8));
+                    player.getInventory().setItem(9, new ItemStack(Items.ARROW, 64));
+                    player.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
+                    player.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
+                    player.setItemSlot(EquipmentSlot.LEGS, new ItemStack(Items.IRON_LEGGINGS));
+                    player.setItemSlot(EquipmentSlot.FEET, new ItemStack(Items.IRON_BOOTS));
+                    player.getFoodData().setFoodLevel(10);
+                    player.setHealth(20);
+                    player.teleportTo(0.5, 100, 0.5);
+                    for (BlockPos pos : BlockPos.betweenClosed(-5, 99, -5, 5, 101, 5)) {
+                        player.level()
+                                .setBlock(
+                                        pos,
+                                        pos.getY() == 99
+                                                ? Blocks.SMOOTH_STONE.defaultBlockState()
+                                                : Blocks.AIR.defaultBlockState(),
+                                        3);
+                    }
+                });
+        context.runOnClient(
+                client -> {
+                    client.options.setCameraType(CameraType.FIRST_PERSON);
+                    client.options
+                            .attackIndicator()
+                            .set(net.minecraft.client.AttackIndicatorStatus.CROSSHAIR);
+                    client.player.setYRot(0);
+                    client.player.setXRot(12);
+                    client.player.getInventory().setSelectedSlot(0);
+                    CombatCompanion.CONFIG.reset();
+                });
+        context.waitTicks(20);
+        prepareCapture(context);
+        shot(context, prefix + "-sword-idle");
+        context.getInput().holdMouse(0);
+        context.waitTick();
+        context.getInput().releaseMouse(0);
+        shot(context, prefix + "-sword-swing-1");
+        context.waitTicks(2);
+        shot(context, prefix + "-sword-swing-3");
+        context.waitTicks(8);
+        context.getInput().holdMouse(1);
+        context.waitTicks(3);
+        shot(context, prefix + "-sword-block");
+        context.getInput().holdMouse(0);
+        context.waitTick();
+        context.getInput().releaseMouse(0);
+        shot(context, prefix + "-block-hit-1");
+        context.waitTicks(2);
+        shot(context, prefix + "-block-hit-3");
+        context.getInput().releaseMouse(1);
+        context.waitTicks(8);
+        select(context, 1);
+        context.getInput().holdMouse(1);
+        context.waitTicks(10);
+        shot(context, prefix + "-bow-draw-10");
+        context.waitTicks(10);
+        shot(context, prefix + "-bow-draw-20");
+        context.getInput().releaseMouse(1);
+        context.waitTicks(4);
+        select(context, 2);
+        context.getInput().holdMouse(1);
+        context.waitTick();
+        context.getInput().releaseMouse(1);
+        context.waitTicks(4);
+        shot(context, prefix + "-rod-cast");
+        context.getInput().holdMouse(1);
+        context.waitTick();
+        context.getInput().releaseMouse(1);
+        shot(context, prefix + "-rod-retrieve");
+        select(context, 3);
+        context.getInput().holdMouse(1);
+        context.waitTicks(12);
+        shot(context, prefix + "-eat-12");
+        context.waitTicks(6);
+        shot(context, prefix + "-eat-18");
+        context.getInput().releaseMouse(1);
+        context.waitTicks(3);
+        select(context, 0);
+        context.getInput().holdShift();
+        context.waitTick();
+        shot(context, prefix + "-sneak-first-tick");
+        context.waitTicks(3);
+        shot(context, prefix + "-sneak-settled");
+        context.runOnClient(client -> client.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+        shot(context, prefix + "-sneak-body");
+        context.getInput().releaseShift();
+        context.waitTicks(3);
+        server.runOnServer(
+                mc -> {
+                    var player = mc.getPlayerList().getPlayers().getFirst();
+                    player.invulnerableTime = 0;
+                    var attacker = mc.getPlayerList().getPlayers().get(1);
+                    player.hurtServer(
+                            player.level(), player.damageSources().playerAttack(attacker), 2);
+                });
+        context.waitTick();
+        shot(context, prefix + "-armour-hurt");
+        context.runOnClient(client -> client.options.setCameraType(CameraType.FIRST_PERSON));
+        shot(context, prefix + "-hurt-tilt");
+        context.waitTicks(15);
+        context.runOnClient(client -> emptyChargeFrame = true);
+        try {
+            shot(context, prefix + "-cooldown-empty");
+        } finally {
+            context.runOnClient(client -> emptyChargeFrame = false);
+        }
+        server.runOnServer(
+                mc ->
+                        mc.getPlayerList()
+                                .getPlayers()
+                                .getFirst()
+                                .setItemInHand(
+                                        InteractionHand.OFF_HAND,
+                                        new ItemStack(Items.GOLDEN_APPLE)));
+        context.waitTicks(3);
+        shot(context, prefix + "-offhand-preserved");
+    }
+
+    private static void select(ClientGameTestContext context, int slot) {
+        context.runOnClient(client -> client.player.getInventory().setSelectedSlot(slot));
+        context.waitTicks(6);
+    }
+
+    static void prepareCapture(ClientGameTestContext context) {
+        context.runOnClient(
+                client -> {
+                    client.options.guiScale().set(2);
+                    client.resizeGui();
+                    client.gui.hud.clearTitles();
+                    client.gui.hud.getChat().clearMessages(false);
+                    client.gui.toastManager().clear();
+                });
+    }
+
+    static void shot(ClientGameTestContext context, String name) {
+        Path screenshot =
+                context.takeScreenshot(
+                        TestScreenshotOptions.of(name)
+                                .disableCounterPrefix()
+                                .withSize(1280, 720)
+                                .withDestinationDir(
+                                        Path.of(
+                                                System.getProperty(
+                                                        "companion.evidence",
+                                                        "evidence/screenshots"))));
+        try {
+            var image = javax.imageio.ImageIO.read(screenshot.toFile());
+            if (image == null)
+                throw new AssertionError("Screenshot was not a decodable image: " + name);
+            int first = image.getRGB(0, 0);
+            for (int y = 0; y < image.getHeight(); y += 16)
+                for (int x = 0; x < image.getWidth(); x += 16)
+                    if (image.getRGB(x, y) != first) return;
+            throw new AssertionError("Screenshot is blank; rendering did not complete: " + name);
+        } catch (java.io.IOException exception) {
+            throw new AssertionError("Cannot read captured screenshot " + name, exception);
+        }
+    }
+}
