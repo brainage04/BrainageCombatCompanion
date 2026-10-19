@@ -3,6 +3,7 @@ package io.github.brainage04.brainage_combat_companion.mixin;
 import io.github.brainage04.brainage_combat_companion.CombatCompanion;
 import io.github.brainage04.brainage_combat_companion.Cosmetic;
 import io.github.brainage04.brainage_combat_companion.LegacyCritParticle;
+import io.github.brainage04.brainage_combat_companion.LegacyParticleSprites;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.CritParticle;
 import net.minecraft.client.particle.Particle;
@@ -49,7 +50,9 @@ abstract class CritParticleProviderMixin {
                             xa,
                             ya,
                             za,
-                            sprite.get(random),
+                            type == ParticleTypes.ENCHANTED_HIT
+                                    ? sprite.get(random)
+                                    : LegacyParticleSprites.critical(),
                             CombatCompanion.style17(),
                             type == ParticleTypes.ENCHANTED_HIT));
         }

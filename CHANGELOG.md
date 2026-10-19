@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Restore the historical critical sprite's missing pixel and both hit particles' UV inset. Generate the separate legacy texture from installed vanilla resources without bundling or downloading assets; add actual stitched-sprite and provider-UV fail-on-base controls.
 - Restore historical individual critical/enchantment-hit particle movement, collision, colour fading, expiry and enchanted-hit tint, with the distinct 1.7 vertical collision origin. Keep native providers when cosmetics are disabled or modern mode is selected; add actual-provider fail-on-base lifecycle controls.
 
 - Replace approximate rod-line shifts with historical first/third-person endpoint composition and float-indexed swing lookup. Preserve version-specific crouch origins without changing hook mechanics; add actual-renderer fail-on-base observations.

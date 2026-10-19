@@ -11,6 +11,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** Historical individual hit-particle state, separate from the entity's emitter. */
 public final class LegacyCritParticle extends SingleQuadParticle {
+    private static final float UV_SPAN = (0.0625F + 0.0624375F - 0.0625F) * 16.0F;
     private final double verticalOffset;
 
     public LegacyCritParticle(
@@ -110,6 +111,16 @@ public final class LegacyCritParticle extends SingleQuadParticle {
     @Override
     public float getQuadSize(float partialTick) {
         return quadSize * Mth.clamp((age + partialTick) / lifetime * 32.0F, 0.0F, 1.0F);
+    }
+
+    @Override
+    protected float getU1() {
+        return sprite.getU(UV_SPAN);
+    }
+
+    @Override
+    protected float getV1() {
+        return sprite.getV(UV_SPAN);
     }
 
     @Override

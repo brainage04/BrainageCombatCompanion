@@ -3,6 +3,7 @@ package io.github.brainage04.brainage_combat_companion.mixin;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import io.github.brainage04.brainage_combat_companion.CombatCompanion;
+import io.github.brainage04.brainage_combat_companion.LegacyParticleSprites;
 import io.github.brainage04.brainage_combat_companion.LegacySounds;
 import java.util.Arrays;
 import net.minecraft.client.Minecraft;
@@ -65,9 +66,10 @@ abstract class MinecraftMixin {
                             target =
                                     "Lnet/minecraft/server/packs/repository/PackRepository;<init>([Lnet/minecraft/server/packs/repository/RepositorySource;)V"),
             index = 0)
-    private RepositorySource[] companion$cachedAudio(RepositorySource[] original) {
-        RepositorySource[] sources = Arrays.copyOf(original, original.length + 1);
+    private RepositorySource[] companion$legacyResources(RepositorySource[] original) {
+        RepositorySource[] sources = Arrays.copyOf(original, original.length + 2);
         sources[original.length] = LegacySounds.SOURCE;
+        sources[original.length + 1] = LegacyParticleSprites.SOURCE;
         return sources;
     }
 
