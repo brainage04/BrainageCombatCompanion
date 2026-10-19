@@ -1,0 +1,218 @@
+package io.github.brainage04.brainage_combat_companion;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.PrintWriter;
+import java.io.UncheckedIOException;
+import java.lang.management.ManagementFactory;
+import java.net.InetAddress;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.concurrent.TimeUnit;
+import java.util.regex.Pattern;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
+import net.minecraft.client.gui.screens.ConnectScreen;
+import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.client.multiplayer.resolver.ServerAddress;
+import net.minecraft.network.chat.Component;
+
+/** A second real companion client, launched only inside its parent's heavy allocation. */
+final class ShapePeer implements AutoCloseable {
+    private final Process process;
+    private final Socket socket;
+    private final BufferedReader input;
+    private final PrintWriter output;
+
+    private ShapePeer(Process process, Socket socket) throws IOException {
+        this.process = process;
+        this.socket = socket;
+        socket.setSoTimeout(30000);
+        input = new BufferedReader(new InputStreamReader(socket.getInputStream()));
+        output = new PrintWriter(socket.getOutputStream(), true);
+    }
+
+    static ShapePeer start(
+            ClientGameTestContext context, TestDedicatedServerContext server, Path root)
+            throws IOException {
+        Path game = root.resolve("shape-peer-game");
+        Files.createDirectories(game.resolve("mods"));
+        Path primary = context.computeOnClient(client -> client.gameDirectory.toPath());
+        try (var files = Files.list(primary.resolve("mods"))) {
+            for (Path file : files.filter(path -> path.toString().endsWith(".jar")).toList()) {
+                Files.copy(
+                        file,
+                        game.resolve("mods").resolve(file.getFileName()),
+                        StandardCopyOption.REPLACE_EXISTING);
+            }
+        }
+        try (ServerSocket control = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
+            control.setSoTimeout(120000);
+            var command = new ArrayList<String>();
+            command.add(ProcessHandle.current().info().command().orElseThrow());
+            command.add("-Xmx2G");
+            for (String option : ManagementFactory.getRuntimeMXBean().getInputArguments()) {
+                if (option.startsWith("-Dfabric.") || option.startsWith("-Djava.library.path="))
+                    command.add(option);
+            }
+            command.add("-Dcp55.shape.role=B");
+            command.add("-Dcp55.shape.control=" + control.getLocalPort());
+            command.add("-cp");
+            command.add(System.getProperty("java.class.path"));
+            command.add("net.fabricmc.loader.impl.launch.knot.KnotClient");
+            // These public launch arguments never include account data or launcher metadata.
+            var assets =
+                    Pattern.compile(
+                                    "(?:^|\\s)(--assetsDir|--assetIndex|--version|--versionType)\\s+(\"[^\"]*\"|\\S+)")
+                            .matcher(System.getProperty("sun.java.command", ""));
+            Set<String> copied = new HashSet<>();
+            while (assets.find()) {
+                String value = assets.group(2);
+                if (value.startsWith("\"")) value = value.substring(1, value.length() - 1);
+                command.add(assets.group(1));
+                command.add(value);
+                copied.add(assets.group(1));
+            }
+            if (!copied.containsAll(Set.of("--assetsDir", "--assetIndex")))
+                throw new IOException("Public asset arguments missing");
+            command.addAll(
+                    List.of(
+                            "--gameDir",
+                            game.toString(),
+                            "--username",
+                            "Shape55B",
+                            "--accessToken",
+                            "0",
+                            "--userProperties",
+                            "{}",
+                            "--width",
+                            "960",
+                            "--height",
+                            "540"));
+            Process child =
+                    new ProcessBuilder(command)
+                            .directory(game.toFile())
+                            .redirectErrorStream(true)
+                            .redirectOutput(root.resolve("shape-peer.log").toFile())
+                            .start();
+            try {
+                ShapePeer peer = new ShapePeer(child, control.accept());
+                if (!"HELLO".equals(peer.input.readLine()))
+                    throw new IOException("Shape peer handshake failed");
+                peer.output.println("127.0.0.1:" + server.computeOnServer(mc -> mc.getPort()));
+                server.waitFor(
+                        mc ->
+                                mc.getPlayerList().getPlayers().stream()
+                                        .anyMatch(
+                                                player ->
+                                                        player.getGameProfile()
+                                                                .name()
+                                                                .equals("Shape55B")),
+                        1200);
+                context.waitTicks(20);
+                if (!"READY".equals(peer.input.readLine()))
+                    throw new IOException("Shape peer did not connect");
+                return peer;
+            } catch (Throwable failure) {
+                child.destroy();
+                throw failure;
+            }
+        }
+    }
+
+    JsonObject observe(int watchId) {
+        output.println(watchId);
+        try {
+            String state = input.readLine();
+            if (state == null) throw new IOException("Shape peer stopped before its observation");
+            return JsonParser.parseString(state).getAsJsonObject();
+        } catch (IOException exception) {
+            throw new UncheckedIOException(exception);
+        }
+    }
+
+    static void run(ClientGameTestContext context) {
+        try (Socket socket =
+                        new Socket(
+                                InetAddress.getLoopbackAddress(),
+                                Integer.getInteger("cp55.shape.control"));
+                var input = new BufferedReader(new InputStreamReader(socket.getInputStream()));
+                var output = new PrintWriter(socket.getOutputStream(), true)) {
+            socket.setSoTimeout(120000);
+            output.println("HELLO");
+            String address = input.readLine();
+            context.runOnClient(
+                    client ->
+                            ConnectScreen.startConnecting(
+                                    client.gui.screen(),
+                                    client,
+                                    ServerAddress.parseString(address),
+                                    new ServerData(
+                                            "Shape loopback", address, ServerData.Type.OTHER),
+                                    false,
+                                    null));
+            context.waitFor(
+                    client ->
+                            client.player != null
+                                    && client.level != null
+                                    && client.gui.screen() == null,
+                    1200);
+            output.println("READY");
+            String line;
+            while ((line = input.readLine()) != null && !line.equals("END")) {
+                int watchId = Integer.parseInt(line);
+                // Press after match admission, which may reset the server player's input flags.
+                context.getInput().holdKey(options -> options.keyShift);
+                context.waitTicks(5);
+                JsonObject observation =
+                        context.computeOnClient(
+                                client -> {
+                                    var state = new JsonObject();
+                                    state.add(
+                                            "self", ShapeParityClientGameTest.shape(client.player));
+                                    state.add(
+                                            "remote",
+                                            ShapeParityClientGameTest.shape(
+                                                    client.level.getEntity(watchId)));
+                                    return state;
+                                });
+                output.println(observation);
+            }
+            context.getInput().releaseKey(options -> options.keyShift);
+            context.runOnClient(
+                    client -> {
+                        if (client.level != null)
+                            client.level.disconnect(Component.literal("Shape peer complete"));
+                        client.disconnectWithSavingScreen();
+                    });
+            context.waitFor(client -> client.level == null);
+        } catch (IOException exception) {
+            throw new UncheckedIOException(exception);
+        }
+    }
+
+    @Override
+    public void close() {
+        output.println("END");
+        try {
+            if (!process.waitFor(30, TimeUnit.SECONDS)) process.destroy();
+            if (!process.waitFor(5, TimeUnit.SECONDS)) process.destroyForcibly();
+            socket.close();
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+            process.destroyForcibly();
+        } catch (IOException exception) {
+            throw new UncheckedIOException(exception);
+        }
+    }
+}

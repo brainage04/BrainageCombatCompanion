@@ -10,8 +10,8 @@ repositories {
     maven { url = 'https://maven.terraformersmc.com/releases/' }
 }
 dependencies {
-    implementation 'io.github.brainage04:brainage-combat-protocol:1.1.0'
-    include 'io.github.brainage04:brainage-combat-protocol:1.1.0'
+    implementation 'io.github.brainage04:brainage-combat-protocol:1.2.0'
+    include 'io.github.brainage04:brainage-combat-protocol:1.2.0'
     compileOnly('com.terraformersmc:modmenu:20.0.1') { exclude group: 'net.fabricmc.fabric-api' }
     testImplementation 'org.junit.jupiter:junit-jupiter:5.13.4'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
@@ -19,8 +19,9 @@ dependencies {
 productionGameTests.includeServer = false
 
 
+def withShape = providers.gradleProperty('withShapeTests').map(Boolean::parseBoolean).getOrElse(false)
 def withVelocity = providers.gradleProperty('withVelocityTests').map(Boolean::parseBoolean).getOrElse(false)
-def withBm = withVelocity || providers.gradleProperty('withBmTests').map(Boolean::parseBoolean).getOrElse(false)
+def withBm = withShape || withVelocity || providers.gradleProperty('withBmTests').map(Boolean::parseBoolean).getOrElse(false)
 if (withBm) {
     sourceSets.gametest.java.srcDir('src/bmtest/java')
     dependencies {
@@ -39,8 +40,8 @@ if (withBm) {
         }
     }
 }
-def testProfile = withVelocity ? 'velocity' : withBm ? (providers.gradleProperty('bmRuntimeJar').isPresent() ? 'bm-baseline' : 'bm') : 'nonbm'
-def testEntrypoint = withVelocity ? 'VelocityParityClientGameTest' : withBm ? 'BmClientGameTest' : 'CosmeticOnlyClientGameTest'
+def testProfile = withShape ? 'shape' : withVelocity ? 'velocity' : withBm ? (providers.gradleProperty('bmRuntimeJar').isPresent() ? 'bm-baseline' : 'bm') : 'nonbm'
+def testEntrypoint = withShape ? 'ShapeParityClientGameTest' : withVelocity ? 'VelocityParityClientGameTest' : withBm ? 'BmClientGameTest' : 'CosmeticOnlyClientGameTest'
 productionGameTests.clientRunDir = layout.buildDirectory.dir("run/${testProfile}")
 productionGameTests.clientJvmArgs.add('-Xmx4G')
 productionGameTests.clientJvmArgs.add("-Dcompanion.evidence=${file('evidence/screenshots').absolutePath}")

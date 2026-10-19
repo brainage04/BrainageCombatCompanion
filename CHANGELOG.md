@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Negotiate historical sneak dimensions only for fully companion-supported legacy matches. Synchronize each affected player's 0.600 × 1.800 crouching box and 1.540 eye height with companion observers. Unsupported membership restores native sneak dimensions for the whole match, including mid-match joins and departures; modern matches and unsupported clients keep their native shape.
 - Preserve historical signed-short own-player velocity in synchronized legacy BM matches through a negotiated shared-protocol 1.1.0 payload. Retain native send timing, motion application and unsupported/modern-client fallback; reject unknown versions and missing legacy permission.
 - Correct the first-person swing translation and yaw sine phases to the historical client equations. This does not by itself establish full item-pose or combat parity.
 - Replace approximate first-person item poses and held-item model displays with the historical composition, including the different 1.7 and 1.8 block-hit branches.
