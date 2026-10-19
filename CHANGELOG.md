@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Replace approximate rod-line shifts with historical first/third-person endpoint composition and float-indexed swing lookup. Preserve version-specific crouch origins without changing hook mechanics; add actual-renderer fail-on-base observations.
 - Preserve negotiated 1.7 sneak-release eye-origin and camera interpolation using historical float offset decay, without changing physical dimensions or modern/1.8 and unsupported-client behavior. Add real-client whole/half-tick fail-on-base coverage.
 - Omit client-simulated collision pushes involving the local player only in agreed legacy matches, matching the historical server-only collision dispatch. Preserve server handling, incoming motion packets and native modern/unagreed behavior; add actual incoming/outgoing push coverage.
 - Restore negotiated historical input-scaling order, float relative-movement/ground-friction arithmetic, previous-tick air acceleration and jump/sprint-jump impulses for the local player. Preserve native modern/unagreed behavior and keep full collision/fluid simulation separate.

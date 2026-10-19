@@ -1,27 +1,45 @@
 package io.github.brainage04.brainage_combat_companion.mixin;
 
-import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import io.github.brainage04.brainage_combat_companion.CombatCompanion;
 import io.github.brainage04.brainage_combat_companion.Cosmetic;
+import io.github.brainage04.brainage_combat_companion.LegacyMath;
+import io.github.brainage04.brainage_combat_companion.LegacyRodLine;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.FishingHookRenderer;
-import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(FishingHookRenderer.class)
 abstract class FishingHookRendererMixin {
-    @ModifyReturnValue(method = "getPlayerHandPos", at = @At("RETURN"))
-    private Vec3 companion$renderLineOnly(Vec3 original, Player owner, float swing, float partial) {
+    @Inject(method = "getPlayerHandPos", at = @At("HEAD"), cancellable = true)
+    private void companion$renderLineOnly(
+            Player owner, float swing, float partial, CallbackInfoReturnable<Vec3> callback) {
+        if (!CombatCompanion.enabled(Cosmetic.BOW_ROD_EAT)) return;
         Minecraft client = Minecraft.getInstance();
-        if (owner != client.player
-                || !client.options.getCameraType().isFirstPerson()
-                || !CombatCompanion.enabled(Cosmetic.BOW_ROD_EAT)) return original;
-        double offset = CombatCompanion.style17() ? 0.08 : 0.03;
-        int sign = FishingHookRenderer.getHoldingArm(owner) == HumanoidArm.RIGHT ? 1 : -1;
-        double yaw = Math.toRadians(owner.getYRot());
-        return original.add(sign * offset * Math.cos(yaw), offset, sign * offset * Math.sin(yaw));
+        boolean local = owner == client.player;
+        callback.setReturnValue(
+                LegacyRodLine.hand(
+                        owner,
+                        swing,
+                        partial,
+                        CombatCompanion.style17(),
+                        local && client.options.getCameraType().isFirstPerson(),
+                        local));
+    }
+
+    @WrapOperation(
+            method =
+                    "extractRenderState(Lnet/minecraft/world/entity/projectile/FishingHook;Lnet/minecraft/client/renderer/entity/state/FishingHookRenderState;F)V",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/util/Mth;sin(D)F"))
+    private float companion$historicalSwingLookup(double angle, Operation<Float> original) {
+        return CombatCompanion.enabled(Cosmetic.BOW_ROD_EAT)
+                ? LegacyMath.sin((float) angle)
+                : original.call(angle);
     }
 }
