@@ -3,7 +3,7 @@ package io.github.brainage04.brainage_combat_companion;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import io.github.brainage04.brainage_combat_companion.testmixin.LivingPushAccess;
-import io.github.brainage04.fabricmoddingconventions.ClientGameTestServers;
+import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.io.UncheckedIOException;

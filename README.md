@@ -35,7 +35,7 @@ All cosmetics default OFF. Settings can enable individual visual/sound categorie
 
 The server remains authoritative.
 
-Reach, pick boxes, ray origins, hit selection, occlusion, miss delays, movement, mining while using, click scheduling, item-use timing and projectile mechanics are always vanilla.
+On non-BM servers, reach, pick boxes, ray origins, hit selection, occlusion, miss delays, movement, mining while using, click scheduling, item-use timing and projectile mechanics stay vanilla. Explicit active legacy BM agreements enable the scoped selection, movement, prediction and shape adaptations described below; unsupported clients retain native prediction and dimensions.
 
 [Automatic BM modes](docs/MODES.md); [other servers](docs/COMPATIBILITY.md).
 
