@@ -2,6 +2,7 @@ package io.github.brainage04.brainage_combat_companion;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import io.github.brainage04.brainage_combat_companion.testmixin.LivingPushAccess;
 import io.github.brainage04.fabricmoddingconventions.ClientGameTestServers;
 import java.io.IOException;
 import java.io.PrintWriter;
@@ -251,6 +252,47 @@ public final class PhysicsParityClientGameTest implements FabricClientGameTest {
                                                             legacy,
                                                             new Vec3(x, y, z),
                                                             observed);
+                                                });
+                                if (!record(trace, row)) differences++;
+                            }
+                            for (int direction = 0; direction < 2; direction++) {
+                                final boolean incoming = direction == 1;
+                                var row =
+                                        context.computeOnClient(
+                                                client -> {
+                                                    var player = client.player;
+                                                    var other =
+                                                            client.level.players().stream()
+                                                                    .filter(
+                                                                            candidate ->
+                                                                                    candidate
+                                                                                            != player)
+                                                                    .findFirst()
+                                                                    .orElseThrow();
+                                                    Vec3 previous = other.position();
+                                                    Vec3 previousMotion = other.getDeltaMovement();
+                                                    try {
+                                                        player.setDeltaMovement(Vec3.ZERO);
+                                                        other.setPos(
+                                                                player.getX(),
+                                                                player.getY(),
+                                                                player.getZ() + 0.3);
+                                                        other.setDeltaMovement(Vec3.ZERO);
+                                                        ((LivingPushAccess)
+                                                                        (incoming ? other : player))
+                                                                .companion$pushEntities();
+                                                        return observation(
+                                                                name,
+                                                                incoming
+                                                                        ? "incoming-push"
+                                                                        : "own-push",
+                                                                legacy,
+                                                                Vec3.ZERO,
+                                                                player.getDeltaMovement());
+                                                    } finally {
+                                                        other.setPos(previous);
+                                                        other.setDeltaMovement(previousMotion);
+                                                    }
                                                 });
                                 if (!record(trace, row)) differences++;
                             }
