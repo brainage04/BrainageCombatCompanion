@@ -21,7 +21,9 @@ productionGameTests.includeServer = false
 
 def withShape = providers.gradleProperty('withShapeTests').map(Boolean::parseBoolean).getOrElse(false)
 def withVelocity = providers.gradleProperty('withVelocityTests').map(Boolean::parseBoolean).getOrElse(false)
-def withBm = withShape || withVelocity || providers.gradleProperty('withBmTests').map(Boolean::parseBoolean).getOrElse(false)
+def withMovement = providers.gradleProperty('withMovementTests').map(Boolean::parseBoolean).getOrElse(false)
+def withReach = providers.gradleProperty('withReachTests').map(Boolean::parseBoolean).getOrElse(false)
+def withBm = withShape || withReach || withMovement || withVelocity || providers.gradleProperty('withBmTests').map(Boolean::parseBoolean).getOrElse(false)
 if (withBm) {
     sourceSets.gametest.java.srcDir('src/bmtest/java')
     dependencies {
@@ -40,8 +42,8 @@ if (withBm) {
         }
     }
 }
-def testProfile = withShape ? 'shape' : withVelocity ? 'velocity' : withBm ? (providers.gradleProperty('bmRuntimeJar').isPresent() ? 'bm-baseline' : 'bm') : 'nonbm'
-def testEntrypoint = withShape ? 'ShapeParityClientGameTest' : withVelocity ? 'VelocityParityClientGameTest' : withBm ? 'BmClientGameTest' : 'CosmeticOnlyClientGameTest'
+def testProfile = withShape ? 'shape' : withReach ? 'reach' : withMovement ? 'movement' : withVelocity ? 'velocity' : withBm ? (providers.gradleProperty('bmRuntimeJar').isPresent() ? 'bm-baseline' : 'bm') : 'nonbm'
+def testEntrypoint = withShape ? 'ShapeParityClientGameTest' : withReach ? 'ReachParityClientGameTest' : withMovement ? 'MovementParityClientGameTest' : withVelocity ? 'VelocityParityClientGameTest' : withBm ? 'BmClientGameTest' : 'CosmeticOnlyClientGameTest'
 productionGameTests.clientRunDir = layout.buildDirectory.dir("run/${testProfile}")
 productionGameTests.clientJvmArgs.add('-Xmx4G')
 productionGameTests.clientJvmArgs.add("-Dcompanion.evidence=${file('evidence/screenshots').absolutePath}")
