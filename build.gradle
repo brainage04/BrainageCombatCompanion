@@ -1,10 +1,10 @@
 import org.gradle.api.attributes.LibraryElements
 
 plugins {
-    id 'io.github.brainage04.fabric-mod-conventions' version '2.4.26'
-    id 'io.github.brainage04.java-quality-conventions' version '2.4.26'
-    id 'io.github.brainage04.production-gametests' version '2.4.26'
-    id 'io.github.brainage04.client-gametest-recorder' version '2.4.26'
+    id 'io.github.brainage04.fabric-mod-conventions' version '3.0.1'
+    id 'io.github.brainage04.java-quality-conventions' version '3.0.1'
+    id 'io.github.brainage04.production-gametests' version '3.0.1'
+    id 'io.github.brainage04.client-gametest-recorder' version '3.0.1'
 }
 repositories {
     maven { url = 'https://maven.terraformersmc.com/releases/' }
@@ -17,7 +17,6 @@ dependencies {
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 productionGameTests.includeServer = false
-clientGameTestRecorder.guiScale = '2'
 
 
 def withBm = providers.gradleProperty('withBmTests').map(Boolean::parseBoolean).getOrElse(false)
