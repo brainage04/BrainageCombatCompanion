@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Preserve negotiated 1.7 sneak-release eye-origin and camera interpolation using historical float offset decay, without changing physical dimensions or modern/1.8 and unsupported-client behavior. Add real-client whole/half-tick fail-on-base coverage.
 - Restore negotiated historical input-scaling order, float relative-movement/ground-friction arithmetic, previous-tick air acceleration and jump/sprint-jump impulses for the local player. Preserve native modern/unagreed behavior and keep full collision/fluid simulation separate.
 - Follow BM's negotiated 1.7 step height of 0.500 blocks through native synchronized attributes. The all-members agreement restores native 0.600 stepping on unsupported joins, exit or mode changes; add real two-client/server transition coverage.
 - Negotiate historical sneak dimensions only for fully companion-supported legacy matches. Synchronize each affected player's 0.600 × 1.800 crouching box and 1.540 eye height with companion observers. Unsupported membership restores native sneak dimensions for the whole match, including mid-match joins and departures; modern matches and unsupported clients keep their native shape.

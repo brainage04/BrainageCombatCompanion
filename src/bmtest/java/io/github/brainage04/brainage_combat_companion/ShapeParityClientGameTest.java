@@ -105,6 +105,7 @@ public final class ShapeParityClientGameTest implements FabricClientGameTest {
                                 true,
                                 primaryId,
                                 secondaryId);
+                        observeSneakEye(context, root);
                         server.runOnServer(this::admitUnsupported);
                         observe(
                                 context,
@@ -176,6 +177,54 @@ public final class ShapeParityClientGameTest implements FabricClientGameTest {
                                 });
                     }
                 });
+    }
+
+    private static void observeSneakEye(ClientGameTestContext context, java.nio.file.Path root) {
+        try (var trace =
+                new PrintWriter(Files.newBufferedWriter(root.resolve("legacy-sneak-eye.jsonl")))) {
+            float offset = 0.2F * 0.4F;
+            context.getInput().releaseKey(options -> options.keyShift);
+            for (int step = 1; step <= 6; step++) {
+                float previous = offset;
+                offset *= 0.4F;
+                double expected = (double) 1.62F - offset;
+                double expectedHalf =
+                        (double) 1.62F - (previous + ((double) offset - previous) * 0.5);
+                int releaseTick = step;
+                context.waitTick();
+                var row =
+                        context.computeOnClient(
+                                client -> {
+                                    var player = client.player;
+                                    var observation = new JsonObject();
+                                    observation.addProperty("releaseTick", releaseTick);
+                                    observation.addProperty("entityTick", player.tickCount);
+                                    observation.addProperty("expectedEye", expected);
+                                    observation.addProperty(
+                                            "observedEye",
+                                            player.getEyePosition(1).y - player.getY());
+                                    observation.addProperty("expectedHalfEye", expectedHalf);
+                                    observation.addProperty(
+                                            "observedHalfEye",
+                                            player.getEyePosition(0.5F).y
+                                                    - (player.yo
+                                                            + (player.getY() - player.yo) * 0.5));
+                                    return observation;
+                                });
+                trace.println(row);
+                trace.flush();
+                if (Math.abs(row.get("observedEye").getAsDouble() - expected) > 1.0E-10
+                        || Math.abs(row.get("observedHalfEye").getAsDouble() - expectedHalf)
+                                > 1.0E-10) {
+                    throw new AssertionError("Historical sneaking ray differs: " + row);
+                }
+            }
+        } catch (IOException exception) {
+            throw new UncheckedIOException(exception);
+        } finally {
+            context.getInput().holdKey(options -> options.keyShift);
+            context.waitTicks(3);
+        }
     }
 
     private void observe(

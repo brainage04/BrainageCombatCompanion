@@ -10,6 +10,7 @@
     "LivingEntityMixin",
     "LivingMovementAccess",
     "EntityMovementMixin",
+    "SneakEyeMixin",
     "MovementPlayerMixin",
     "MthAccess",
     "PlayerModelMixin",
