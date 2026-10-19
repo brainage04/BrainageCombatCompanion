@@ -9,7 +9,8 @@ public enum Cosmetic {
     BOW_ROD_EAT("Bow, rod and eating animations"),
     SNEAK("Snappy sneak camera and body"),
     HURT_TILT("Legacy camera tilt and bob"),
-    SOUNDS("Legacy attack and rod sounds");
+    SOUNDS("Legacy attack and rod sounds"),
+    PARTICLES("Legacy critical and enchantment-hit particles");
 
     public final String label;
 

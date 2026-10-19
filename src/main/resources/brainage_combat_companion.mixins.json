@@ -30,6 +30,7 @@
     "CameraMixin",
     "CameraRenderStateMixin",
     "FishingHookRendererMixin",
+    "CritParticleProviderMixin",
     "HumanoidModelMixin",
     "AbstractSoundInstanceMixin"
   ],

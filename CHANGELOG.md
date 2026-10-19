@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Restore historical individual critical/enchantment-hit particle movement, collision, colour fading, expiry and enchanted-hit tint, with the distinct 1.7 vertical collision origin. Keep native providers when cosmetics are disabled or modern mode is selected; add actual-provider fail-on-base lifecycle controls.
+
 - Replace approximate rod-line shifts with historical first/third-person endpoint composition and float-indexed swing lookup. Preserve version-specific crouch origins without changing hook mechanics; add actual-renderer fail-on-base observations.
 - Preserve negotiated 1.7 sneak-release eye-origin and camera interpolation using historical float offset decay, without changing physical dimensions or modern/1.8 and unsupported-client behavior. Add real-client whole/half-tick fail-on-base coverage.
 - Omit client-simulated collision pushes involving the local player only in agreed legacy matches, matching the historical server-only collision dispatch. Preserve server handling, incoming motion packets and native modern/unagreed behavior; add actual incoming/outgoing push coverage.

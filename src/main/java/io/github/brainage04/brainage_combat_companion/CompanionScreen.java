@@ -38,7 +38,7 @@ public final class CompanionScreen extends Screen {
                                     })
                             .bounds(x, y, width, 20)
                             .build());
-            y += 22;
+            y += 20;
         }
         addRenderableWidget(
                 Button.builder(
