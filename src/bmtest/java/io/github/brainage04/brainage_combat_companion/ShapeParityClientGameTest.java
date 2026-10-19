@@ -1,8 +1,10 @@
 package io.github.brainage04.brainage_combat_companion;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.mojang.authlib.GameProfile;
 import io.github.brainage04.brainage_minigames.BrainageMinigames;
+import io.github.brainage04.brainage_minigames.game.CombatMode;
 import io.github.brainage04.brainage_minigames.game.GameSetting;
 import io.github.brainage04.brainage_minigames.game.GameSettings;
 import io.github.brainage04.brainage_minigames.game.Match;
@@ -35,15 +37,18 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
 
 /** Observes two real clients and server dimensions across unsupported-member admission and exit. */
 @SuppressWarnings("UnstableApiUsage")
 public final class ShapeParityClientGameTest implements FabricClientGameTest {
     private Match match;
+    private Match mixedMatch;
     private UUID primary;
     private UUID secondary;
     private ServerPlayer unsupported;
     private EmbeddedChannel unsupportedChannel;
+    private int trackingDifferences;
 
     @Override
     public void runTest(ClientGameTestContext context) {
@@ -83,8 +88,15 @@ public final class ShapeParityClientGameTest implements FabricClientGameTest {
                                 true,
                                 primaryId,
                                 secondaryId);
-                        mode(server, 0);
+                        server.runOnServer(
+                                mc -> {
+                                    ServerPlayer target = mc.getPlayerList().getPlayer(secondary);
+                                    target.teleportTo(
+                                            target.getX() + 0.002, target.getY(), target.getZ());
+                                    mode(mc, 0);
+                                });
                         context.waitFor(client -> CombatCompanion.POLICY.mode().equals("26.2"));
+                        observeNativeResume(context, server, trace, secondaryId);
                         observe(
                                 context,
                                 server,
@@ -152,6 +164,7 @@ public final class ShapeParityClientGameTest implements FabricClientGameTest {
                                 true,
                                 primaryId,
                                 secondaryId);
+                        observeMixedModes(context, server, peer, trace, primaryId, secondaryId);
                         server.runOnServer(mc -> MatchManager.stop(match));
                         context.waitFor(client -> CombatCompanion.POLICY.mode().equals("26.2"));
                         // The peer remains online, but both players have left the legacy match.
@@ -164,6 +177,9 @@ public final class ShapeParityClientGameTest implements FabricClientGameTest {
                                 false,
                                 primaryId,
                                 secondaryId);
+                        if (trackingDifferences != 0)
+                            throw new AssertionError(
+                                    "Historical remote tracking differs: " + trackingDifferences);
                     } catch (IOException exception) {
                         throw new UncheckedIOException(exception);
                     } finally {
@@ -171,6 +187,7 @@ public final class ShapeParityClientGameTest implements FabricClientGameTest {
                         server.runOnServer(
                                 mc -> {
                                     if (match != null) MatchManager.stop(match);
+                                    if (mixedMatch != null) MatchManager.stop(mixedMatch);
                                     if (unsupported != null) mc.getPlayerList().remove(unsupported);
                                     if (unsupportedChannel != null)
                                         unsupportedChannel.finishAndReleaseAll();
@@ -237,14 +254,16 @@ public final class ShapeParityClientGameTest implements FabricClientGameTest {
             int primaryId,
             int secondaryId) {
         context.waitTicks(12);
+        float expectedStep = legacy && !stage.equals("all-companion-1.8") ? 0.5F : 0.6F;
         var row = new JsonObject();
         row.addProperty("stage", stage);
         row.addProperty("legacy", legacy);
-        row.add("peer", peer.observe(primaryId));
+        row.add("peer", peer.observe(primaryId, legacy, expectedStep, expectedStep));
         context.waitFor(
                 client ->
-                        client.level.getEntity(secondaryId) != null
-                                && client.level.getEntity(secondaryId).getPose() == Pose.CROUCHING);
+                        ShapePeer.crouched(client.player, legacy, expectedStep)
+                                && ShapePeer.crouched(
+                                        client.level.getEntity(secondaryId), legacy, expectedStep));
         row.add(
                 "client",
                 context.computeOnClient(
@@ -323,6 +342,169 @@ public final class ShapeParityClientGameTest implements FabricClientGameTest {
                     if (leaked)
                         throw new AssertionError("Unsupported player received a shape payload");
                 });
+        observeTracking(context, server, trace, stage, legacy, secondaryId, true);
+    }
+
+    private void observeTracking(
+            ClientGameTestContext context,
+            TestDedicatedServerContext server,
+            PrintWriter trace,
+            String stage,
+            boolean legacy,
+            int secondaryId,
+            boolean application) {
+        context.runOnClient(client -> PacketAudit.tracking.clear());
+        Vec3 origin =
+                server.computeOnServer(mc -> mc.getPlayerList().getPlayer(secondary).position());
+        // Spawn encoding and the first 1.7 tracker base can differ by one unit. Force a
+        // historical absolute teleport before comparing the later size-dependent rounding.
+        server.runOnServer(
+                mc -> {
+                    ServerPlayer target = mc.getPlayerList().getPlayer(secondary);
+                    target.teleportTo(
+                            Math.floor(origin.x) + 8.5, target.getY(), Math.floor(origin.z) + 0.5);
+                });
+        context.waitTicks(16);
+        server.runOnServer(
+                mc -> {
+                    ServerPlayer target = mc.getPlayerList().getPlayer(secondary);
+                    target.teleportTo(
+                            Math.floor(origin.x) + 0.9, target.getY(), Math.floor(origin.z) + 0.9);
+                });
+        context.waitTicks(16);
+        Vec3 source =
+                server.computeOnServer(mc -> mc.getPlayerList().getPlayer(secondary).position());
+        Vec3 observed =
+                context.computeOnClient(client -> client.level.getEntity(secondaryId).position());
+        boolean old17 = legacy && !stage.equals("all-companion-1.8");
+        double expectedX = legacy ? tracked(source.x, old17) : source.x;
+        double expectedZ = legacy ? tracked(source.z, old17) : source.z;
+        // Native relative packets have 1/4096 precision; legacy targets must be exact 1/32 values.
+        double tolerance = legacy ? 0.000001 : 1.0 / 4096.0;
+        boolean matches =
+                Math.abs(observed.x - expectedX) < tolerance
+                        && Math.abs(observed.z - expectedZ) < tolerance;
+        var row = new JsonObject();
+        row.addProperty("kind", application ? "tracking" : "mixed-mode-tracking");
+        row.addProperty("stage", stage);
+        row.addProperty("legacy", legacy);
+        row.addProperty("sourceX", source.x);
+        row.addProperty("sourceZ", source.z);
+        row.addProperty("expectedX", expectedX);
+        row.addProperty("expectedZ", expectedZ);
+        row.addProperty("observedX", observed.x);
+        row.addProperty("observedZ", observed.z);
+        row.addProperty("tolerance", tolerance);
+        row.addProperty("matches", matches);
+        row.add(
+                "packets",
+                context.computeOnClient(
+                        client -> {
+                            var packets = new JsonArray();
+                            for (var payload : PacketAudit.tracking) {
+                                if (payload.entityId() != secondaryId) continue;
+                                var packet = new JsonObject();
+                                packet.addProperty("mode", payload.mode());
+                                packet.addProperty("kind", payload.kind());
+                                packet.addProperty("x", payload.x());
+                                packet.addProperty("y", payload.y());
+                                packet.addProperty("z", payload.z());
+                                packets.add(packet);
+                            }
+                            return packets;
+                        }));
+        trace.println(row);
+        trace.flush();
+        if (!matches) trackingDifferences++;
+        if (application)
+            trackingDifferences += TrackingEvidence.check(context, trace, secondaryId, legacy);
+    }
+
+    private void observeMixedModes(
+            ClientGameTestContext context,
+            TestDedicatedServerContext server,
+            ShapePeer peer,
+            PrintWriter trace,
+            int primaryId,
+            int secondaryId) {
+        server.runOnServer(
+                mc -> {
+                    ServerPlayer target = mc.getPlayerList().getPlayer(secondary);
+                    Vec3 origin = target.position();
+                    leave(target);
+                    try {
+                        mixedMatch =
+                                MatchManager.open(
+                                        mc,
+                                        SHAPE_GAME,
+                                        TeamLayout.parse("ffa").orElseThrow(),
+                                        SHAPE_GAME.defaultKit(),
+                                        (ignored, settings) -> SHAPE_GAME.openArena(mc, settings));
+                        mixedMatch.setCombatMode(CombatMode.V1_8);
+                        MatchManager.join(target, mixedMatch, 0);
+                        target.teleportTo(origin.x, origin.y, origin.z);
+                    } catch (MatchException exception) {
+                        throw new AssertionError(exception);
+                    }
+                });
+        context.waitTicks(12);
+        peer.observe(primaryId, true, 0.6F, 0.5F);
+        observeTracking(context, server, trace, "target-other-mode", false, secondaryId, false);
+        server.runOnServer(mc -> mixedMatch.setCombatMode(CombatMode.V1_7));
+        context.waitTicks(12);
+        peer.observe(primaryId, true, 0.5F, 0.5F);
+        observeTracking(context, server, trace, "target-matching-mode", true, secondaryId, false);
+        server.runOnServer(mc -> match.setCombatMode(CombatMode.V1_8));
+        context.waitFor(client -> CombatCompanion.POLICY.mode().equals("1.8"));
+        context.waitTicks(12);
+        peer.observe(primaryId, true, 0.5F, 0.6F);
+        observeTracking(context, server, trace, "observer-other-mode", false, secondaryId, false);
+        server.runOnServer(mc -> match.setCombatMode(CombatMode.V1_7));
+        context.waitFor(client -> CombatCompanion.POLICY.mode().equals("1.7"));
+        context.waitTicks(12);
+        peer.observe(primaryId, true, 0.5F, 0.5F);
+        observeTracking(context, server, trace, "observer-matching-mode", true, secondaryId, false);
+        server.runOnServer(
+                mc -> {
+                    MatchManager.stop(mixedMatch);
+                    mixedMatch = null;
+                    join(mc.getPlayerList().getPlayer(secondary));
+                });
+    }
+
+    private void observeNativeResume(
+            ClientGameTestContext context,
+            TestDedicatedServerContext server,
+            PrintWriter trace,
+            int secondaryId) {
+        server.runOnServer(
+                mc -> {
+                    ServerPlayer target = mc.getPlayerList().getPlayer(secondary);
+                    target.teleportTo(target.getX() + 0.01, target.getY(), target.getZ());
+                });
+        context.waitTicks(8);
+        Vec3 source =
+                server.computeOnServer(mc -> mc.getPlayerList().getPlayer(secondary).position());
+        Vec3 observed =
+                context.computeOnClient(client -> client.level.getEntity(secondaryId).position());
+        boolean matches = Math.abs(source.x - observed.x) < 1.0 / 4096.0;
+        var row = new JsonObject();
+        row.addProperty("kind", "native-resume");
+        row.addProperty("sourceX", source.x);
+        row.addProperty("observedX", observed.x);
+        row.addProperty("matches", matches);
+        trace.println(row);
+        trace.flush();
+        if (!matches) trackingDifferences++;
+    }
+
+    private static double tracked(double coordinate, boolean old17) {
+        if (!old17) return Math.floor(coordinate * 32.0) / 32.0;
+        double offset = coordinate - (Math.floor(coordinate) + 0.5);
+        return (offset < -0.3125 || offset >= 0.0 && offset < 0.3125
+                        ? Math.floor(coordinate * 32.0)
+                        : Math.ceil(coordinate * 32.0))
+                / 32.0;
     }
 
     static JsonObject shape(Entity entity) {

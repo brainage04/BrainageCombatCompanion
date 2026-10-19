@@ -26,6 +26,8 @@ import net.minecraft.client.gui.screens.ConnectScreen;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Pose;
 
 /** A second real companion client, launched only inside its parent's heavy allocation. */
 final class ShapePeer implements AutoCloseable {
@@ -130,8 +132,8 @@ final class ShapePeer implements AutoCloseable {
         }
     }
 
-    JsonObject observe(int watchId) {
-        output.println(watchId);
+    JsonObject observe(int watchId, boolean legacy, float selfStep, float remoteStep) {
+        output.println(watchId + " " + legacy + " " + selfStep + " " + remoteStep);
         try {
             String state = input.readLine();
             if (state == null) throw new IOException("Shape peer stopped before its observation");
@@ -139,6 +141,14 @@ final class ShapePeer implements AutoCloseable {
         } catch (IOException exception) {
             throw new UncheckedIOException(exception);
         }
+    }
+
+    static boolean crouched(Entity entity, boolean legacy, float step) {
+        return entity != null
+                && entity.getPose() == Pose.CROUCHING
+                && entity.getBbHeight() == (legacy ? 1.8F : 1.5F)
+                && entity.getEyeHeight() == (legacy ? 1.54F : 1.27F)
+                && entity.maxUpStep() == step;
     }
 
     static void run(ClientGameTestContext context) {
@@ -170,10 +180,45 @@ final class ShapePeer implements AutoCloseable {
             output.println("READY");
             String line;
             while ((line = input.readLine()) != null && !line.equals("END")) {
-                int watchId = Integer.parseInt(line);
+                String[] request = line.split(" ");
+                int watchId = Integer.parseInt(request[0]);
+                boolean legacy = Boolean.parseBoolean(request[1]);
+                float selfStep = Float.parseFloat(request[2]);
+                float remoteStep = Float.parseFloat(request[3]);
                 // Press after match admission, which may reset the server player's input flags.
+                context.getInput().releaseKey(options -> options.keyShift);
+                context.waitTicks(1);
                 context.getInput().holdKey(options -> options.keyShift);
-                context.waitTicks(5);
+                try {
+                    context.waitFor(
+                            client ->
+                                    crouched(client.player, legacy, selfStep)
+                                            && crouched(
+                                                    client.level.getEntity(watchId),
+                                                    legacy,
+                                                    remoteStep));
+                } catch (AssertionError failure) {
+                    throw new AssertionError(
+                            "Peer shape did not settle for "
+                                    + line
+                                    + ": "
+                                    + context.computeOnClient(
+                                            client ->
+                                                    CombatCompanion.POLICY.mode()
+                                                            + " self="
+                                                            + ShapeParityClientGameTest.shape(
+                                                                    client.player)
+                                                            + " remote="
+                                                            + (client.level.getEntity(watchId)
+                                                                            == null
+                                                                    ? "missing"
+                                                                    : ShapeParityClientGameTest
+                                                                            .shape(
+                                                                                    client.level
+                                                                                            .getEntity(
+                                                                                                    watchId)))),
+                            failure);
+                }
                 JsonObject observation =
                         context.computeOnClient(
                                 client -> {

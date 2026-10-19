@@ -1,6 +1,6 @@
 # Building
 
-The shared protocol source lives in BM's `protocol/` subproject, so BM CI needs no companion checkout or mavenLocal artifact. Both release jars nest the same `brainage_combat_protocol` 1.2.0 mod; Fabric deduplicates it when both parents are present. Combat-state payload version 1 is unchanged; the shared mod also registers historical velocity and negotiated shape payloads.
+The shared protocol source lives in BM's `protocol/` subproject, so BM CI needs no companion checkout or mavenLocal artifact. Both release jars nest the same `brainage_combat_protocol` 1.3.0 mod; Fabric deduplicates it when both parents are present. Combat-state payload version 1 is unchanged; the shared mod also registers historical velocity, negotiated shape and remote-tracking payloads.
 
 The companion uses a composite build of sibling `../BrainageMinigames`. Override it with `-PbmCheckout=/absolute/path/to/BM-checkout`. That checkout must contain the combat mode migration and protocol subproject.
 
@@ -24,7 +24,7 @@ Run each command inside the required `setsid --fork --wait heavy --lock "$PWD/.g
 Additional client profiles use the same heavy wrapper and composite BM checkout:
 
 - `-PwithVelocityTests=true`: actual applied motion vectors across legacy/modern modes, unsupported-channel fallback and permission rejection; writes `build/run/velocity/legacy-velocity.jsonl`.
-- `-PwithShapeTests=true`: real two-client/server shape agreement, observer synchronization, step-height transitions and unsupported joins; writes under `build/run/shape`.
+- `-PwithShapeTests=true`: real two-client/server shape agreement, observer synchronization, step-height transitions, historical remote-player coordinates and unsupported joins. The same fixture checks actual three-tick remote interpolation, teleport/head/velocity handling, mode/version/permission rejection, mixed-mode target/observer transitions, same-world match-transfer roster refresh and the first native tick while legacy interpolation is pending. It also checks resumption of native relative-position decoding; writes under `build/run/shape`.
 - `-PwithReachTests=true`: actual local-player ray selection, collision margin, occlusion and mode boundaries; writes under `build/run/reach`.
 - `-PwithMovementTests=true`: actual local-player low-motion cutoff and sneak input boundaries; writes under `build/run/movement`.
 - `-PwithPredictionTests=true`: real local-player attack prediction, additive impulses, sprint reset and particle decisions; writes under `build/run/prediction`.

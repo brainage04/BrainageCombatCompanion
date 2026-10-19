@@ -10,8 +10,8 @@ repositories {
     maven { url = 'https://maven.terraformersmc.com/releases/' }
 }
 dependencies {
-    implementation 'io.github.brainage04:brainage-combat-protocol:1.2.0'
-    include 'io.github.brainage04:brainage-combat-protocol:1.2.0'
+    implementation 'io.github.brainage04:brainage-combat-protocol:1.3.0'
+    include 'io.github.brainage04:brainage-combat-protocol:1.3.0'
     compileOnly('com.terraformersmc:modmenu:20.0.1') { exclude group: 'net.fabricmc.fabric-api' }
     testImplementation 'org.junit.jupiter:junit-jupiter:5.13.4'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'

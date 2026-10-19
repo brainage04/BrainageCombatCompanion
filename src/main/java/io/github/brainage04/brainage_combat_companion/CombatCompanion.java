@@ -3,6 +3,7 @@ package io.github.brainage04.brainage_combat_companion;
 import io.github.brainage04.brainage_combat.protocol.CombatProtocol;
 import io.github.brainage04.brainage_combat.protocol.CombatShapePayload;
 import io.github.brainage04.brainage_combat.protocol.CombatStatePayload;
+import io.github.brainage04.brainage_combat.protocol.CombatTrackingPayload;
 import io.github.brainage04.brainage_combat.protocol.CombatVelocityPayload;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -55,6 +56,9 @@ public final class CombatCompanion implements ClientModInitializer {
                 });
         ClientPlayNetworking.registerGlobalReceiver(
                 CombatShapePayload.TYPE, (payload, context) -> LegacySneakShape.receive(payload));
+        ClientPlayNetworking.registerGlobalReceiver(
+                CombatTrackingPayload.TYPE,
+                (payload, context) -> LegacyRemoteTracking.receive(payload));
         ClientPlayNetworking.registerGlobalReceiver(
                 CombatVelocityPayload.TYPE,
                 (payload, context) -> {

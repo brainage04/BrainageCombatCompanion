@@ -6,6 +6,8 @@
     "MinecraftMixin",
     "AbstractClientPlayerMixin",
     "LocalPlayerMixin",
+    "RemotePlayerTrackingMixin",
+    "TrackingPacketListenerMixin",
     "AvatarMixin",
     "LivingEntityMixin",
     "LivingMovementAccess",

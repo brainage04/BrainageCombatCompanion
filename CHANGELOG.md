@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Restore negotiated historical remote-player tracking, including 1/32 coordinates and version-specific rounding/teleports, three-tick interpolation, immediate head turns and signed-short dirty velocity. Reject updates from an inactive mode. Preserve native tracking for observers in different legacy modes, restore its base on either mode change and stop pending legacy interpolation at native resynchronization. Resend the shape roster with fresh mode permission, including same-world match transfers. Add real two-client fail-on-base coordinate and roster-transition controls, actual packet-application and permission checks, plus codec coverage.
 - Fit every settings control within the available GUI height, including compact GUI scales after the particle category is added. Check bounds, overlap, caption width and text height at scales 2 and 3 with real client screenshots.
 - Rebase the parity corrections onto MinecraftModConventions 3.0.1, migrate added client fixtures to its renamed helper package, and document negotiated behavior in the existing split mode/compatibility/development guides.
 - Restore the historical critical sprite's missing pixel and both hit particles' UV inset. Generate the separate legacy texture from installed vanilla resources without bundling or downloading assets; add actual stitched-sprite and provider-UV fail-on-base controls.
