@@ -223,6 +223,17 @@ public final class ShapeParityClientGameTest implements FabricClientGameTest {
                 var actual = entry.getValue().getAsJsonObject();
                 float height = expected ? 1.8F : 1.5F;
                 float eye = expected ? 1.54F : 1.27F;
+                float step = expected && !stage.equals("all-companion-1.8") ? 0.5F : 0.6F;
+                if (Float.floatToIntBits(actual.get("step").getAsFloat())
+                        != Float.floatToIntBits(step)) {
+                    throw new AssertionError(
+                            "Legacy step height differs: "
+                                    + side
+                                    + "/"
+                                    + entry.getKey()
+                                    + " "
+                                    + row);
+                }
                 if (Float.floatToIntBits(actual.get("crouchHeight").getAsFloat())
                                 != Float.floatToIntBits(height)
                         || Float.floatToIntBits(actual.get("crouchEye").getAsFloat())
@@ -274,6 +285,7 @@ public final class ShapeParityClientGameTest implements FabricClientGameTest {
         result.addProperty("eye", entity.getEyeHeight());
         result.addProperty("crouchHeight", entity.getDimensions(Pose.CROUCHING).height());
         result.addProperty("crouchEye", entity.getDimensions(Pose.CROUCHING).eyeHeight());
+        result.addProperty("step", entity.maxUpStep());
         return result;
     }
 

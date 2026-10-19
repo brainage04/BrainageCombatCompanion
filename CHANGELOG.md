@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Follow BM's negotiated 1.7 step height of 0.500 blocks through native synchronized attributes. The all-members agreement restores native 0.600 stepping on unsupported joins, exit or mode changes; add real two-client/server transition coverage.
 - Negotiate historical sneak dimensions only for fully companion-supported legacy matches. Synchronize each affected player's 0.600 × 1.800 crouching box and 1.540 eye height with companion observers. Unsupported membership restores native sneak dimensions for the whole match, including mid-match joins and departures; modern matches and unsupported clients keep their native shape.
 - Restore negotiated legacy remote-player attack prediction, including immediate local sprint reset, additive sprint/enchantment impulse, held-item enchantment particle decisions, sprinting criticals and no sweeping. Keep actual damage server-authoritative and native prediction outside agreed legacy matches.
 - Restore historical entity picking only in agreed legacy BM matches, including the 0.1-float selection margin, float-rounded distances and distinct 1.7 bounded-scan / 1.8 scan-and-MISS behavior. Keep physical boxes and unagreed/modern connections unchanged.
