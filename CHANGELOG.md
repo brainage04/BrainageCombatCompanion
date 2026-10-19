@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fit every settings control within the available GUI height, including compact GUI scales after the particle category is added. Check bounds, overlap, caption width and text height at scales 2 and 3 with real client screenshots.
 - Rebase the parity corrections onto MinecraftModConventions 3.0.1, migrate added client fixtures to its renamed helper package, and document negotiated behavior in the existing split mode/compatibility/development guides.
 - Restore the historical critical sprite's missing pixel and both hit particles' UV inset. Generate the separate legacy texture from installed vanilla resources without bundling or downloading assets; add actual stitched-sprite and provider-UV fail-on-base controls.
 - Restore historical individual critical/enchantment-hit particle movement, collision, colour fading, expiry and enchanted-hit tint, with the distinct 1.7 vertical collision origin. Keep native providers when cosmetics are disabled or modern mode is selected; add actual-provider fail-on-base lifecycle controls.

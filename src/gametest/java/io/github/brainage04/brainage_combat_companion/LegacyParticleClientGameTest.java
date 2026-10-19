@@ -223,20 +223,43 @@ public final class LegacyParticleClientGameTest implements FabricClientGameTest 
                                                         + differences);
                                 }));
         RenderEvidence.prepareCapture(context);
+        for (int scale = 2; scale <= 3; scale++) {
+            final int guiScale = scale;
+            context.runOnClient(
+                    client -> {
+                        client.options.guiScale().set(guiScale);
+                        client.resizeGui();
+                        var screen = new CompanionScreen(null);
+                        client.gui.setScreen(screen);
+                        int previousBottom = 70;
+                        for (var child : screen.children()) {
+                            if (!(child instanceof AbstractWidget widget)) continue;
+                            if (widget.getY() < previousBottom
+                                    || widget.getY() + widget.getHeight() > screen.height - 8
+                                    || widget.getX() < 0
+                                    || widget.getX() + widget.getWidth() > screen.width
+                                    || widget.getHeight() < client.font.lineHeight + 2
+                                    || client.font.width(widget.getMessage())
+                                            > widget.getWidth() - 6)
+                                throw new AssertionError(
+                                        "Companion setting does not fit "
+                                                + screen.width
+                                                + "x"
+                                                + screen.height
+                                                + ": "
+                                                + widget.getMessage().getString());
+                            previousBottom = widget.getY() + widget.getHeight();
+                        }
+                    });
+            context.waitTicks(2);
+            RenderEvidence.shot(context, "legacy-particle-settings-scale-" + scale);
+        }
         context.runOnClient(
                 client -> {
-                    var screen = new CompanionScreen(null);
-                    client.gui.setScreen(screen);
-                    for (var child : screen.children()) {
-                        if (child instanceof AbstractWidget widget
-                                && widget.getY() + widget.getHeight() > screen.height)
-                            throw new AssertionError(
-                                    "Companion cosmetic setting extends below the screen");
-                    }
+                    client.gui.setScreen(null);
+                    client.options.guiScale().set(2);
+                    client.resizeGui();
                 });
-        context.waitTicks(2);
-        RenderEvidence.shot(context, "legacy-particle-settings");
-        context.runOnClient(client -> client.gui.setScreen(null));
     }
 
     private static JsonArray vector(double[] values) {

@@ -18,6 +18,12 @@ public final class CompanionScreen extends Screen {
         int width = Math.min(360, this.width - 24);
         int x = (this.width - width) / 2;
         int y = 70;
+        Cosmetic[] features = Cosmetic.values();
+        int rows = features.length + 4;
+        int availableHeight = this.height - y - 8;
+        int buttonHeight = Math.min(20, availableHeight / rows);
+        int stride =
+                buttonHeight + Math.min(4, (availableHeight - buttonHeight * rows) / (rows - 1));
         addRenderableWidget(
                 Button.builder(
                                 styleLabel(),
@@ -25,10 +31,10 @@ public final class CompanionScreen extends Screen {
                                     CombatCompanion.CONFIG.toggleStyle();
                                     button.setMessage(styleLabel());
                                 })
-                        .bounds(x, y, width, 20)
+                        .bounds(x, y, width, buttonHeight)
                         .build());
-        y += 24;
-        for (Cosmetic feature : Cosmetic.values()) {
+        y += stride;
+        for (Cosmetic feature : features) {
             addRenderableWidget(
                     Button.builder(
                                     label(feature),
@@ -36,9 +42,9 @@ public final class CompanionScreen extends Screen {
                                         CombatCompanion.CONFIG.toggle(feature);
                                         button.setMessage(label(feature));
                                     })
-                            .bounds(x, y, width, 20)
+                            .bounds(x, y, width, buttonHeight)
                             .build());
-            y += 20;
+            y += stride;
         }
         addRenderableWidget(
                 Button.builder(
@@ -48,9 +54,9 @@ public final class CompanionScreen extends Screen {
                                             !CombatCompanion.CONFIG.downloadLegacySounds());
                                     button.setMessage(downloadLabel());
                                 })
-                        .bounds(x, y, width, 20)
+                        .bounds(x, y, width, buttonHeight)
                         .build());
-        y += 24;
+        y += stride;
         addRenderableWidget(
                 Button.builder(
                                 Component.literal("Reset other-server cosmetics to OFF"),
@@ -58,11 +64,11 @@ public final class CompanionScreen extends Screen {
                                     CombatCompanion.CONFIG.reset();
                                     rebuildWidgets();
                                 })
-                        .bounds(x, y + 4, width, 20)
+                        .bounds(x, y, width, buttonHeight)
                         .build());
         addRenderableWidget(
                 Button.builder(Component.literal("Done"), button -> onClose())
-                        .bounds(x, y + 28, width, 20)
+                        .bounds(x, y + stride, width, buttonHeight)
                         .build());
     }
 
