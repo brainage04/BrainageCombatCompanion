@@ -115,11 +115,16 @@ public final class LegacyHandPose {
     }
 
     private static void arc(PoseStack pose, int sign, float progress, float strength) {
-        float peak = (float) Math.sin(Math.sqrt(Mth.clamp(progress, 0, 1)) * Math.PI);
-        float cycle = (float) Math.sin(progress * Math.PI * 2);
+        float bounded = Mth.clamp(progress, 0, 1);
+        float rootPhase = Mth.sqrt(bounded) * (float) Math.PI;
+        float peak = Mth.sin(rootPhase);
         pose.translate(
-                sign * -0.4F * peak * strength, 0.2F * cycle * strength, -0.2F * peak * strength);
-        pose.mulPose(Axis.YP.rotationDegrees(sign * -20 * peak * strength));
+                sign * -0.4F * peak * strength,
+                0.2F * Mth.sin(rootPhase * 2.0F) * strength,
+                -0.2F * Mth.sin(bounded * (float) Math.PI) * strength);
+        pose.mulPose(
+                Axis.YP.rotationDegrees(
+                        sign * -20 * Mth.sin(bounded * bounded * (float) Math.PI) * strength));
         pose.mulPose(Axis.ZP.rotationDegrees(sign * -20 * peak * strength));
         pose.mulPose(Axis.XP.rotationDegrees(-80 * peak * strength));
     }

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Correct the first-person swing translation and yaw sine phases to the historical client equations. This does not by itself establish full item-pose or combat parity.
+
 ## 1.0.0
 
 - Add automatically selected BM 26.2, 1.8 and 1.7 presentation, using an explicit versioned server capability payload.
