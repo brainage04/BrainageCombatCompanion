@@ -12,7 +12,8 @@
     "CameraMixin",
     "FishingHookRendererMixin",
     "HumanoidModelMixin",
-    "AbstractSoundInstanceMixin"
+    "AbstractSoundInstanceMixin",
+    "ClientChunkCacheStorageMixin"
   ],
   "injectors": {"defaultRequire": 1}
 }
