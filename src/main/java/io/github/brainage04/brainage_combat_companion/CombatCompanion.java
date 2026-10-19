@@ -1,6 +1,8 @@
 package io.github.brainage04.brainage_combat_companion;
 
+import io.github.brainage04.brainage_combat.protocol.CombatProtocol;
 import io.github.brainage04.brainage_combat.protocol.CombatStatePayload;
+import io.github.brainage04.brainage_combat.protocol.CombatVelocityPayload;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
@@ -45,6 +47,15 @@ public final class CombatCompanion implements ClientModInitializer {
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> resetConnection());
         ClientPlayNetworking.registerGlobalReceiver(
                 CombatStatePayload.TYPE, (payload, context) -> POLICY.receive(payload));
+        ClientPlayNetworking.registerGlobalReceiver(
+                CombatVelocityPayload.TYPE,
+                (payload, context) -> {
+                    if (POLICY.legacy()
+                            && payload.version() == CombatProtocol.VERSION
+                            && payload.entityId() == context.player().getId()) {
+                        context.player().lerpMotion(payload.movement());
+                    }
+                });
         KeyMapping settings =
                 KeyMappingHelper.registerKeyMapping(
                         new KeyMapping(

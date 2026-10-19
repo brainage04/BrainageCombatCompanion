@@ -21,12 +21,14 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
+import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
 
 @SuppressWarnings("UnstableApiUsage")
 public final class BmClientGameTest implements FabricClientGameTest {
@@ -371,6 +373,21 @@ public final class BmClientGameTest implements FabricClientGameTest {
         } finally {
             SettingsStorage.reset(server, Minigames.CLASSIC, countdown);
         }
+    }
+
+    void checkVanillaMotion(Vec3 movement) {
+        Object previous;
+        while ((previous = channel.readOutbound()) != null) {
+            io.netty.util.ReferenceCountUtil.release(previous);
+        }
+        opponent.connection.send(new ClientboundSetEntityMotionPacket(opponent.getId(), movement));
+        channel.runPendingTasks();
+        Object packet = channel.readOutbound();
+        check(
+                packet instanceof ClientboundSetEntityMotionPacket motion
+                        && motion.id() == opponent.getId()
+                        && motion.movement().equals(movement),
+                "A client without velocity support did not retain its native motion packet");
     }
 
     void closeMatch(MinecraftServer server) {

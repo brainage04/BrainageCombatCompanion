@@ -10,8 +10,8 @@ repositories {
     maven { url = 'https://maven.terraformersmc.com/releases/' }
 }
 dependencies {
-    implementation 'io.github.brainage04:brainage-combat-protocol:1.0.0'
-    include 'io.github.brainage04:brainage-combat-protocol:1.0.0'
+    implementation 'io.github.brainage04:brainage-combat-protocol:1.1.0'
+    include 'io.github.brainage04:brainage-combat-protocol:1.1.0'
     compileOnly('com.terraformersmc:modmenu:20.0.1') { exclude group: 'net.fabricmc.fabric-api' }
     testImplementation 'org.junit.jupiter:junit-jupiter:5.13.4'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
@@ -19,7 +19,8 @@ dependencies {
 productionGameTests.includeServer = false
 
 
-def withBm = providers.gradleProperty('withBmTests').map(Boolean::parseBoolean).getOrElse(false)
+def withVelocity = providers.gradleProperty('withVelocityTests').map(Boolean::parseBoolean).getOrElse(false)
+def withBm = withVelocity || providers.gradleProperty('withBmTests').map(Boolean::parseBoolean).getOrElse(false)
 if (withBm) {
     sourceSets.gametest.java.srcDir('src/bmtest/java')
     dependencies {
@@ -38,15 +39,16 @@ if (withBm) {
         }
     }
 }
-def testProfile = withBm ? (providers.gradleProperty('bmRuntimeJar').isPresent() ? 'bm-baseline' : 'bm') : 'nonbm'
+def testProfile = withVelocity ? 'velocity' : withBm ? (providers.gradleProperty('bmRuntimeJar').isPresent() ? 'bm-baseline' : 'bm') : 'nonbm'
+def testEntrypoint = withVelocity ? 'VelocityParityClientGameTest' : withBm ? 'BmClientGameTest' : 'CosmeticOnlyClientGameTest'
 productionGameTests.clientRunDir = layout.buildDirectory.dir("run/${testProfile}")
 productionGameTests.clientJvmArgs.add('-Xmx4G')
 productionGameTests.clientJvmArgs.add("-Dcompanion.evidence=${file('evidence/screenshots').absolutePath}")
 productionGameTests.clientProgramArgs.addAll(['--width', '1280', '--height', '720'])
 tasks.named('processGametestResources') {
-    inputs.property 'testEntrypoint', withBm ? 'BmClientGameTest' : 'CosmeticOnlyClientGameTest'
+    inputs.property 'testEntrypoint', testEntrypoint
     filesMatching('fabric.mod.json') {
         expand(mod_id: mod_id, mod_version: mod_version, mod_name: mod_name,
-                testEntrypoint: withBm ? 'BmClientGameTest' : 'CosmeticOnlyClientGameTest')
+                testEntrypoint: testEntrypoint)
     }
 }

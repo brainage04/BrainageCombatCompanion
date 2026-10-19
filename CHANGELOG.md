@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Preserve historical signed-short own-player velocity in synchronized legacy BM matches through a negotiated shared-protocol 1.1.0 payload. Retain native send timing, motion application and unsupported/modern-client fallback; reject unknown versions and missing legacy permission.
 - Correct the first-person swing translation and yaw sine phases to the historical client equations. This does not by itself establish full item-pose or combat parity.
 - Replace approximate first-person item poses and held-item model displays with the historical composition, including the different 1.7 and 1.8 block-hit branches.
 - Preserve historical third-person walk, held-arm, torso attack, crouch and idle-bob ordering instead of overwriting the finished sword arm with a fixed angle.
