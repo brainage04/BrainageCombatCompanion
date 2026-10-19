@@ -1,11 +1,15 @@
 package io.github.brainage04.brainage_combat_companion;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /** Test-only counters, never packaged in the release client. */
 public final class PacketAudit {
     public static int attacks;
     public static int swings;
     public static int uses;
     public static net.minecraft.resources.Identifier lastSound;
+    public static final List<String> attackOrder = new ArrayList<>();
 
     private PacketAudit() {}
 
@@ -13,5 +17,6 @@ public final class PacketAudit {
         attacks = 0;
         swings = 0;
         uses = 0;
+        attackOrder.clear();
     }
 }

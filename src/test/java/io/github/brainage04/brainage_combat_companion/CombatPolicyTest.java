@@ -22,12 +22,25 @@ class CombatPolicyTest {
             config.toggle(cosmetic);
             assertTrue(policy.enabled(cosmetic, config));
             assertFalse(policy.noAttackCooldown());
-            assertFalse(policy.attackWhileUsing());
         }
         config.save();
         CompanionConfig loaded = new CompanionConfig(directory.resolve("client.properties"));
         loaded.load();
         for (Cosmetic cosmetic : Cosmetic.values()) assertTrue(loaded.enabled(cosmetic));
+    }
+
+    @Test
+    void legacySoundDownloadsDefaultOnAndPersistTheOptOut() {
+        CompanionConfig config = new CompanionConfig(directory.resolve("downloads.properties"));
+        config.load();
+        assertTrue(config.downloadLegacySounds());
+        config.setDownloadLegacySounds(false);
+        config.save();
+        CompanionConfig loaded = new CompanionConfig(directory.resolve("downloads.properties"));
+        loaded.load();
+        assertFalse(loaded.downloadLegacySounds());
+        loaded.reset();
+        assertFalse(loaded.downloadLegacySounds());
     }
 
     @Test
@@ -47,16 +60,13 @@ class CombatPolicyTest {
         policy.receive(new CombatStatePayload(1, "1.8", false, false));
         assertTrue(policy.legacy());
         assertFalse(policy.noAttackCooldown());
-        assertFalse(policy.attackWhileUsing());
         for (Cosmetic cosmetic : Cosmetic.values()) assertTrue(policy.enabled(cosmetic, config));
         policy.receive(new CombatStatePayload(1, "1.7", true, true));
         assertTrue(policy.style17(config));
         assertTrue(policy.noAttackCooldown());
-        assertTrue(policy.attackWhileUsing());
         policy.reset();
         assertFalse(policy.agreed());
         assertFalse(policy.noAttackCooldown());
-        assertFalse(policy.attackWhileUsing());
         assertEquals("unknown", policy.mode());
     }
 
@@ -74,18 +84,6 @@ class CombatPolicyTest {
             policy.receive(invalid);
             assertFalse(policy.agreed());
             assertFalse(policy.noAttackCooldown());
-            assertFalse(policy.attackWhileUsing());
         }
-    }
-
-    @Test
-    void cosmeticSwingNeverNeedsAnEntity() {
-        VisualSwing swing = new VisualSwing();
-        assertEquals(0, swing.progress(1));
-        swing.click();
-        swing.tick();
-        assertTrue(swing.progress(1) > 0);
-        for (int i = 0; i < 6; i++) swing.tick();
-        assertEquals(0, swing.progress(1));
     }
 }

@@ -3,6 +3,14 @@
 ## Unreleased
 
 - Correct the first-person swing translation and yaw sine phases to the historical client equations. This does not by itself establish full item-pose or combat parity.
+- Replace approximate first-person item poses and held-item model displays with the historical composition, including the different 1.7 and 1.8 block-hit branches.
+- Preserve historical third-person walk, held-arm, torso attack, crouch and idle-bob ordering instead of overwriting the finished sword arm with a fixed angle.
+- Correct 1.7 flat-item texture orientation and third-person sword attachment after the animated arm; retain historical float lookup indexing without allocating another sine table.
+- Cancel an existing sprint during active item use only in negotiated legacy BM matches. Non-BM clients and players without the companion keep native input behavior.
+- Use the 1.7 wide-arm player model without post-1.7 jacket, sleeve or trouser overlays; preserve the selected 1.8 arm width and skin layers.
+- Restore legacy hurt-camera amplitude and airborne pitch smoothing. Distinguish 1.7's 0.4-alpha red armour overlay from 1.8's untinted armour and preserve the 1.8 body's exact floating-point 0.3 red weight.
+- Resolve historical hurt and projectile samples from a hash-verified runtime cache, with launcher-identity-gated downloads, an opt-out and visible fallback when samples are unavailable. No Mojang audio is bundled.
+- Match native legacy input: discard clicks during already-active sword, bow or food use without attack or cosmetic swing, and send exactly one real swing before an ordinary legacy entity attack. Remove the obsolete attack-during-use path and its private visual-swing clock.
 
 ## 1.0.0
 

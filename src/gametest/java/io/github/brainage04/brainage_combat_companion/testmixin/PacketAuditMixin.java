@@ -15,8 +15,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class PacketAuditMixin {
     @Inject(method = "send", at = @At("HEAD"))
     private void companionTest$packet(Packet<?> packet, CallbackInfo ci) {
-        if (packet instanceof ServerboundAttackPacket) PacketAudit.attacks++;
-        if (packet instanceof ServerboundSwingPacket) PacketAudit.swings++;
+        if (packet instanceof ServerboundAttackPacket) {
+            PacketAudit.attacks++;
+            PacketAudit.attackOrder.add("attack");
+        }
+        if (packet instanceof ServerboundSwingPacket) {
+            PacketAudit.swings++;
+            PacketAudit.attackOrder.add("swing");
+        }
         if (packet instanceof ServerboundUseItemPacket) PacketAudit.uses++;
     }
 }

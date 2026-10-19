@@ -1,0 +1,31 @@
+package io.github.brainage04.brainage_combat_companion.mixin;
+
+import com.mojang.blaze3d.shaders.ShaderType;
+import io.github.brainage04.brainage_combat_companion.LegacyHurtShader;
+import net.minecraft.client.renderer.ShaderManager;
+import net.minecraft.resources.Identifier;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+@Mixin(ShaderManager.class)
+abstract class ShaderManagerMixin {
+    @Unique private static final Identifier ENTITY = Identifier.withDefaultNamespace("core/entity");
+    @Unique private String companion$source;
+    @Unique private String companion$transformed;
+
+    @Inject(method = "getShader", at = @At("RETURN"), cancellable = true)
+    private void companion$floatHurtWeight(
+            Identifier id, ShaderType type, CallbackInfoReturnable<String> cir) {
+        if (type == ShaderType.FRAGMENT && ENTITY.equals(id)) {
+            String source = cir.getReturnValue();
+            if (source != companion$source) {
+                companion$source = source;
+                companion$transformed = LegacyHurtShader.apply(source);
+            }
+            cir.setReturnValue(companion$transformed);
+        }
+    }
+}

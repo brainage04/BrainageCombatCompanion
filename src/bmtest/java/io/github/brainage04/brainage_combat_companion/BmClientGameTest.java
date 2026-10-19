@@ -138,12 +138,7 @@ public final class BmClientGameTest implements FabricClientGameTest {
                         context.waitFor(client -> CombatCompanion.POLICY.mode().equals("26.2"));
                         checkMode(context, "26.2", false);
                     } finally {
-                        server.runOnServer(
-                                mc -> {
-                                    if (match != null) MatchManager.stop(match);
-                                    if (opponent != null) mc.getPlayerList().remove(opponent);
-                                    if (channel != null) channel.finishAndReleaseAll();
-                                });
+                        server.runOnServer(this::closeMatch);
                     }
                 });
         context.runOnClient(
@@ -153,21 +148,40 @@ public final class BmClientGameTest implements FabricClientGameTest {
                                 "Disconnect retained BM authority"));
     }
 
-    private void attackDuringUse(
-            ClientGameTestContext context, TestDedicatedServerContext server, boolean allowed) {
+    void attackDuringUse(
+            ClientGameTestContext context, TestDedicatedServerContext server, boolean legacy) {
+        for (var item :
+                new net.minecraft.world.item.Item[] {
+                    net.minecraft.world.item.Items.BOW,
+                    net.minecraft.world.item.Items.APPLE,
+                    net.minecraft.world.item.Items.DIAMOND_SWORD
+                }) {
+            if (!legacy && item == net.minecraft.world.item.Items.DIAMOND_SWORD) continue;
+            heldUseDiscardsAttack(context, server, item, legacy);
+        }
+        ordinaryAttack(context, server, legacy);
+    }
+
+    private void heldUseDiscardsAttack(
+            ClientGameTestContext context,
+            TestDedicatedServerContext server,
+            net.minecraft.world.item.Item item,
+            boolean legacy) {
         server.runOnServer(
                 mc -> {
                     var player = mc.getPlayerList().getPlayers().getFirst();
+                    player.stopUsingItem();
+                    player.getInventory().setSelectedSlot(0);
                     player.getInventory().clearContent();
                     player.setItemInHand(
                             net.minecraft.world.InteractionHand.MAIN_HAND,
-                            new net.minecraft.world.item.ItemStack(
-                                    net.minecraft.world.item.Items.BOW));
+                            new net.minecraft.world.item.ItemStack(item));
                     player.getInventory()
                             .setItem(
                                     9,
                                     new net.minecraft.world.item.ItemStack(
                                             net.minecraft.world.item.Items.ARROW, 64));
+                    player.getFoodData().setFoodLevel(18);
                     player.teleportTo(0.5, 100, 0.5);
                     player.setYRot(0);
                     player.setXRot(0);
@@ -195,12 +209,90 @@ public final class BmClientGameTest implements FabricClientGameTest {
         context.waitFor(
                 client ->
                         client.hitResult instanceof net.minecraft.world.phys.EntityHitResult hit
+                                && client.player.getMainHandItem().is(item)
+                                && (item != net.minecraft.world.item.Items.BOW
+                                        || !client.player
+                                                .getProjectile(client.player.getMainHandItem())
+                                                .isEmpty())
+                                && client.player.getFoodData().getFoodLevel() == 18
                                 && hit.getEntity().getUUID().equals(opponent.getUUID()));
+        context.runOnClient(
+                client -> {
+                    client.options.keyUp.setDown(true);
+                    client.options.keySprint.setDown(true);
+                    client.player.setSprinting(true);
+                });
         context.getInput().holdMouse(1);
         context.waitTicks(3);
         context.runOnClient(
                 client -> {
-                    check(client.player.isUsingItem(), "Bow use was not active");
+                    check(
+                            client.player.isUsingItem(),
+                            "Item use was not active: "
+                                    + item
+                                    + "; hand="
+                                    + client.player.getMainHandItem()
+                                    + "; projectile="
+                                    + client.player.getProjectile(client.player.getMainHandItem())
+                                    + "; mode="
+                                    + client.gameMode.getPlayerMode());
+                    check(
+                            client.player.isSprinting() != legacy,
+                            "Active-use sprint cancellation did not follow mode: " + item);
+                    PacketAudit.reset();
+                });
+        context.getInput().holdMouse(0);
+        context.waitTick();
+        context.getInput().releaseMouse(0);
+        context.runOnClient(
+                client -> {
+                    check(PacketAudit.attacks == 0, "Active item use emitted an attack: " + item);
+                    check(PacketAudit.swings == 0, "Active item use emitted a swing: " + item);
+                    check(
+                            PacketAudit.attackOrder.isEmpty(),
+                            "Active item use emitted combat packets");
+                    check(
+                            !client.player.swinging && client.player.attackAnim == 0,
+                            "Active item use visibly swung the player's arm: " + item);
+                    check(client.player.isUsingItem(), "Attack cancelled item use: " + item);
+                });
+        context.waitTicks(2);
+        server.runOnServer(
+                mc ->
+                        check(
+                                opponent.getHealth() == 20,
+                                "Discarded active-use click damaged the opponent"));
+        context.getInput().releaseMouse(1);
+        context.runOnClient(
+                client -> {
+                    client.options.keyUp.setDown(false);
+                    client.options.keySprint.setDown(false);
+                    client.player.setSprinting(false);
+                });
+        context.waitTicks(3);
+    }
+
+    private void ordinaryAttack(
+            ClientGameTestContext context, TestDedicatedServerContext server, boolean legacy) {
+        server.runOnServer(
+                mc -> {
+                    var player = mc.getPlayerList().getPlayers().getFirst();
+                    player.setItemInHand(
+                            net.minecraft.world.InteractionHand.MAIN_HAND,
+                            new net.minecraft.world.item.ItemStack(
+                                    net.minecraft.world.item.Items.DIAMOND_SWORD));
+                    opponent.teleportTo(0.5, 100, 2.5);
+                    opponent.setHealth(20);
+                    opponent.invulnerableTime = 0;
+                });
+        context.waitTicks(8);
+        context.waitFor(
+                client -> client.hitResult instanceof net.minecraft.world.phys.EntityHitResult);
+        context.runOnClient(
+                client -> {
+                    check(
+                            !client.player.isUsingItem(),
+                            "Ordinary attack still had active item use");
                     PacketAudit.reset();
                 });
         context.getInput().holdMouse(0);
@@ -209,21 +301,20 @@ public final class BmClientGameTest implements FabricClientGameTest {
         context.runOnClient(
                 client -> {
                     check(
-                            PacketAudit.attacks == (allowed ? 1 : 0),
-                            "Attack/use packet count did not follow explicit permission");
-                    check(client.player.isUsingItem(), "Attack cancelled bow use");
+                            PacketAudit.attacks == 1 && PacketAudit.swings == 1,
+                            "Ordinary entity attack did not send one attack and one swing");
+                    check(
+                            PacketAudit.attackOrder.equals(
+                                    legacy
+                                            ? java.util.List.of("swing", "attack")
+                                            : java.util.List.of("attack", "swing")),
+                            "Wrong ordinary entity-attack packet order: "
+                                    + PacketAudit.attackOrder);
                 });
-        context.waitTicks(2);
-        server.runOnServer(
-                mc ->
-                        check(
-                                allowed ? opponent.getHealth() < 20 : opponent.getHealth() == 20,
-                                "Server hit acceptance did not follow the agreed combat mode"));
-        context.getInput().releaseMouse(1);
         context.waitTicks(3);
     }
 
-    private void openMatch(MinecraftServer server) {
+    void openMatch(MinecraftServer server) {
         ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
         var cookie =
                 CommonListenerCookie.createInitial(
@@ -282,6 +373,12 @@ public final class BmClientGameTest implements FabricClientGameTest {
         }
     }
 
+    void closeMatch(MinecraftServer server) {
+        if (match != null) MatchManager.stop(match);
+        if (opponent != null) server.getPlayerList().remove(opponent);
+        if (channel != null) channel.finishAndReleaseAll();
+    }
+
     private static void checkMode(ClientGameTestContext context, String mode, boolean legacy) {
         context.runOnClient(
                 client -> {
@@ -289,9 +386,6 @@ public final class BmClientGameTest implements FabricClientGameTest {
                     check(
                             CombatCompanion.POLICY.noAttackCooldown() == legacy,
                             "Wrong no-cooldown permission");
-                    check(
-                            CombatCompanion.POLICY.attackWhileUsing() == legacy,
-                            "Wrong attack/use permission");
                     var chargeProbe =
                             new net.minecraft.world.item.ItemStack(
                                     net.minecraft.world.item.Items.DIAMOND_SWORD);

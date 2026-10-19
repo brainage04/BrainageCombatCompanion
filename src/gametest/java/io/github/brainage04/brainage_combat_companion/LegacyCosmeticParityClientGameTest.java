@@ -1,0 +1,502 @@
+package io.github.brainage04.brainage_combat_companion;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import io.github.brainage04.fabricmoddingconventions.ClientGameTestServers;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.model.geom.builders.CubeDeformation;
+import net.minecraft.client.model.geom.builders.LayerDefinition;
+import net.minecraft.client.model.player.PlayerModel;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.SubmitNodeStorage;
+import net.minecraft.client.renderer.entity.player.AvatarRenderer;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.player.PlayerModelType;
+import net.minecraft.world.entity.player.PlayerSkin;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.SwingAnimationType;
+
+/** Fixed-state render mathematics, separate from the paired-client movement measurement. */
+@SuppressWarnings("UnstableApiUsage")
+public final class LegacyCosmeticParityClientGameTest implements FabricClientGameTest {
+    @Override
+    public void runTest(ClientGameTestContext context) {
+        var observations = new ArrayList<String>();
+        var failures = new ArrayList<String>();
+        ClientGameTestServers.withDedicatedServer(
+                context,
+                CosmeticOnlyClientGameTest.localServerProperties(),
+                "Legacy cosmetic formula regression",
+                server -> {
+                    context.waitTicks(5);
+                    context.runOnClient(
+                            client -> {
+                                try {
+                                    float referencePitch = 0;
+                                    for (boolean old : new boolean[] {false, true}) {
+                                        String mode = old ? "1.7" : "1.8";
+                                        CombatCompanion.POLICY.reset();
+                                        CombatCompanion.CONFIG.reset();
+                                        for (Cosmetic feature : Cosmetic.values()) {
+                                            CombatCompanion.CONFIG.toggle(feature);
+                                        }
+                                        if (old) CombatCompanion.CONFIG.toggleStyle();
+                                        compare(
+                                                mode + "-player-skin-layout",
+                                                skinLayout(client),
+                                                old
+                                                        ? new float[] {0, 0, 0, 0, 0, 1}
+                                                        : new float[] {1, 1, 1, 1, 1, 0},
+                                                observations,
+                                                failures);
+                                        compare(
+                                                mode + "-hurt-overlay-alpha",
+                                                new float[] {hurtOverlayAlpha(client)},
+                                                new float[] {old ? 255 : 128},
+                                                observations,
+                                                failures);
+                                        String fragment =
+                                                client.getShaderManager()
+                                                        .getShader(
+                                                                net.minecraft.resources.Identifier
+                                                                        .withDefaultNamespace(
+                                                                                "core/entity"),
+                                                                com.mojang.blaze3d.shaders
+                                                                        .ShaderType.FRAGMENT);
+                                        compare(
+                                                mode + "-entity-overlay-float-compositor",
+                                                new float[] {
+                                                    fragment != null
+                                                                    && fragment.contains(
+                                                                            "companionOverlayAlpha = 0.7")
+                                                            ? 1
+                                                            : 0
+                                                },
+                                                new float[] {1},
+                                                observations,
+                                                failures);
+                                        compare(
+                                                mode + "-post-equipment-red-pass",
+                                                new float[] {
+                                                    hasPostEquipmentRedPass(client) ? 1 : 0
+                                                },
+                                                new float[] {old ? 1 : 0},
+                                                observations,
+                                                failures);
+                                        client.options.keyUse.setDown(true);
+                                        ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
+                                        for (float swing : new float[] {0, 0.5F}) {
+                                            PoseStack actual = new PoseStack();
+                                            if (!LegacyHandPose.apply(
+                                                    client.player,
+                                                    0,
+                                                    InteractionHand.MAIN_HAND,
+                                                    swing,
+                                                    sword,
+                                                    0.25F,
+                                                    actual)) {
+                                                throw new AssertionError(
+                                                        "Sword block pose was not selected");
+                                            }
+                                            appendModelTransform(client, sword, actual);
+                                            compare(
+                                                    mode + "-first-person-block-" + swing,
+                                                    actual.last().pose().get(new float[16]),
+                                                    referenceBlock(old, swing)
+                                                            .last()
+                                                            .pose()
+                                                            .get(new float[16]),
+                                                    observations,
+                                                    failures);
+                                        }
+                                        client.options.keyUse.setDown(false);
+                                        for (boolean crouch : new boolean[] {false, true}) {
+                                            var state = new AvatarRenderState();
+                                            state.mainArm = HumanoidArm.RIGHT;
+                                            state.attackArm = HumanoidArm.RIGHT;
+                                            state.rightArmPose = HumanoidModel.ArmPose.BLOCK;
+                                            state.rightHandItemStack = sword;
+                                            state.isUsingItem = true;
+                                            state.useItemHand = InteractionHand.MAIN_HAND;
+                                            state.swingAnimationType = SwingAnimationType.WHACK;
+                                            state.attackTime = 0.5F;
+                                            state.walkAnimationPos = 0.6F;
+                                            state.walkAnimationSpeed = 0.65F;
+                                            state.speedValue = 1;
+                                            state.ageInTicks = 12;
+                                            state.isCrouching = crouch;
+                                            var mesh =
+                                                    LayerDefinition.create(
+                                                            HumanoidModel.createMesh(
+                                                                    CubeDeformation.NONE, 0),
+                                                            64,
+                                                            64);
+                                            var model =
+                                                    new HumanoidModel<AvatarRenderState>(
+                                                            mesh.bakeRoot());
+                                            model.setupAnim(state);
+                                            float[] actual = {
+                                                model.rightArm.xRot,
+                                                model.rightArm.yRot,
+                                                model.rightArm.zRot,
+                                                model.rightLeg.yRot,
+                                                model.rightLeg.zRot,
+                                                model.head.y,
+                                                model.body.y,
+                                                model.rightArm.y,
+                                                model.rightLeg.y,
+                                                model.rightLeg.z
+                                            };
+                                            compare(
+                                                    mode + "-third-person-block-crouch-" + crouch,
+                                                    actual,
+                                                    referenceBiped(old, crouch),
+                                                    observations,
+                                                    failures);
+                                        }
+                                        measuredIdleSwing(mode, sword, observations, failures);
+                                        for (float hurtTime : new float[] {1, 3.25F, 5, 7.5F, 10}) {
+                                            PoseStack expected = new PoseStack();
+                                            float phase = hurtTime / 10;
+                                            float angle =
+                                                    Mth.sin(
+                                                            phase
+                                                                    * phase
+                                                                    * phase
+                                                                    * phase
+                                                                    * (float) Math.PI);
+                                            expected.mulPose(Axis.ZP.rotationDegrees(-angle * 14));
+                                            compare(
+                                                    mode + "-hurt-tilt-" + hurtTime,
+                                                    hurtMatrix(client, hurtTime),
+                                                    expected.last().pose().get(new float[16]),
+                                                    observations,
+                                                    failures);
+                                        }
+                                        for (double vertical : new double[] {0.31, 0.12, -0.21}) {
+                                            float targetPitch =
+                                                    (float)
+                                                            (Math.atan(
+                                                                            -vertical
+                                                                                    * 0.20000000298023224D)
+                                                                    * 15.0D);
+                                            referencePitch += (targetPitch - referencePitch) * 0.8F;
+                                            PoseStack expected = new PoseStack();
+                                            expected.mulPose(
+                                                    Axis.XP.rotationDegrees(referencePitch));
+                                            compare(
+                                                    mode + "-airborne-view-pitch-" + vertical,
+                                                    airborneViewMatrix(client, vertical),
+                                                    expected.last().pose().get(new float[16]),
+                                                    observations,
+                                                    failures);
+                                        }
+                                    }
+                                } finally {
+                                    client.options.keyUse.setDown(false);
+                                    CombatCompanion.POLICY.reset();
+                                    CombatCompanion.CONFIG.reset();
+                                }
+                            });
+                });
+        Path output =
+                Path.of(
+                        System.getProperty(
+                                "companion.numericEvidence", "build/legacy-cosmetic-parity.jsonl"));
+        try {
+            Files.createDirectories(output.toAbsolutePath().getParent());
+            Files.write(output, observations);
+        } catch (IOException exception) {
+            throw new UncheckedIOException(exception);
+        }
+        if (!failures.isEmpty()) throw new AssertionError(String.join("; ", failures));
+    }
+
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private static boolean hasPostEquipmentRedPass(Minecraft client) {
+        ItemStack previous = client.player.getItemBySlot(EquipmentSlot.CHEST);
+        ItemStack armour = new ItemStack(Items.DIAMOND_CHESTPLATE);
+        armour.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
+        try {
+            client.player.setItemSlot(EquipmentSlot.CHEST, armour);
+            AvatarRenderer renderer =
+                    (AvatarRenderer) client.getEntityRenderDispatcher().getRenderer(client.player);
+            AvatarRenderState state = renderer.createRenderState();
+            renderer.extractRenderState(client.player, state, 0);
+            state.hasRedOverlay = true;
+            var submits = new SubmitNodeStorage();
+            renderer.submit(state, new PoseStack(), submits, new CameraRenderState());
+            var last = submits.getSubmitsPerOrder().get(Integer.MAX_VALUE);
+            return last != null && !last.translucentModels.isEmpty();
+        } finally {
+            client.player.setItemSlot(EquipmentSlot.CHEST, previous);
+        }
+    }
+
+    private static float[] skinLayout(Minecraft client) {
+        var mesh = PlayerModel.createMesh(CubeDeformation.NONE, false);
+        var model = new PlayerModel(LayerDefinition.create(mesh, 64, 64).bakeRoot(), false);
+        var state = new AvatarRenderState();
+        state.mainArm = HumanoidArm.RIGHT;
+        state.showJacket = state.showLeftPants = state.showRightPants = true;
+        state.showLeftSleeve = state.showRightSleeve = true;
+        var skin = client.player.getSkin();
+        state.skin =
+                new PlayerSkin(
+                        skin.body(),
+                        skin.cape(),
+                        skin.elytra(),
+                        PlayerModelType.SLIM,
+                        skin.secure());
+        model.setupAnim(state);
+        var dispatcher = client.getEntityRenderDispatcher();
+        try {
+            Field renderers = dispatcher.getClass().getDeclaredField("playerRenderers");
+            renderers.setAccessible(true);
+            var wide = ((java.util.Map<?, ?>) renderers.get(dispatcher)).get(PlayerModelType.WIDE);
+            return new float[] {
+                model.leftSleeve.visible ? 1 : 0,
+                model.rightSleeve.visible ? 1 : 0,
+                model.leftPants.visible ? 1 : 0,
+                model.rightPants.visible ? 1 : 0,
+                model.jacket.visible ? 1 : 0,
+                dispatcher.getRenderer(state) == wide ? 1 : 0
+            };
+        } catch (ReflectiveOperationException exception) {
+            throw new AssertionError(
+                    "Could not observe actual player skin model selection", exception);
+        }
+    }
+
+    private static float[] airborneViewMatrix(Minecraft client, double vertical) {
+        try {
+            client.player.setOnGround(false);
+            client.player.setDeltaMovement(0, vertical, 0);
+            Method update =
+                    net.minecraft.client.player.AbstractClientPlayer.class.getDeclaredMethod(
+                            "updateBob");
+            update.setAccessible(true);
+            update.invoke(client.player);
+            CameraRenderState camera = new CameraRenderState();
+            Field mainCamera = GameRenderer.class.getDeclaredField("mainCamera");
+            mainCamera.setAccessible(true);
+            ((net.minecraft.client.Camera) mainCamera.get(client.gameRenderer))
+                    .extractRenderState(camera, 1);
+            camera.entityRenderState.isPlayer = true;
+            camera.entityRenderState.bob = 0;
+            camera.entityRenderState.backwardsInterpolatedWalkDistance = 0;
+            Method bob =
+                    GameRenderer.class.getDeclaredMethod(
+                            "bobView", CameraRenderState.class, PoseStack.class);
+            bob.setAccessible(true);
+            PoseStack actual = new PoseStack();
+            bob.invoke(client.gameRenderer, camera, actual);
+            return actual.last().pose().get(new float[16]);
+        } catch (ReflectiveOperationException exception) {
+            throw new AssertionError("Could not observe actual airborne camera bob", exception);
+        }
+    }
+
+    private static int hurtOverlayAlpha(Minecraft client) {
+        var overlay = client.gameRenderer.overlayTexture();
+        overlay.getTextureView();
+        try {
+            Field texture =
+                    net.minecraft.client.renderer.texture.OverlayTexture.class.getDeclaredField(
+                            "texture");
+            texture.setAccessible(true);
+            var dynamic =
+                    (net.minecraft.client.renderer.texture.DynamicTexture) texture.get(overlay);
+            return dynamic.getPixels().getPixel(0, 3) >>> 24;
+        } catch (ReflectiveOperationException exception) {
+            throw new AssertionError(
+                    "Could not observe the actual hurt overlay texture", exception);
+        }
+    }
+
+    private static float[] hurtMatrix(Minecraft client, float hurtTime) {
+        var camera = new CameraRenderState();
+        camera.entityRenderState.isLiving = true;
+        camera.entityRenderState.hurtTime = hurtTime;
+        camera.entityRenderState.hurtDuration = 10;
+        camera.entityRenderState.hurtDir = 65;
+        double previous =
+                client.gameRenderer.gameRenderState().optionsRenderState.damageTiltStrength;
+        client.gameRenderer.gameRenderState().optionsRenderState.damageTiltStrength = 0.5;
+        try {
+            PoseStack pose = new PoseStack();
+            Method bobHurt =
+                    GameRenderer.class.getDeclaredMethod(
+                            "bobHurt", CameraRenderState.class, PoseStack.class);
+            bobHurt.setAccessible(true);
+            bobHurt.invoke(client.gameRenderer, camera, pose);
+            return pose.last().pose().get(new float[16]);
+        } catch (ReflectiveOperationException exception) {
+            throw new AssertionError("Could not observe actual hurt camera matrix", exception);
+        } finally {
+            client.gameRenderer.gameRenderState().optionsRenderState.damageTiltStrength = previous;
+        }
+    }
+
+    private static void appendModelTransform(Minecraft client, ItemStack item, PoseStack poses) {
+        ItemStackRenderState state = new ItemStackRenderState();
+        client.getItemModelResolver()
+                .updateForLiving(
+                        state, item, ItemDisplayContext.FIRST_PERSON_RIGHT_HAND, client.player);
+        try {
+            Field layers = ItemStackRenderState.class.getDeclaredField("layers");
+            layers.setAccessible(true);
+            Method apply =
+                    ItemStackRenderState.LayerRenderState.class.getDeclaredMethod(
+                            "applyTransform", PoseStack.Pose.class);
+            apply.setAccessible(true);
+            apply.invoke(((Object[]) layers.get(state))[0], poses.last());
+        } catch (ReflectiveOperationException exception) {
+            throw new AssertionError(
+                    "Could not observe actual resolved model transform", exception);
+        }
+    }
+
+    private static void measuredIdleSwing(
+            String mode, ItemStack sword, List<String> observations, List<String> failures) {
+        var state = new AvatarRenderState();
+        state.mainArm = HumanoidArm.RIGHT;
+        state.attackArm = HumanoidArm.RIGHT;
+        state.rightHandItemStack = sword;
+        state.attackTime = 0.5F;
+        state.ageInTicks = 41;
+        state.speedValue = 1;
+        var mesh =
+                LayerDefinition.create(HumanoidModel.createMesh(CubeDeformation.NONE, 0), 64, 64);
+        var model = new HumanoidModel<AvatarRenderState>(mesh.bakeRoot());
+        model.setupAnim(state);
+        // Actual 1.7.10 ModelBiped, synchronized case 1-idle-free, tick 40, partial 0.
+        compare(
+                mode + "-measured-idle-swing-41",
+                new float[] {
+                    model.rightArm.xRot, model.rightArm.yRot, model.rightArm.zRot, model.body.yRot
+                },
+                new float[] {-1.0541577F, -0.57832694F, -0.39266804F, -0.19277565F},
+                observations,
+                failures);
+    }
+
+    private static PoseStack referenceBlock(boolean old, float swing) {
+        PoseStack pose = new PoseStack();
+        pose.translate(0.56F, -0.52F - 0.25F * 0.6F, -0.71999997F);
+        pose.mulPose(Axis.YP.rotationDegrees(45));
+        if (old) {
+            float squared = Mth.sin(swing * swing * (float) Math.PI);
+            float root = Mth.sin(Mth.sqrt(swing) * (float) Math.PI);
+            pose.mulPose(Axis.YP.rotationDegrees(-20 * squared));
+            pose.mulPose(Axis.ZP.rotationDegrees(-20 * root));
+            pose.mulPose(Axis.XP.rotationDegrees(-80 * root));
+        }
+        pose.scale(0.4F, 0.4F, 0.4F);
+        pose.translate(-0.5F, 0.2F, 0);
+        pose.mulPose(Axis.YP.rotationDegrees(30));
+        pose.mulPose(Axis.XP.rotationDegrees(-80));
+        pose.mulPose(Axis.YP.rotationDegrees(60));
+        if (old) {
+            pose.translate(0, -0.3F, 0);
+            pose.scale(1.5F, 1.5F, 1.5F);
+            pose.mulPose(Axis.YP.rotationDegrees(50));
+            pose.mulPose(Axis.ZP.rotationDegrees(335));
+            pose.translate(-0.9375F, -0.0625F, -0.53125F);
+            pose.translate(1, 0, 1);
+            pose.scale(-1, 1, -1);
+        } else {
+            pose.translate(0, 0.25F, 0.125F);
+            pose.mulPose(Axis.YP.rotationDegrees(-135));
+            pose.mulPose(Axis.ZP.rotationDegrees(25));
+            pose.scale(1.7F, 1.7F, 1.7F);
+            pose.translate(-0.5F, -0.5F, -0.5F);
+        }
+        return pose;
+    }
+
+    private static float[] referenceBiped(boolean old, boolean crouch) {
+        float swing = 0.5F;
+        float body = historicalSin(Mth.sqrt(swing) * (float) Math.PI * 2) * 0.2F;
+        float armX = historicalCos(0.6F * 0.6662F + (float) Math.PI) * 0.65F;
+        armX = armX * 0.5F - (float) Math.PI / 10 * 3;
+        float phase = 1 - swing;
+        phase *= phase;
+        phase *= phase;
+        float a = historicalSin((1 - phase) * (float) Math.PI);
+        float b = historicalSin(swing * (float) Math.PI) * 0.7F * 0.75F;
+        armX = (float) ((double) armX - ((double) a * 1.2D + b));
+        if (crouch) armX += 0.4F;
+        armX += historicalSin(12 * 0.067F) * 0.05F;
+        float armZ =
+                historicalSin(swing * (float) Math.PI) * -0.4F
+                        + historicalCos(12 * 0.09F) * 0.05F
+                        + 0.05F;
+        return new float[] {
+            armX,
+            (old ? 0 : -0.5235988F) + body * 3,
+            armZ,
+            0,
+            0,
+            crouch ? 1 : 0,
+            0,
+            2,
+            crouch ? 9 : 12,
+            crouch ? 4 : 0.1F
+        };
+    }
+
+    private static float historicalSin(float angle) {
+        int index = (int) (angle * 10430.378F) & 65535;
+        return (float) Math.sin((double) index * Math.PI * 2.0D / 65536.0D);
+    }
+
+    private static float historicalCos(float angle) {
+        int index = (int) (angle * 10430.378F + 16384.0F) & 65535;
+        return (float) Math.sin((double) index * Math.PI * 2.0D / 65536.0D);
+    }
+
+    private static void compare(
+            String name,
+            float[] actual,
+            float[] expected,
+            List<String> observations,
+            List<String> failures) {
+        float difference = 0;
+        for (int i = 0; i < actual.length; i++) {
+            difference = Math.max(difference, Math.abs(actual[i] - expected[i]));
+        }
+        observations.add(
+                "{\"case\":\""
+                        + name
+                        + "\",\"actual\":"
+                        + Arrays.toString(actual)
+                        + ",\"expected\":"
+                        + Arrays.toString(expected)
+                        + ",\"maxAbsDelta\":"
+                        + difference
+                        + "}");
+        if (difference > 0.00001F) failures.add(name + " max delta " + difference);
+    }
+}

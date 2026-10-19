@@ -2,8 +2,11 @@ package io.github.brainage04.brainage_combat_companion.mixin;
 
 import io.github.brainage04.brainage_combat_companion.CombatCompanion;
 import io.github.brainage04.brainage_combat_companion.Cosmetic;
+import io.github.brainage04.brainage_combat_companion.LegacyCameraMotion;
+import io.github.brainage04.brainage_combat_companion.LegacyCameraState;
 import net.minecraft.client.Camera;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.world.entity.Entity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -25,5 +28,15 @@ abstract class CameraMixin {
             eyeHeight = player.getEyeHeight();
             eyeHeightOld = eyeHeight;
         }
+    }
+
+    @Inject(method = "extractRenderState", at = @At("TAIL"))
+    private void companion$extractLegacyPitch(
+            CameraRenderState state, float partialTick, CallbackInfo ci) {
+        ((LegacyCameraState) state)
+                .companion$cameraPitch(
+                        entity instanceof LegacyCameraMotion motion
+                                ? motion.companion$cameraPitch(partialTick)
+                                : 0);
     }
 }

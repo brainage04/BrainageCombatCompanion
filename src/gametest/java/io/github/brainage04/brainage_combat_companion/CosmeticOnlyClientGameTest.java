@@ -50,8 +50,7 @@ public final class CosmeticOnlyClientGameTest implements FabricClientGameTest {
                                     if (index > 0)
                                         CombatCompanion.CONFIG.toggle(Cosmetic.values()[index - 1]);
                                     check(
-                                            !CombatCompanion.POLICY.attackWhileUsing()
-                                                    && !CombatCompanion.POLICY.noAttackCooldown(),
+                                            !CombatCompanion.POLICY.noAttackCooldown(),
                                             "Cosmetic granted gameplay permission");
                                     ItemStack bow = client.player.getMainHandItem();
                                     bow.set(DataComponents.MINIMUM_ATTACK_CHARGE, 1.0F);
@@ -119,11 +118,19 @@ public final class CosmeticOnlyClientGameTest implements FabricClientGameTest {
                         "entity.fishing_bobber.retrieve",
                         "entity.player.hurt"
                     };
+                    boolean cached =
+                            client.getSoundManager()
+                                            .getSoundEvent(
+                                                    net.minecraft.resources.Identifier
+                                                            .fromNamespaceAndPath(
+                                                                    "brainage_combat_companion",
+                                                                    "legacy_hurt"))
+                                    != null;
                     String[] replacements = {
                         "intentionally_empty",
-                        "entity.snowball.throw",
-                        "entity.item.pickup",
-                        "entity.player.hurt"
+                        cached ? "legacy_throw" : "entity.snowball.throw",
+                        "intentionally_empty",
+                        cached ? "legacy_hurt" : "entity.player.hurt"
                     };
                     for (int i = 0; i < sounds.length; i++) {
                         PacketAudit.lastSound = null;

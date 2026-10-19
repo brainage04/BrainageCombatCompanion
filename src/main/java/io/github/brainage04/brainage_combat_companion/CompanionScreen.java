@@ -42,6 +42,17 @@ public final class CompanionScreen extends Screen {
         }
         addRenderableWidget(
                 Button.builder(
+                                downloadLabel(),
+                                button -> {
+                                    CombatCompanion.CONFIG.setDownloadLegacySounds(
+                                            !CombatCompanion.CONFIG.downloadLegacySounds());
+                                    button.setMessage(downloadLabel());
+                                })
+                        .bounds(x, y, width, 20)
+                        .build());
+        y += 24;
+        addRenderableWidget(
+                Button.builder(
                                 Component.literal("Reset other-server cosmetics to OFF"),
                                 button -> {
                                     CombatCompanion.CONFIG.reset();
@@ -64,6 +75,12 @@ public final class CompanionScreen extends Screen {
     private static Component label(Cosmetic feature) {
         return Component.literal(
                 feature.label + ": " + (CombatCompanion.CONFIG.enabled(feature) ? "ON" : "OFF"));
+    }
+
+    private static Component downloadLabel() {
+        return Component.literal(
+                "Legacy sound downloads (next start): "
+                        + (CombatCompanion.CONFIG.downloadLegacySounds() ? "ON" : "OFF"));
     }
 
     @Override

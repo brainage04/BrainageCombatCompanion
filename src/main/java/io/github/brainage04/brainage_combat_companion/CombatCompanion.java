@@ -13,7 +13,6 @@ import org.lwjgl.glfw.GLFW;
 
 public final class CombatCompanion implements ClientModInitializer {
     public static final CombatPolicy POLICY = new CombatPolicy();
-    public static final VisualSwing SWING = new VisualSwing();
     public static final CompanionConfig CONFIG =
             new CompanionConfig(
                     FabricLoader.getInstance()
@@ -28,9 +27,15 @@ public final class CombatCompanion implements ClientModInitializer {
         return POLICY.style17(CONFIG);
     }
 
+    public static boolean legacyModelAnimations() {
+        return enabled(Cosmetic.ITEM_POSITIONS)
+                || enabled(Cosmetic.BLOCK_HIT)
+                || enabled(Cosmetic.SNEAK);
+    }
+
     public static void resetConnection() {
         POLICY.reset();
-        SWING.reset();
+        LegacySounds.resetWarning();
     }
 
     @Override
@@ -50,7 +55,7 @@ public final class CombatCompanion implements ClientModInitializer {
                                                 "brainage_combat_companion", "settings"))));
         ClientTickEvents.END_CLIENT_TICK.register(
                 client -> {
-                    SWING.tick();
+                    LegacySounds.tick(client);
                     while (settings.consumeClick())
                         client.gui.setScreen(new CompanionScreen(client.gui.screen()));
                 });
