@@ -56,11 +56,33 @@ public final class RaceBoatCollision {
     }
 
     /**
-     * The length of the {@code bm_<match>} part of a match team's name ({@code bm_<match>_<team>}),
-     * or -1 for any other name.
+     * The length of the {@code bm_<match>} part of a match team's name ({@code bm_<match>_<team>},
+     * both numbers, as BM names them), or -1 for any other name.
      */
     private static int matchEnd(String name) {
+        int start = TEAM_PREFIX.length();
         int end = name.lastIndexOf('_');
-        return name.startsWith(TEAM_PREFIX) && end > TEAM_PREFIX.length() ? end : -1;
+        if (!name.startsWith(TEAM_PREFIX)
+                || !digits(name, start, end)
+                || !digits(name, end + 1, name.length())) {
+            return -1;
+        }
+        return end;
+    }
+
+    /**
+     * Whether {@code name} has at least one character from {@code from} to {@code to}, all digits.
+     */
+    private static boolean digits(String name, int from, int to) {
+        if (from >= to) {
+            return false;
+        }
+        for (int i = from; i < to; i++) {
+            char c = name.charAt(i);
+            if (c < '0' || c > '9') {
+                return false;
+            }
+        }
+        return true;
     }
 }
