@@ -20,6 +20,7 @@ productionGameTests.includeServer = false
 
 
 def withShape = providers.gradleProperty('withShapeTests').map(Boolean::parseBoolean).getOrElse(false)
+def withBotShape = providers.gradleProperty('withBotShapeTests').map(Boolean::parseBoolean).getOrElse(false)
 def withVelocity = providers.gradleProperty('withVelocityTests').map(Boolean::parseBoolean).getOrElse(false)
 def withMovement = providers.gradleProperty('withMovementTests').map(Boolean::parseBoolean).getOrElse(false)
 def withReach = providers.gradleProperty('withReachTests').map(Boolean::parseBoolean).getOrElse(false)
@@ -29,7 +30,7 @@ def withRod = providers.gradleProperty('withRodTests').map(Boolean::parseBoolean
 def withParticles = providers.gradleProperty('withParticleTests').map(Boolean::parseBoolean).getOrElse(false)
 def withParticleSprites = providers.gradleProperty('withParticleSpriteTests').map(Boolean::parseBoolean).getOrElse(false)
 def withCosmeticParity = providers.gradleProperty('withCosmeticParityTests').map(Boolean::parseBoolean).getOrElse(false)
-def withBm = withPhysics || withShape || withPrediction || withReach || withMovement || withVelocity || providers.gradleProperty('withBmTests').map(Boolean::parseBoolean).getOrElse(false)
+def withBm = withBotShape || withPhysics || withShape || withPrediction || withReach || withMovement || withVelocity || providers.gradleProperty('withBmTests').map(Boolean::parseBoolean).getOrElse(false)
 if (withBm) {
     sourceSets.gametest.java.srcDir('src/bmtest/java')
     dependencies {
@@ -48,16 +49,27 @@ if (withBm) {
         }
     }
 }
-def testProfile = withCosmeticParity ? 'cosmetic-parity' : withParticleSprites ? 'particle-sprites' : withParticles ? 'particles' : withRod ? 'rodline' : withPhysics ? 'physics' : withShape ? 'shape' : withPrediction ? 'prediction' : withReach ? 'reach' : withMovement ? 'movement' : withVelocity ? 'velocity' : withBm ? (providers.gradleProperty('bmRuntimeJar').isPresent() ? 'bm-baseline' : 'bm') : 'nonbm'
-def testEntrypoint = withCosmeticParity ? 'LegacyCosmeticParityClientGameTest' : withParticleSprites ? 'LegacyParticleSpriteClientGameTest' : withParticles ? 'LegacyParticleClientGameTest' : withRod ? 'LegacyRodLineClientGameTest' : withPhysics ? 'PhysicsParityClientGameTest' : withShape ? 'ShapeParityClientGameTest' : withPrediction ? 'PredictionParityClientGameTest' : withReach ? 'ReachParityClientGameTest' : withMovement ? 'MovementParityClientGameTest' : withVelocity ? 'VelocityParityClientGameTest' : withBm ? 'BmClientGameTest' : 'CosmeticOnlyClientGameTest'
+if (withBotShape) {
+    sourceSets.gametest.java.srcDir('src/bottest/java')
+    sourceSets.gametest.resources.srcDir('src/bottest/resources')
+    dependencies {
+        gametestCompileOnly files(providers.gradleProperty('sbRuntimeJar').get())
+        gametestRuntimeOnly files(providers.gradleProperty('sbRuntimeJar').get())
+        productionRuntimeMods files(providers.gradleProperty('sbRuntimeJar').get())
+    }
+}
+def testProfile = withBotShape ? 'bot-shape' : withCosmeticParity ? 'cosmetic-parity' : withParticleSprites ? 'particle-sprites' : withParticles ? 'particles' : withRod ? 'rodline' : withPhysics ? 'physics' : withShape ? 'shape' : withPrediction ? 'prediction' : withReach ? 'reach' : withMovement ? 'movement' : withVelocity ? 'velocity' : withBm ? (providers.gradleProperty('bmRuntimeJar').isPresent() ? 'bm-baseline' : 'bm') : 'nonbm'
+def testEntrypoint = withBotShape ? 'BotShapeClientGameTest' : withCosmeticParity ? 'LegacyCosmeticParityClientGameTest' : withParticleSprites ? 'LegacyParticleSpriteClientGameTest' : withParticles ? 'LegacyParticleClientGameTest' : withRod ? 'LegacyRodLineClientGameTest' : withPhysics ? 'PhysicsParityClientGameTest' : withShape ? 'ShapeParityClientGameTest' : withPrediction ? 'PredictionParityClientGameTest' : withReach ? 'ReachParityClientGameTest' : withMovement ? 'MovementParityClientGameTest' : withVelocity ? 'VelocityParityClientGameTest' : withBm ? 'BmClientGameTest' : 'CosmeticOnlyClientGameTest'
 productionGameTests.clientRunDir = layout.buildDirectory.dir("run/${testProfile}")
 productionGameTests.clientJvmArgs.add('-Xmx4G')
 productionGameTests.clientJvmArgs.add("-Dcompanion.evidence=${file('evidence/screenshots').absolutePath}")
 productionGameTests.clientProgramArgs.addAll(['--width', '1280', '--height', '720'])
 tasks.named('processGametestResources') {
     inputs.property 'testEntrypoint', testEntrypoint
+    inputs.property 'withBotShape', withBotShape
     filesMatching('fabric.mod.json') {
         expand(mod_id: mod_id, mod_version: mod_version, mod_name: mod_name,
                 testEntrypoint: testEntrypoint)
+        if (withBotShape) filter { line -> line.replace('"brainage_combat_companion.test.mixins.json"]', '"brainage_combat_companion.test.mixins.json", "brainage_combat_companion.bot-shape.test.mixins.json"]') }
     }
 }
