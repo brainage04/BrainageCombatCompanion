@@ -35,7 +35,7 @@ All cosmetics default OFF. Settings can enable individual visual/sound categorie
 
 The server remains authoritative.
 
-Reach, pick boxes, ray origins, hit selection, occlusion, miss delays, movement, mining while using, click scheduling, item-use timing and projectile mechanics are always vanilla.
+Reach, pick boxes, ray origins, hit selection, occlusion, miss delays, movement, mining while using, click scheduling, item-use timing and projectile mechanics are always vanilla, with one exception that follows the server: in a BM Ice Boat Racing race with `boat_collision` off, your own boat passes through the other boats of that race and the racers in them, as the server already lets it, instead of stopping on your screen against the boat ahead. It reads only the scoreboard teams the server sends (a boat on BM's `bm_<match>_<team>` team whose collision rule is `never`, and another of the same match), so on other servers, in other matches and against any other entity collisions stay vanilla.
 
 [Automatic BM modes](docs/MODES.md); [other servers](docs/COMPATIBILITY.md).
 

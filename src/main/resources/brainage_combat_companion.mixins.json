@@ -12,7 +12,8 @@
     "CameraMixin",
     "FishingHookRendererMixin",
     "HumanoidModelMixin",
-    "AbstractSoundInstanceMixin"
+    "AbstractSoundInstanceMixin",
+    "AbstractBoatMixin"
   ],
   "injectors": {"defaultRequire": 1}
 }
