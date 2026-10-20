@@ -125,8 +125,7 @@ public final class CosmeticOnlyClientGameTest implements FabricClientGameTest {
      * cursor where it was. Vanilla grabs the mouse while no screen is open and moves the cursor to
      * the middle of the window.
      */
-    static void verifyCursorKept(
-            ClientGameTestContext context, TestDedicatedServerContext server) {
+    static void verifyCursorKept(ClientGameTestContext context, TestDedicatedServerContext server) {
         server.runOnServer(mc -> openChest(mc, "First"));
         context.waitTicks(5);
         context.runOnClient(

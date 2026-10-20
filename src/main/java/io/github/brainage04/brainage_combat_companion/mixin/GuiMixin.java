@@ -18,10 +18,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * Keeps the cursor where it was when one screen hands over to another through a moment without a
- * screen. Closing a screen grabs the mouse, which moves the cursor to the middle of the window,
- * and the next screen releases it there; a server that closes a menu before opening the next one,
- * or reopens a menu after a sign or another client screen, would otherwise move the cursor every
- * time.
+ * screen. Closing a screen grabs the mouse, which moves the cursor to the middle of the window, and
+ * the next screen releases it there; a server that closes a menu before opening the next one, or
+ * reopens a menu after a sign or another client screen, would otherwise move the cursor every time.
  */
 @Mixin(Gui.class)
 abstract class GuiMixin {
@@ -81,6 +80,9 @@ abstract class GuiMixin {
         mouse.companion$setXpos(companion$closedX);
         mouse.companion$setYpos(companion$closedY);
         InputConstants.grabOrReleaseMouse(
-                minecraft.getWindow(), GLFW.GLFW_CURSOR_NORMAL, companion$closedX, companion$closedY);
+                minecraft.getWindow(),
+                GLFW.GLFW_CURSOR_NORMAL,
+                companion$closedX,
+                companion$closedY);
     }
 }
