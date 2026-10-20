@@ -8,6 +8,8 @@ An original Fabric 26.2 client companion for Brainage Minigames (BM).
 
 - [Other servers](docs/COMPATIBILITY.md) - All cosmetics default OFF.
 
+- Menu cursor - When a server closes a screen and opens another within a second (BM reopening a menu after its sign input, or a server that closes one chest menu before opening the next), the cursor stays where it was instead of moving to the middle of the window. This applies on every server and changes nothing else about input.
+
 ## Getting started
 
 ### Dependencies

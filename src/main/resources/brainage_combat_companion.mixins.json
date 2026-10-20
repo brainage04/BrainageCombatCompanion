@@ -12,7 +12,9 @@
     "CameraMixin",
     "FishingHookRendererMixin",
     "HumanoidModelMixin",
-    "AbstractSoundInstanceMixin"
+    "AbstractSoundInstanceMixin",
+    "GuiMixin",
+    "MouseHandlerAccessor"
   ],
   "injectors": {"defaultRequire": 1}
 }

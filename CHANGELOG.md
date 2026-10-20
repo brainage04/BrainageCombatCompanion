@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Keep the cursor where it was when a screen closes and another opens within a second, instead of moving it to the middle of the window.
+
 ## 1.0.0
 
 - Add automatically selected BM 26.2, 1.8 and 1.7 presentation, using an explicit versioned server capability payload.
