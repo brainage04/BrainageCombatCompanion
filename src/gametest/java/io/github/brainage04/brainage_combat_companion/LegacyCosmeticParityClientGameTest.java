@@ -23,6 +23,7 @@ import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.SubmitNodeStorage;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.core.component.DataComponents;
@@ -97,11 +98,9 @@ public final class LegacyCosmeticParityClientGameTest implements FabricClientGam
                                                 observations,
                                                 failures);
                                         compare(
-                                                mode + "-post-equipment-red-pass",
-                                                new float[] {
-                                                    hasPostEquipmentRedPass(client) ? 1 : 0
-                                                },
-                                                new float[] {old ? 1 : 0},
+                                                mode + "-post-equipment-red-pass-colour",
+                                                postEquipmentRedPass(client),
+                                                new float[] {old ? 2 : 0, 0, 0},
                                                 observations,
                                                 failures);
                                         client.options.keyUse.setDown(true);
@@ -234,7 +233,7 @@ public final class LegacyCosmeticParityClientGameTest implements FabricClientGam
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
-    private static boolean hasPostEquipmentRedPass(Minecraft client) {
+    private static float[] postEquipmentRedPass(Minecraft client) {
         ItemStack previous = client.player.getItemBySlot(EquipmentSlot.CHEST);
         ItemStack armour = new ItemStack(Items.DIAMOND_CHESTPLATE);
         armour.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
@@ -248,7 +247,16 @@ public final class LegacyCosmeticParityClientGameTest implements FabricClientGam
             var submits = new SubmitNodeStorage();
             renderer.submit(state, new PoseStack(), submits, new CameraRenderState());
             var last = submits.getSubmitsPerOrder().get(Integer.MAX_VALUE);
-            return last != null && !last.translucentModels.isEmpty();
+            if (last == null) return new float[3];
+            int[] observed = new int[2];
+            last.translucentModels.sortInto(
+                    (submit, sorted) -> {
+                        if (!(submit instanceof ModelFeatureRenderer.Submit<?> model))
+                            throw new AssertionError("Red pass queued a non-model submission");
+                        observed[0]++;
+                        if (model.tintedColor() != 0x66FF0000) observed[1]++;
+                    });
+            return new float[] {observed[0], observed[1], last.outline.isEmpty() ? 0 : 1};
         } finally {
             client.player.setItemSlot(EquipmentSlot.CHEST, previous);
         }

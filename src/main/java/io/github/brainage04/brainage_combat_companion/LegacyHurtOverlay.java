@@ -68,6 +68,7 @@ public final class LegacyHurtOverlay {
             int light) {
         // Equipment allocates successive orders for its material layers and glint. This
         // depth-equal pass must follow all of them, not multiply the glint vertex colour.
+        // The short overload's third integer is an outline colour, not the model tint.
         collector
                 .order(Integer.MAX_VALUE)
                 .submitModel(
@@ -78,6 +79,8 @@ public final class LegacyHurtOverlay {
                         light,
                         OverlayTexture.NO_OVERLAY,
                         0x66FF0000,
+                        null,
+                        0,
                         null);
     }
 }
