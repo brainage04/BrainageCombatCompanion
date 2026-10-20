@@ -23,6 +23,7 @@ Run each command inside the required `setsid --fork --wait heavy --lock "$PWD/.g
 
 Additional client profiles use the same heavy wrapper and composite BM checkout:
 
+- `-PwithCosmeticParityTests=true`: fixed-state real renderer submissions, historical model/item/block/swing transforms, hurt composition, camera tilt and airborne pitch. The hurt regression inspects actual body and enchanted-armour submission colours and preserves the 1.8 no-extra-pass control. Writes `build/run/cosmetic-parity/build/legacy-cosmetic-parity.jsonl`.
 - `-PwithVelocityTests=true`: actual applied motion vectors across legacy/modern modes, unsupported-channel fallback and permission rejection; writes `build/run/velocity/legacy-velocity.jsonl`.
 - `-PwithShapeTests=true`: real two-client/server shape agreement, observer synchronization, step-height transitions, historical remote-player coordinates and unsupported joins. The same fixture checks actual three-tick remote interpolation, teleport/head/velocity handling, mode/version/permission rejection, mixed-mode target/observer transitions, same-world match-transfer roster refresh and the first native tick while legacy interpolation is pending. It also checks resumption of native relative-position decoding; writes under `build/run/shape`.
 - `-PwithReachTests=true`: actual local-player ray selection, collision margin, occlusion and mode boundaries; writes under `build/run/reach`.
