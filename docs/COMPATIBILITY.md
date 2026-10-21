@@ -9,3 +9,7 @@ The settings screen fits its row heights and spacing to the current GUI viewport
 ## Vanilla client fix
 
 On every server the companion also fixes one vanilla 26.2 renderer bug: a chunk unloaded and reloaded within one renderer update could stay cached but never render again. `ClientChunkCache.Storage.onChunkRemoved` and `onChunkAdded` (mixin `ClientChunkCacheStorageMixin`) now make the last event in the active update buffer win. This only affects which loaded chunks the section graph knows about; it changes no gameplay, networking or input behaviour.
+
+## JEI recipe attribution
+
+JEI is optional. Its Fabric [mod-name helper](https://github.com/mezz/JustEnoughItems/blob/26.2/Fabric/src/main/java/mezz/jei/fabric/platform/ModHelper.java) reads installed Fabric mod metadata and otherwise only capitalizes the namespace's first letter. The companion's optional `@Pseudo` mixin supplies **Brainage Minigames** solely for `brainage_minigames` when BM is not installed on the client. It has no JEI class dependencies, is skipped when JEI is absent, and does not alter names obtained from installed BM metadata or any other namespace.

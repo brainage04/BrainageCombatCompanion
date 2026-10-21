@@ -1,0 +1,24 @@
+package io.github.brainage04.brainage_combat_companion.mixin;
+
+import net.fabricmc.loader.api.FabricLoader;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Pseudo;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+/** Supplies BM's display name only when JEI cannot read an installed BM mod's metadata. */
+@Pseudo
+@Mixin(targets = "mezz.jei.fabric.platform.ModHelper", remap = false)
+abstract class JeiModHelperMixin {
+    @Inject(
+            method = "computeModNameForModId(Ljava/lang/String;)Ljava/lang/String;",
+            at = @At("HEAD"),
+            cancellable = true)
+    private void companion$serverRecipeName(String modId, CallbackInfoReturnable<String> cir) {
+        if (modId.equals("brainage_minigames")
+                && !FabricLoader.getInstance().isModLoaded("brainage_minigames")) {
+            cir.setReturnValue("Brainage Minigames");
+        }
+    }
+}
