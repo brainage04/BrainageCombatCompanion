@@ -38,7 +38,8 @@
     "AbstractSoundInstanceMixin",
     "ClientChunkCacheStorageMixin",
     "GuiMixin",
-    "MouseHandlerAccessor"
+    "MouseHandlerAccessor",
+    "AbstractBoatMixin"
   ],
   "injectors": {"defaultRequire": 1}
 }

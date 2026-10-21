@@ -13,3 +13,7 @@ On every server the companion also fixes one vanilla 26.2 renderer bug: a chunk 
 ## JEI recipe attribution
 
 JEI is optional. Its Fabric [mod-name helper](https://github.com/mezz/JustEnoughItems/blob/26.2/Fabric/src/main/java/mezz/jei/fabric/platform/ModHelper.java) reads installed Fabric mod metadata and otherwise only capitalizes the namespace's first letter. The companion's optional `@Pseudo` mixin supplies **Brainage Minigames** solely for `brainage_minigames` when BM is not installed on the client. It has no JEI class dependencies, is skipped when JEI is absent, and does not alter names obtained from installed BM metadata or any other namespace.
+
+## BM race boat prediction
+
+A boat on a numeric `bm_<match>_<team>` team whose collision rule is `never` passes through a boat on a team of the same match and the player riding it, as BM's server does for Ice Boat Racing with `boat_collision` off. A server without such teams sees vanilla boat collisions. Other matches, non-boat entities and nonnumeric team names retain vanilla collisions.

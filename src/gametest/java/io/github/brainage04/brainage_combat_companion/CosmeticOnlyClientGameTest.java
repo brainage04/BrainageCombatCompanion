@@ -31,6 +31,7 @@ public final class CosmeticOnlyClientGameTest implements FabricClientGameTest {
                 localServerProperties(),
                 "Local non-BM cosmetic isolation",
                 server -> {
+                    BoatCollisionClientCheck.run(context, server);
                     server.runOnServer(
                             mc -> {
                                 var player = mc.getPlayerList().getPlayers().getFirst();
