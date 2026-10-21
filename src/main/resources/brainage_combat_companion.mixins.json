@@ -34,7 +34,8 @@
     "FishingHookRendererMixin",
     "CritParticleProviderMixin",
     "HumanoidModelMixin",
-    "AbstractSoundInstanceMixin"
+    "AbstractSoundInstanceMixin",
+    "ClientChunkCacheStorageMixin"
   ],
   "injectors": {"defaultRequire": 1}
 }

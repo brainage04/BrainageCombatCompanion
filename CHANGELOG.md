@@ -30,6 +30,7 @@
 - Restore legacy hurt-camera amplitude and airborne pitch smoothing. Distinguish 1.7's 0.4-alpha red armour overlay from 1.8's untinted armour and preserve the 1.8 body's exact floating-point 0.3 red weight.
 - Resolve historical hurt and projectile samples from a hash-verified runtime cache, with launcher-identity-gated downloads, an opt-out and visible fallback when samples are unavailable. No Mojang audio is bundled.
 - Match native legacy input: discard clicks during already-active sword, bow or food use without attack or cosmetic swing, and send exactly one real swing before an ordinary legacy entity attack. Remove the obsolete attack-during-use path and its private visual-swing clock.
+- Fix a vanilla 26.2 client bug where a chunk removed and reloaded within one renderer update stays in the chunk cache but is dropped from the section occlusion graph and never renders again (seen as permanently missing walls after teleports). `ClientChunkCache.Storage.onChunkRemoved`/`onChunkAdded` now cancel the opposite pending event in the active update buffer, so the last event wins. Render-only; always active, independent of server and cosmetic settings.
 
 ## 1.0.0
 
