@@ -10,6 +10,8 @@ An original Fabric 26.2 client companion for Brainage Minigames (BM).
 - JEI, when installed, labels BM's server recipes **Brainage Minigames**, even without the full BM mod on the client. Without JEI this compatibility hook does nothing. An installed BM mod's own display name and all other recipe namespaces are left unchanged.
 
 
+- Menu cursor - When a server closes a screen and opens another within a second (BM reopening a menu after its sign input, or a server that closes one chest menu before opening the next), the cursor stays where it was instead of moving to the middle of the window. This applies on every server and changes nothing else about input.
+
 ## Getting started
 
 ### Dependencies

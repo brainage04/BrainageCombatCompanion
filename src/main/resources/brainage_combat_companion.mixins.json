@@ -36,7 +36,9 @@
     "CritParticleProviderMixin",
     "HumanoidModelMixin",
     "AbstractSoundInstanceMixin",
-    "ClientChunkCacheStorageMixin"
+    "ClientChunkCacheStorageMixin",
+    "GuiMixin",
+    "MouseHandlerAccessor"
   ],
   "injectors": {"defaultRequire": 1}
 }
