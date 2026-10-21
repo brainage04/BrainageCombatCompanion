@@ -4,4 +4,36 @@ BM's `brainage_minigames:combat_mode` values are `0` (`26.2`), `1` (`1.8`) and `
 
 World combat gamerule changes reach existing matches that inherit the world default. BM snapshots per-game overrides when opening a match, so changing a game's stored setting affects its next match; the companion follows that new resolved mode without reconnecting.
 
-The companion receives versioned `brainage_minigames:client_combat` state. Only explicit current-connection permissions can enable attacks during item use or bypass the client minimum-charge check. The server remains authoritative. Reconnects and world replacement clear permissions; unknown protocol/mode fails closed. No server names, chat or brand strings are trusted.
+The companion receives versioned `brainage_minigames:client_combat` state. Only explicit current-connection permission can bypass the client minimum-charge check. In legacy BM matches an ordinary entity attack sends one real arm swing before its attack packet, as in 1.7/1.8. Clicks while already blocking, drawing a bow or eating are discarded: no attack, swing packet or added cosmetic swing is emitted. Block-hitting alternates attack and use instead of attacking during uninterrupted item use. Active use also stops an existing sprint through normal sprint-state packets. The server remains authoritative and retains its independent attack-packet validation. Reconnects and world replacement clear permissions; unknown protocol/mode fails closed. No server names, chat or brand strings are trusted.
+
+## Negotiated movement and selection
+
+Only an agreed legacy BM match enables these gameplay-facing adaptations. Cosmetic settings cannot grant them, and modern/unagreed connections keep their native behavior.
+
+- The player's own velocity updates use historical signed-short encoding instead of 26.2's lossy LP-vector codec: clamp each component to ±3.9, truncate after multiplying by 8000, then decode by dividing by 8000. Existing server send timing and normal client motion application are retained. Unknown versions, another entity's ID and missing legacy permission cannot enable this path. Unsupported clients receive native motion packets.
+- Entity picking uses the historical 0.1-float selection margin, float-rounded distances and distinct 1.7 bounded-scan / 1.8 scan-and-MISS behavior. Occluding blocks retain their actual shapes. This changes selection, not physical entity hitboxes or the server's independent packet-validation bounds.
+- Local-player movement uses the historical per-component 0.005 low-motion cutoff, current-key sneak slowdown from the first pressed tick, per-key forward/strafe scaling, item-use slowdown and float relative-movement/ground-friction arithmetic. Air acceleration retains the preceding movement tick's sprint factor. Jump and sprint-jump impulses use historical float-derived values. Full modern collision/fluid simulation is not replaced.
+- Legacy client-side collision pushes involving the local player are omitted, matching the old server-only collision dispatch. Server handling and incoming motion packets are preserved.
+- A locally predicted sprint or Knockback-enchanted melee hit adds the historical victim impulse, multiplies the attacker's horizontal motion by 0.6 and immediately clears sprint. Held-item Sharpness contributes its historical particle decision; sprinting does not suppress an airborne critical and no sweep is selected. No actual client damage is applied; the server independently decides accepted hits and damage.
+- Agreed remote players in the same legacy mode use the server's historical 1/32 position updates and version-specific rounding, two-tick cadence, movement/rotation thresholds and teleports. The client restores three-tick interpolation, immediate head turns, 1.7's teleport Y offset, 1.8's near-teleport suppression and historical signed-short remote velocity. Updates from a different legacy mode are rejected. Modern/unagreed observers and players in different legacy modes keep native tracking. Changing either side's mode restores the native tracker base before a new same-mode agreement begins.
+
+Native position resynchronization also cancels any unfinished legacy interpolation immediately, so its remaining steps cannot alter the first resumed native movement tick.
+
+## Physical-shape agreement
+
+BM enables historical sneak dimensions only when every online human match member can receive the mode, shape and remote-tracking payloads, including spectators. Provider-owned match bots are server-simulated, not unsupported human clients: their actual collision box, eye height and step height follow the agreed server shape without advertising client channels. Supported humans, bots and companion observers then use a 0.600 × 1.800 crouching box with a 1.540 eye height. Companion observers receive historical tracking of bots; bots retain native incoming tracking. Mid-match unsupported human joins restore native dimensions and remote tracking for the whole match, including bots; departures, mode changes and disconnects update or clear the agreement. Whenever the server sends fresh mode permission, it also resends the shape roster, including same-world match transfers.
+
+The same agreement synchronizes 1.7 step height as 0.500 blocks. Unsupported membership or leaving the mode restores native 0.600 stepping. The 1.7 local eye origin additionally decays its sneak-release offset with historical float arithmetic; 1.8 has no such release transition.
+
+Players without the companion are not forced into client-incompatible movement or crouch shapes. They retain native client prediction and native motion packets, while safe server-side damage, knockback and legacy item restrictions remain authoritative. Their remaining modern reach, movement and visual differences are not described as perfect historical parity.
+
+## Presentation
+
+The sword presentation composes historical arm animation, third-person attachment and textured item transforms separately. Biped animation uses float-indexed lookup into the existing sine table. Left-handed attachments mirror the old right-handed pose; 1.7.10 itself did not offer a left-handed option. Rod-line origins follow the separate historical first/third-person equations without changing hook mechanics.
+
+The particle category restores historical individual critical/enchantment-hit motion, ground collision, double-product colour fade, final expiry tick and the 1.7 vertical collision origin. Enchanted hits retain the historical 0.6 green multiplier. It also restores the UV inset and the critical sprite's missing pixel. The corrected critical sprite is generated locally from the installed vanilla image in a separate namespaced runtime pack; no Mojang texture is bundled or downloaded. Modern mode and disabled other-server cosmetics retain native providers and textures.
+
+Historical hurt/throw/pickup samples are resolved through a hash-verified runtime cache, with launcher-identity-gated downloads, an opt-out and a visible fallback warning when unavailable. No Mojang audio is bundled.
+
+These adaptations do not claim identical random seeds, complete old-client movement simulation, binary protocol equality or frame-perfect reproduction under different packet-arrival phases.
+

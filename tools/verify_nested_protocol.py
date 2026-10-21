@@ -29,7 +29,7 @@ def main():
     server = nested_protocol(args.bm_jar)
     client = nested_protocol(args.client_jar)
     assert server == client, f"Nested protocols differ: BM={server}, client={client}"
-    assert server[0] == "1.0.0", server
+    assert server[0] == "1.3.0", server
     print(f"Both parents embed protocol {server[0]} sha256={server[1]}")
 
 

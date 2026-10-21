@@ -30,10 +30,6 @@ public final class CombatPolicy {
         return legacy() && server.noAttackCooldown();
     }
 
-    public boolean attackWhileUsing() {
-        return legacy() && server.attackWhileUsing();
-    }
-
     public boolean enabled(Cosmetic feature, CompanionConfig config) {
         return agreed() ? legacy() : config.enabled(feature);
     }

@@ -1,6 +1,6 @@
 # Building
 
-The shared protocol source lives in BM's `protocol/` subproject, so BM CI needs no companion checkout or mavenLocal artifact. Both release jars nest the same `brainage_combat_protocol` 1.0.0 mod; Fabric deduplicates it when both parents are present.
+The shared protocol source lives in BM's `protocol/` subproject, so BM CI needs no companion checkout or mavenLocal artifact. Both release jars nest the same `brainage_combat_protocol` 1.3.0 mod; Fabric deduplicates it when both parents are present. Combat-state payload version 1 is unchanged; the shared mod also registers historical velocity, negotiated shape and remote-tracking payloads.
 
 The companion uses a composite build of sibling `../BrainageMinigames`. Override it with `-PbmCheckout=/absolute/path/to/BM-checkout`. That checkout must contain the combat mode migration and protocol subproject.
 
@@ -20,6 +20,22 @@ The production client tests run the real release jars and start loopback-only lo
 ```
 
 Run each command inside the required `setsid --fork --wait heavy --lock "$PWD/.gametest.lock" --mem 10G -- ...` wrapper, logging output. The first is the non-BM control, the second loads BM too and switches real match modes. `-PbmRuntimeJar=/path/to/base-BM.jar` keeps the final BM API for compilation but runs the pre-change BM jar as a fail-on-base control. Profiles have separate `build/run/nonbm`, `bm`, and `bm-baseline` directories. BM test screenshots are written to `evidence/screenshots`; the comparison index describes what each frame demonstrates.
+
+Additional client profiles use the same heavy wrapper and composite BM checkout:
+
+- `-PwithCosmeticParityTests=true`: fixed-state real renderer submissions, historical model/item/block/swing transforms, hurt composition, camera tilt and airborne pitch. The hurt regression inspects actual body and enchanted-armour submission colours and preserves the 1.8 no-extra-pass control. Writes `build/run/cosmetic-parity/build/legacy-cosmetic-parity.jsonl`.
+- `-PwithVelocityTests=true`: actual applied motion vectors across legacy/modern modes, unsupported-channel fallback and permission rejection; writes `build/run/velocity/legacy-velocity.jsonl`.
+- `-PwithShapeTests=true`: real two-client/server shape agreement, observer synchronization, step-height transitions, historical remote-player coordinates and unsupported joins. The same fixture checks actual three-tick remote interpolation, teleport/head/velocity handling, mode/version/permission rejection, mixed-mode target/observer transitions, same-world match-transfer roster refresh and the first native tick while legacy interpolation is pending. It also checks resumption of native relative-position decoding; writes under `build/run/shape`.
+- `-PwithBotShapeTests=true -PsbRuntimeJar=/absolute/path/to/sparringbots-1.0.0.jar`: actual provider-admitted SparringBot with a connected Companion client in both legacy modes. Checks server and in-simulation crouch dimensions, eye/step height, historical remote tracking and real mouse-hit registration; then connects a second real client without Companion, BM or SB to check unsupported-human fallback. The SB jar is also a compile dependency; use a current BM-compatible SB release artifact. Writes `build/run/bot-shape/legacy-bot-shape.jsonl`.
+- `-PwithReachTests=true`: actual local-player ray selection, collision margin, occlusion and mode boundaries; writes under `build/run/reach`.
+- `-PwithMovementTests=true`: actual local-player low-motion cutoff and sneak input boundaries; writes under `build/run/movement`.
+- `-PwithPredictionTests=true`: real local-player attack prediction, additive impulses, sprint reset and particle decisions; writes under `build/run/prediction`.
+- `-PwithPhysicsTests=true`: actual travel/jump arithmetic and incoming/outgoing collision-push observations; writes `build/run/physics/legacy-physics.jsonl`.
+- `-PwithRodTests=true`: actual fishing-renderer line endpoints; writes `build/run/rodline/legacy-rodline.jsonl`.
+- `-PwithParticleTests=true`: actual-provider particle movement/colour/collision/expiry; writes `build/run/particles/legacy-particles.jsonl`.
+- `-PwithParticleSpriteTests=true`: actual stitched sprites and provider-selected UV bounds; writes `build/run/particle-sprites/legacy-particle-sprites.jsonl`.
+
+These are scoped component/transition tests, not a claim of complete historical combat parity. Fail-on-base controls use the same fixtures against their corresponding earlier production source or server jar. The parity report retains separate real historical-client traces and source hashes.
 
 To verify byte-identical nested protocol packaging:
 
