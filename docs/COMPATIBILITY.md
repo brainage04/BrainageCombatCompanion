@@ -16,4 +16,4 @@ JEI is optional. Its Fabric [mod-name helper](https://github.com/mezz/JustEnough
 
 ## BM race boat prediction
 
-A boat on a numeric `bm_<match>_<team>` team whose collision rule is `never` passes through a boat on a team of the same match and the player riding it, as BM's server does for Ice Boat Racing with `boat_collision` off. A server without such teams sees vanilla boat collisions. Other matches, non-boat entities and nonnumeric team names retain vanilla collisions.
+A boat on a numeric `bm_<match>_<team>` team passes through another boat of the same match and its rider without shoving them, as BM's server does for Ice Boat Racing with `boat_collision` off. Boat membership signals this independent setting; the team's player collision rule stays `always`. A server without such boat membership sees vanilla boat collisions. Other matches, non-boat entities and nonnumeric team names retain vanilla collisions.

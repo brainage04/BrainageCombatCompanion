@@ -41,7 +41,7 @@ The server remains authoritative.
 
 On non-BM servers, reach, pick boxes, ray origins, hit selection, occlusion, miss delays, movement, mining while using, click scheduling, item-use timing and projectile mechanics stay vanilla. Explicit active legacy BM agreements enable the scoped selection, movement, prediction and shape adaptations described below; unsupported clients retain native prediction and dimensions.
 
-In a BM Ice Boat Racing race with `boat_collision` off, your own boat passes through the other boats of that race and the racers in them, as the server already lets it, instead of stopping on your screen against the boat ahead. It reads only the scoreboard teams the server sends (a boat on BM's numeric `bm_<match>_<team>` team whose collision rule is `never`, and another of the same match), so on other servers, in other matches and against any other entity collisions stay vanilla.
+In a BM Ice Boat Racing race with `boat_collision` off, your own boat passes through the other boats of that race and the racers in them, without bumping or shoving them. It reads only the scoreboard teams the server sends: a boat joins BM's numeric `bm_<match>_<team>` team only when boat collision is off. Player collision rules remain vanilla and do not control this boat-only opt-out. Other servers, other matches and every other entity retain vanilla collisions.
 
 [Automatic BM modes](docs/MODES.md); [other servers](docs/COMPATIBILITY.md).
 

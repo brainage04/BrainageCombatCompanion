@@ -8,6 +8,7 @@ import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
@@ -21,6 +22,13 @@ abstract class AbstractBoatMixin {
     private void companion$passThroughRace(Entity other, CallbackInfoReturnable<Boolean> cir) {
         if (RaceBoatCollision.passesThrough((Entity) (Object) this, other)) {
             cir.setReturnValue(false);
+        }
+    }
+
+    @Inject(method = "push", at = @At("HEAD"), cancellable = true)
+    private void companion$doNotPushRace(Entity other, CallbackInfo ci) {
+        if (RaceBoatCollision.passesThrough((Entity) (Object) this, other)) {
+            ci.cancel();
         }
     }
 }

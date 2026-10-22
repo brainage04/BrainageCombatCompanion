@@ -76,7 +76,7 @@ final class BoatCollisionClientCheck {
                                 "The client did not see the player in the boat"));
 
         // A boat on no team still stops the player's boat.
-        ghost(context, stranger);
+        ghost(context, stranger, false);
         context.getInput().holdKey(options -> options.keyUp);
         boolean[] strangerHit = {false};
         for (int tick = 0; tick < 40; tick++) {
@@ -93,7 +93,7 @@ final class BoatCollisionClientCheck {
                 });
 
         // A boat of the same match's other team is driven through, at speed.
-        ghost(context, rival);
+        ghost(context, rival, true);
         boolean[] rivalHit = {false};
         boolean passed = false;
         for (int tick = 0; tick < 80 && !passed; tick++) {
@@ -136,7 +136,7 @@ final class BoatCollisionClientCheck {
     }
 
     /** Puts a boat that exists only on the client {@link #GAP} blocks ahead of the player's. */
-    private static void ghost(ClientGameTestContext context, UUID uuid) {
+    private static void ghost(ClientGameTestContext context, UUID uuid, boolean passesThrough) {
         context.runOnClient(
                 client -> {
                     AbstractBoat own = own(client);
@@ -146,6 +146,20 @@ final class BoatCollisionClientCheck {
                     ghost.setUUID(uuid);
                     ghost.snapTo(own.getX() + GAP, own.getY(), own.getZ(), -90.0F, 0.0F);
                     client.level.addEntity(ghost);
+                    check(
+                            own.getTeam().getCollisionRule() == Team.CollisionRule.ALWAYS,
+                            "The boat fixture must retain vanilla player collisions");
+                    var before = own.getDeltaMovement();
+                    var ghostBefore = ghost.getDeltaMovement();
+                    own.push(ghost);
+                    // Vanilla can push only the unoccupied boat while the player's boat is ridden.
+                    boolean pushed = !own.getDeltaMovement().equals(before)
+                            || !ghost.getDeltaMovement().equals(ghostBefore);
+                    check(
+                            pushed != passesThrough,
+                            "Boat shove disagrees with the independent collision policy");
+                    own.setDeltaMovement(before);
+                    ghost.setDeltaMovement(ghostBefore);
                 });
     }
 
@@ -162,7 +176,7 @@ final class BoatCollisionClientCheck {
             scoreboard.removePlayerTeam(existing);
         }
         PlayerTeam team = scoreboard.addPlayerTeam(name);
-        team.setCollisionRule(Team.CollisionRule.NEVER);
+        team.setCollisionRule(Team.CollisionRule.ALWAYS);
         return team;
     }
 

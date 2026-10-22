@@ -10,8 +10,8 @@ import org.jspecify.annotations.Nullable;
  * BM's Ice Boat Racing rule for which entities a racer's boat passes through, read from the
  * scoreboard teams the server sends, so the player's own boat predicts what the server does. With
  * BM's {@code boat_collision} off, each racer's boat is on its racer's match team ({@code
- * bm_<match>_<team>}, collision rule {@code never}); a boat on such a team passes through a boat on
- * a team of the same match and the racer riding it. Teams of other matches, other plugins' teams
+ * bm_<match>_<team>}); boat membership, not the team's player collision rule, signals the opt-out.
+ * That boat passes through another boat of the same match and its racer. Other matches and plugins
  * and every other entity keep vanilla collisions, so on servers that send no such teams nothing
  * changes. Mirrors BM's {@code RaceBoatCollision}; keep the two in step.
  */
@@ -34,14 +34,10 @@ public final class RaceBoatCollision {
         return root == other || sameMatch(own, raceTeam(other));
     }
 
-    /** The entity's team when it is a BM match team whose collision rule is {@code never}. */
+    /** The entity's BM match team; player collision policy is independent. */
     private static @Nullable Team raceTeam(Entity entity) {
         Team team = entity.getTeam();
-        return team != null
-                        && team.getCollisionRule() == Team.CollisionRule.NEVER
-                        && matchEnd(team.getName()) > 0
-                ? team
-                : null;
+        return team != null && matchEnd(team.getName()) > 0 ? team : null;
     }
 
     /** Whether both teams are teams of the same match. */
