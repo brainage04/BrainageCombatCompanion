@@ -15,7 +15,6 @@
     "EntityMovementMixin",
     "SneakEyeMixin",
     "MovementPlayerMixin",
-    "MthAccess",
     "PlayerModelMixin",
     "EntityRenderDispatcherMixin",
     "PlayerMixin",
