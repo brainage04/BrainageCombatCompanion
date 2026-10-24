@@ -40,13 +40,9 @@ public final class LegacySounds {
     private static volatile boolean ready;
     private static volatile String failure;
     private static boolean started;
-    private static boolean warned;
+    private static final LegacyAudioPolicy.Notice NOTICE = new LegacyAudioPolicy.Notice();
 
     private LegacySounds() {}
-
-    public static void resetWarning() {
-        warned = false;
-    }
 
     public static void tick(Minecraft client) {
         if (!CombatCompanion.enabled(Cosmetic.SOUNDS)) return;
@@ -55,15 +51,18 @@ public final class LegacySounds {
             // Use the launcher's non-demo MSA identity, never credentials or account tokens.
             // Offline/demo identities may still use an existing verified cache.
             boolean allowDownload =
-                    CombatCompanion.CONFIG.downloadLegacySounds()
-                            && !client.isDemo()
-                            && client.getUser().getXuid().isPresent();
+                    LegacyAudioPolicy.canDownload(
+                            CombatCompanion.CONFIG.downloadLegacySounds(),
+                            client.isDemo(),
+                            client.isOfflineDeveloperMode(),
+                            client.getUser().getXuid(),
+                            client.getUser().getProfileId());
             Thread.ofVirtual()
                     .name("brainage-legacy-audio")
                     .start(() -> prepare(client, allowDownload));
         }
-        if (failure != null && !warned && client.player != null) {
-            warned = true;
+        // Shown at most once per game launch; fail() always logs the cause to the client log.
+        if (failure != null && client.player != null && NOTICE.claim()) {
             client.player.sendSystemMessage(
                     Component.literal(
                             "Brainage Combat Companion: historical audio is unavailable; using modern samples. "

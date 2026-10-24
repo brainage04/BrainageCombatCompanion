@@ -40,7 +40,6 @@ public final class CombatCompanion implements ClientModInitializer {
     public static void resetConnection() {
         POLICY.reset();
         LegacySneakShape.reset();
-        LegacySounds.resetWarning();
     }
 
     @Override
