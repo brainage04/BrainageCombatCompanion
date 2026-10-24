@@ -23,7 +23,8 @@ final class LegacyAudioPolicyTest {
 
     @Test
     void prismMsaAccountWithoutXuidMayDownload() {
-        assertTrue(LegacyAudioPolicy.canDownload(true, false, false, Optional.empty(), MSA_PROFILE));
+        assertTrue(
+                LegacyAudioPolicy.canDownload(true, false, false, Optional.empty(), MSA_PROFILE));
     }
 
     @Test
@@ -36,10 +37,14 @@ final class LegacyAudioPolicyTest {
     @Test
     void offlineDemoAndDisabledAreRefused() {
         assertFalse(
-                LegacyAudioPolicy.canDownload(true, false, false, Optional.empty(), OFFLINE_PROFILE));
-        assertFalse(LegacyAudioPolicy.canDownload(true, true, false, Optional.of("1"), MSA_PROFILE));
-        assertFalse(LegacyAudioPolicy.canDownload(true, false, true, Optional.of("1"), MSA_PROFILE));
-        assertFalse(LegacyAudioPolicy.canDownload(false, false, false, Optional.of("1"), MSA_PROFILE));
+                LegacyAudioPolicy.canDownload(
+                        true, false, false, Optional.empty(), OFFLINE_PROFILE));
+        assertFalse(
+                LegacyAudioPolicy.canDownload(true, true, false, Optional.of("1"), MSA_PROFILE));
+        assertFalse(
+                LegacyAudioPolicy.canDownload(true, false, true, Optional.of("1"), MSA_PROFILE));
+        assertFalse(
+                LegacyAudioPolicy.canDownload(false, false, false, Optional.of("1"), MSA_PROFILE));
         assertFalse(LegacyAudioPolicy.canDownload(true, false, false, Optional.empty(), null));
     }
 }

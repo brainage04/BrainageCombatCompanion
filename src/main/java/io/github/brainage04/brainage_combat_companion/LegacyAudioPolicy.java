@@ -14,8 +14,8 @@ final class LegacyAudioPolicy {
      *
      * <p>Launchers that pass {@code --xuid} (the vanilla launcher) are recognised by it. Prism
      * never passes an XUID, so a real Prism account is recognised by its Mojang profile id, which
-     * is a random (version 4) UUID. Offline accounts use the name-based version 3
-     * "OfflinePlayer:" UUID and are refused, as are demo and offline-developer sessions.
+     * is a random (version 4) UUID. Offline accounts use the name-based version 3 "OfflinePlayer:"
+     * UUID and are refused, as are demo and offline-developer sessions.
      */
     static boolean canDownload(
             boolean enabled,
