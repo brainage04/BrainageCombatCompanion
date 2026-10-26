@@ -8,6 +8,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.CritParticle;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.SpriteSet;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.util.RandomSource;
@@ -52,9 +53,15 @@ abstract class CritParticleProviderMixin {
                             za,
                             type == ParticleTypes.ENCHANTED_HIT
                                     ? sprite.get(random)
-                                    : LegacyParticleSprites.critical(),
+                                    : companion$critical(random),
                             CombatCompanion.style17(),
                             type == ParticleTypes.ENCHANTED_HIT));
         }
+    }
+
+    /** The generated historical sprite, or the installed one when it could not be generated. */
+    private TextureAtlasSprite companion$critical(RandomSource random) {
+        TextureAtlasSprite historical = LegacyParticleSprites.critical();
+        return historical == null ? sprite.get(random) : historical;
     }
 }
