@@ -16,7 +16,7 @@ properties; a different checkout goes at `../brainage-combat-protocol`.
 ## Making the 26.3 protocol artifact
 
 The protocol has its own repository (`BrainageCombatProtocol`, branch `port/26.3`; for the port it is
-the bare repository `~/agent-work/repos/BrainageCombatProtocol.git`). Brainage Minigames keeps the same
+the bare repository `~/agent-work/repos/BrainageCombatProtocol.git`). Skyport Minigames keeps the same
 repository as its git subtree `protocol/` and builds it from that source, so both mods nest the
 identical jar. Check it out beside the Companion and publish:
 
@@ -30,8 +30,8 @@ The published `1.3.0` jar carries `fabric.mod.json` with `minecraft ~26.3`. The 
 accepts in `fabric.mod.json`) live in `gradle.properties`; `./gradlew check` fails when the nested
 jar is not the version the build depends on or is outside the range.
 
-## Brainage Minigames itself
+## Skyport Minigames itself
 
 Only the `bmtest` lanes need BM, and only once BM has a 26.3 build: pass `-PbmCheckout=<BM
-checkout>` to substitute its `:fabric` sources for `brainage_minigames`, or `-PbmRuntimeJar=<jar>`.
+checkout>` to substitute its `:fabric` sources for `skyport_minigames`, or `-PbmRuntimeJar=<jar>`.
 The default build needs neither the BM repository nor a BM checkout.

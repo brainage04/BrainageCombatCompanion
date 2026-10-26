@@ -24,7 +24,7 @@ public final class LegacyInputClientGameTest implements FabricClientGameTest {
                                             mc.getCommands()
                                                     .performPrefixedCommand(
                                                             mc.createCommandSourceStack(),
-                                                            "gamerule brainage_minigames:combat_mode "
+                                                            "gamerule skyport_minigames:combat_mode "
                                                                     + mode));
                             context.waitFor(
                                     client ->

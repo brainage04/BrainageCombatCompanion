@@ -3,7 +3,7 @@
   "id": "${mod_id}",
   "version": "${mod_version}",
   "name": "${mod_name}",
-  "description": "Server-agreed classic combat presentation for Brainage Minigames. Other servers are cosmetic-only, off by default.",
+  "description": "Server-agreed classic combat presentation for Skyport Minigames. Other servers are cosmetic-only, off by default.",
   "authors": ["brainage04"],
   "license": "MIT",
   "environment": "client",

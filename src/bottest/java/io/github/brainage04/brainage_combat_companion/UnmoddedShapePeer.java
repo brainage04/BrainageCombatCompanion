@@ -38,7 +38,7 @@ import net.minecraft.network.chat.Component;
 @SuppressWarnings("UnstableApiUsage")
 public final class UnmoddedShapePeer implements FabricClientGameTest {
     private static final Set<String> OMIT =
-            Set.of("brainage_combat_companion", "brainage_minigames", "sparringbots");
+            Set.of("brainage_combat_companion", "skyport_minigames", "sparringbots");
     private static final String TEST_MOD = "brainage_combat_companion-gametest";
 
     static Client start(ClientGameTestContext context, TestDedicatedServerContext server, Path root)

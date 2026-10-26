@@ -27,7 +27,7 @@ def bmCheckout = providers.gradleProperty('bmCheckout')
 if (bmCheckout.isPresent()) {
     includeBuild(bmCheckout.get()) {
         dependencySubstitution {
-            substitute module('io.github.brainage04.brainage_minigames:brainage_minigames') using project(':fabric')
+            substitute module('io.github.brainage04.skyport_minigames:skyport_minigames') using project(':fabric')
         }
     }
 }

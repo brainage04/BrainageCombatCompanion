@@ -22,9 +22,9 @@ abstract class JeiModHelperMixin {
             cancellable = true,
             require = 0)
     private void companion$serverRecipeName(String modId, CallbackInfoReturnable<String> cir) {
-        if (modId.equals("brainage_minigames")
-                && !FabricLoader.getInstance().isModLoaded("brainage_minigames")) {
-            cir.setReturnValue("Brainage Minigames");
+        if (modId.equals("skyport_minigames")
+                && !FabricLoader.getInstance().isModLoaded("skyport_minigames")) {
+            cir.setReturnValue("Skyport Minigames");
         }
     }
 }

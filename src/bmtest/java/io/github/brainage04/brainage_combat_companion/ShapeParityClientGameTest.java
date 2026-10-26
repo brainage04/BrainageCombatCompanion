@@ -3,17 +3,17 @@ package io.github.brainage04.brainage_combat_companion;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.mojang.authlib.GameProfile;
-import io.github.brainage04.brainage_minigames.BrainageMinigames;
-import io.github.brainage04.brainage_minigames.game.CombatMode;
-import io.github.brainage04.brainage_minigames.game.GameSetting;
-import io.github.brainage04.brainage_minigames.game.GameSettings;
-import io.github.brainage04.brainage_minigames.game.Match;
-import io.github.brainage04.brainage_minigames.game.MatchException;
-import io.github.brainage04.brainage_minigames.game.MatchManager;
-import io.github.brainage04.brainage_minigames.game.Minigame;
-import io.github.brainage04.brainage_minigames.game.TeamLayout;
-import io.github.brainage04.brainage_minigames.game.arena.Arena;
-import io.github.brainage04.brainage_minigames.game.arena.BoxArena;
+import io.github.brainage04.skyport_minigames.SkyportMinigames;
+import io.github.brainage04.skyport_minigames.game.CombatMode;
+import io.github.brainage04.skyport_minigames.game.GameSetting;
+import io.github.brainage04.skyport_minigames.game.GameSettings;
+import io.github.brainage04.skyport_minigames.game.Match;
+import io.github.brainage04.skyport_minigames.game.MatchException;
+import io.github.brainage04.skyport_minigames.game.MatchManager;
+import io.github.brainage04.skyport_minigames.game.Minigame;
+import io.github.brainage04.skyport_minigames.game.TeamLayout;
+import io.github.brainage04.skyport_minigames.game.arena.Arena;
+import io.github.brainage04.skyport_minigames.game.arena.BoxArena;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.io.IOException;
@@ -603,7 +603,7 @@ public final class ShapeParityClientGameTest implements FabricClientGameTest {
         server.getCommands()
                 .performPrefixedCommand(
                         server.createCommandSourceStack(),
-                        "gamerule brainage_minigames:combat_mode " + value);
+                        "gamerule skyport_minigames:combat_mode " + value);
     }
 
     private static final Minigame SHAPE_GAME =
@@ -625,7 +625,7 @@ public final class ShapeParityClientGameTest implements FabricClientGameTest {
 
                 @Override
                 public Identifier defaultKit() {
-                    return BrainageMinigames.id("kits/barebones");
+                    return SkyportMinigames.id("kits/barebones");
                 }
 
                 @Override

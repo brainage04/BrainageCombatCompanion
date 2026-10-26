@@ -8,7 +8,7 @@ The settings screen fits its row heights and spacing to the current GUI viewport
 
 ## Trust model
 
-The companion trusts a server's `brainage_minigames:client_combat` payload because it arrived on the registered channel; there is no handshake and no authentication. A BM server uses it to mirror classic combat. Any other server - hostile, or a minigame server that happens to use the same channel - can ask for the legacy adaptations described in [Automatic BM modes](MODES.md). The server remains authoritative, so the worst outcome is client- and server-side prediction disagreeing on that server (rubber-banding), and the `noAttackCooldown` flag only removes this client's own charge check, never the server's validation. No payload can read files, send data or run code. Cosmetics stay under the player's own settings; a server cannot change them.
+The companion trusts a server's `skyport_minigames:client_combat` payload because it arrived on the registered channel; there is no handshake and no authentication. A BM server uses it to mirror classic combat. Any other server - hostile, or a minigame server that happens to use the same channel - can ask for the legacy adaptations described in [Automatic BM modes](MODES.md). The server remains authoritative, so the worst outcome is client- and server-side prediction disagreeing on that server (rubber-banding), and the `noAttackCooldown` flag only removes this client's own charge check, never the server's validation. No payload can read files, send data or run code. Cosmetics stay under the player's own settings; a server cannot change them.
 
 ## Always-on hooks
 
@@ -28,7 +28,7 @@ On every server the companion also fixes one vanilla 26.3 renderer bug: a chunk 
 
 ## JEI recipe attribution
 
-JEI is optional. Its Fabric [mod-name helper](https://github.com/mezz/JustEnoughItems/blob/26.3/Fabric/src/main/java/mezz/jei/fabric/platform/ModHelper.java) reads installed Fabric mod metadata and otherwise only capitalizes the namespace's first letter. The companion's optional `@Pseudo` mixin supplies **Brainage Minigames** solely for `brainage_minigames` when BM is not installed on the client. It has no JEI class dependencies, is skipped when JEI is absent, and does not alter names obtained from installed BM metadata or any other namespace.
+JEI is optional. Its Fabric [mod-name helper](https://github.com/mezz/JustEnoughItems/blob/26.3/Fabric/src/main/java/mezz/jei/fabric/platform/ModHelper.java) reads installed Fabric mod metadata and otherwise only capitalizes the namespace's first letter. The companion's optional `@Pseudo` mixin supplies **Skyport Minigames** solely for `skyport_minigames` when Skyport Minigames is not installed on the client. It has no JEI class dependencies, is skipped when JEI is absent, and does not alter names obtained from installed Skyport metadata or any other namespace.
 
 ## BM race boat prediction
 

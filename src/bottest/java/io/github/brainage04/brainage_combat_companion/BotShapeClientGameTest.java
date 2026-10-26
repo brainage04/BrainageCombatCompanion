@@ -4,20 +4,20 @@ import com.google.gson.JsonObject;
 import io.github.brainage04.brainage_combat.protocol.CombatShapePayload;
 import io.github.brainage04.brainage_combat.protocol.CombatStatePayload;
 import io.github.brainage04.brainage_combat.protocol.CombatTrackingPayload;
-import io.github.brainage04.brainage_minigames.BrainageMinigames;
-import io.github.brainage04.brainage_minigames.api.MatchBots;
-import io.github.brainage04.brainage_minigames.fabric.CombatShapeSync;
-import io.github.brainage04.brainage_minigames.fabric.CombatTrackingSync;
-import io.github.brainage04.brainage_minigames.game.CombatMode;
-import io.github.brainage04.brainage_minigames.game.GameSetting;
-import io.github.brainage04.brainage_minigames.game.GameSettings;
-import io.github.brainage04.brainage_minigames.game.Match;
-import io.github.brainage04.brainage_minigames.game.MatchException;
-import io.github.brainage04.brainage_minigames.game.MatchManager;
-import io.github.brainage04.brainage_minigames.game.Minigame;
-import io.github.brainage04.brainage_minigames.game.TeamLayout;
-import io.github.brainage04.brainage_minigames.game.arena.Arena;
-import io.github.brainage04.brainage_minigames.game.arena.BoxArena;
+import io.github.brainage04.skyport_minigames.SkyportMinigames;
+import io.github.brainage04.skyport_minigames.api.MatchBots;
+import io.github.brainage04.skyport_minigames.fabric.CombatShapeSync;
+import io.github.brainage04.skyport_minigames.fabric.CombatTrackingSync;
+import io.github.brainage04.skyport_minigames.game.CombatMode;
+import io.github.brainage04.skyport_minigames.game.GameSetting;
+import io.github.brainage04.skyport_minigames.game.GameSettings;
+import io.github.brainage04.skyport_minigames.game.Match;
+import io.github.brainage04.skyport_minigames.game.MatchException;
+import io.github.brainage04.skyport_minigames.game.MatchManager;
+import io.github.brainage04.skyport_minigames.game.Minigame;
+import io.github.brainage04.skyport_minigames.game.TeamLayout;
+import io.github.brainage04.skyport_minigames.game.arena.Arena;
+import io.github.brainage04.skyport_minigames.game.arena.BoxArena;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
 import io.github.brainage04.sparringbots.bot.BotManager;
 import io.github.brainage04.sparringbots.bot.SparringBot;
@@ -399,7 +399,7 @@ public final class BotShapeClientGameTest implements FabricClientGameTest {
 
                 @Override
                 public Identifier defaultKit() {
-                    return BrainageMinigames.id("kits/barebones");
+                    return SkyportMinigames.id("kits/barebones");
                 }
 
                 @Override

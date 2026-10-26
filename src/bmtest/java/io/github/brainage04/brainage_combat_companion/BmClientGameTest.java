@@ -2,15 +2,15 @@ package io.github.brainage04.brainage_combat_companion;
 
 import com.mojang.authlib.GameProfile;
 import io.github.brainage04.brainage_combat.protocol.CombatStatePayload;
-import io.github.brainage04.brainage_minigames.BrainageMinigames;
-import io.github.brainage04.brainage_minigames.game.GameSetting;
-import io.github.brainage04.brainage_minigames.game.Match;
-import io.github.brainage04.brainage_minigames.game.MatchException;
-import io.github.brainage04.brainage_minigames.game.MatchManager;
-import io.github.brainage04.brainage_minigames.game.Minigames;
-import io.github.brainage04.brainage_minigames.game.SettingsStorage;
-import io.github.brainage04.brainage_minigames.game.TeamLayout;
-import io.github.brainage04.brainage_minigames.game.arena.BoxArena;
+import io.github.brainage04.skyport_minigames.SkyportMinigames;
+import io.github.brainage04.skyport_minigames.game.GameSetting;
+import io.github.brainage04.skyport_minigames.game.Match;
+import io.github.brainage04.skyport_minigames.game.MatchException;
+import io.github.brainage04.skyport_minigames.game.MatchManager;
+import io.github.brainage04.skyport_minigames.game.Minigames;
+import io.github.brainage04.skyport_minigames.game.SettingsStorage;
+import io.github.brainage04.skyport_minigames.game.TeamLayout;
+import io.github.brainage04.skyport_minigames.game.arena.BoxArena;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.UUID;
@@ -39,7 +39,7 @@ public final class BmClientGameTest implements FabricClientGameTest {
     @Override
     public void runTest(ClientGameTestContext context) {
         check(
-                FabricLoader.getInstance().isModLoaded("brainage_minigames"),
+                FabricLoader.getInstance().isModLoaded("skyport_minigames"),
                 "BM integration run did not load BM");
         check(
                 FabricLoader.getInstance().getAllMods().stream()
@@ -393,7 +393,7 @@ public final class BmClientGameTest implements FabricClientGameTest {
                             server,
                             Minigames.CLASSIC,
                             TeamLayout.parse("1v1").orElseThrow(),
-                            BrainageMinigames.id("kits/barebones"),
+                            SkyportMinigames.id("kits/barebones"),
                             (ignored, settings) ->
                                     BoxArena.open(
                                             server.overworld(),
@@ -433,7 +433,7 @@ public final class BmClientGameTest implements FabricClientGameTest {
         server.getCommands()
                 .performPrefixedCommand(
                         server.createCommandSourceStack(),
-                        "gamerule brainage_minigames:combat_mode " + value);
+                        "gamerule skyport_minigames:combat_mode " + value);
         openMatch(server);
     }
 

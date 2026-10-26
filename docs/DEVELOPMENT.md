@@ -4,7 +4,7 @@ The protocol is its own project. The companion resolves `brainage-combat-protoco
 
 `protocol_version` in `gradle.properties` is the version the build depends on and nests; `protocol_range` is what `src/main/resources/fabric.mod.json` accepts. The range, not an exact pin, keeps a BM jar that nests a newer compatible protocol from making the loader reject this one. `./gradlew check` (and so `build`) runs `verifyNestedProtocol`, which opens the mod jar, finds the nested `brainage_combat_protocol` and fails when it is not that version or does not satisfy the dependency `fabric.mod.json` declares, so a protocol bump cannot silently ship a jar whose declared dependency is wrong.
 
-Brainage Minigames itself is only a `bmtest` dependency. Its composite build is included only when `-PbmCheckout=/absolute/path/to/BM-checkout` is passed; the default build needs neither the BM repository nor a BM checkout. That checkout must contain the combat mode migration and protocol subproject.
+Skyport Minigames itself is only a `bmtest` dependency. Its composite build is included only when `-PbmCheckout=/absolute/path/to/BM-checkout` is passed; the default build needs neither the BM repository nor a BM checkout. That checkout must contain the combat mode migration and protocol subproject.
 
 Continuous integration runs one command, `./gradlew build`: it compiles the mod and both test source sets, runs the unit tests, and runs `verifyNestedProtocol`. Its one external input is the protocol artifact from the sibling repository above (Maven Central once a release exists), so a hosted workflow can only be added once the protocol is published; until then the same command is the gate for every change.
 
@@ -46,7 +46,7 @@ These are scoped component/transition tests, not a claim of complete historical 
 To compare both release parents' nested protocol byte for byte as well:
 
 ```sh
-./tools/verify_nested_protocol.py /path/to/brainage_minigames-1.0.0.jar build/libs/brainage-combat-companion-1.0.0.jar
+./tools/verify_nested_protocol.py /path/to/skyport_minigames-1.0.0.jar build/libs/brainage-combat-companion-1.0.0.jar
 ```
 
 That script still hard-codes the exact protocol version; `protocol_version` and `protocol_range` are the source of truth for this build.

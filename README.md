@@ -1,13 +1,13 @@
 # Brainage Combat Companion
 
-An original Fabric 26.3 client companion for Brainage Minigames (BM).
+An original Fabric 26.3 client companion for Skyport Minigames (Skyport).
 
 ## Features
 
-- [Automatic BM modes](docs/MODES.md) - BM's `brainage_minigames:combat_mode` values are `0` (`26.2`), `1` (`1.8`) and `2` (`1.7`). The current player's resolved active-match mode selects the presentation automatically. Duel overrides game overrides world. Lobbies, spectators and players outside active matches stay modern.
+- [Automatic BM modes](docs/MODES.md) - BM's `skyport_minigames:combat_mode` values are `0` (`26.2`), `1` (`1.8`) and `2` (`1.7`). The current player's resolved active-match mode selects the presentation automatically. Duel overrides game overrides world. Lobbies, spectators and players outside active matches stay modern.
 
 - [Other servers](docs/COMPATIBILITY.md) - All cosmetics default OFF.
-- JEI, when installed, labels BM's server recipes **Brainage Minigames**, even without the full BM mod on the client. Without JEI this compatibility hook does nothing. An installed BM mod's own display name and all other recipe namespaces are left unchanged.
+- JEI, when installed, labels BM's server recipes **Skyport Minigames**, even without the full BM mod on the client. Without JEI this compatibility hook does nothing. An installed BM mod's own display name and all other recipe namespaces are left unchanged.
 
 
 - Menu cursor - When a server closes a screen and opens another within a second (BM reopening a menu after its sign input, or a server that closes one chest menu before opening the next), the cursor stays where it was instead of moving to the middle of the window. This applies on every server and changes nothing else about input.
@@ -19,7 +19,7 @@ An original Fabric 26.3 client companion for Brainage Minigames (BM).
 - Minecraft 26.3
 - Fabric Loader 0.19.5 or newer with Fabric API
 - Java 25 or newer
-- Brainage Minigames on the server for automatic BM modes (optional on other servers).
+- Skyport Minigames on the server for automatic BM modes (optional on other servers).
 
 Install on the client.
 
@@ -37,7 +37,7 @@ All cosmetics default OFF. Settings can enable individual visual/sound categorie
 
 ## Compatibility
 
-The server remains authoritative. A `brainage_minigames:client_combat` payload is trusted as BM's own capability message (there is no handshake): only that payload can enable the gameplay adaptations, and every one of them stays a presentation or prediction hint the server overrides. See [other servers](docs/COMPATIBILITY.md).
+The server remains authoritative. A `skyport_minigames:client_combat` payload is trusted as BM's own capability message (there is no handshake): only that payload can enable the gameplay adaptations, and every one of them stays a presentation or prediction hint the server overrides. See [other servers](docs/COMPATIBILITY.md).
 
 On non-BM servers, reach, pick boxes, ray origins, hit selection, occlusion, miss delays, movement, mining while using, click scheduling, item-use timing and projectile mechanics stay vanilla. Explicit active legacy BM agreements enable the scoped selection, movement, prediction and shape adaptations described below; unsupported clients retain native prediction and dimensions.
 

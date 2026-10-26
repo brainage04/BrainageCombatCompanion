@@ -46,7 +46,7 @@ if (withBm) {
     sourceSets.gametest.java.srcDir('src/bmtest/java')
     dependencies {
         // BM's release jar merges common classes; its classes-directory variant does not.
-        gametestCompileOnly('io.github.brainage04.brainage_minigames:brainage_minigames:1.0.0') {
+        gametestCompileOnly('io.github.brainage04.skyport_minigames:skyport_minigames:1.0.0') {
             attributes {
                 attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements, LibraryElements.JAR))
             }
@@ -55,8 +55,8 @@ if (withBm) {
             gametestRuntimeOnly files(providers.gradleProperty('bmRuntimeJar').get())
             productionRuntimeMods files(providers.gradleProperty('bmRuntimeJar').get())
         } else {
-            gametestRuntimeOnly 'io.github.brainage04.brainage_minigames:brainage_minigames:1.0.0'
-            productionRuntimeMods 'io.github.brainage04.brainage_minigames:brainage_minigames:1.0.0'
+            gametestRuntimeOnly 'io.github.brainage04.skyport_minigames:skyport_minigames:1.0.0'
+            productionRuntimeMods 'io.github.brainage04.skyport_minigames:skyport_minigames:1.0.0'
         }
     }
 }

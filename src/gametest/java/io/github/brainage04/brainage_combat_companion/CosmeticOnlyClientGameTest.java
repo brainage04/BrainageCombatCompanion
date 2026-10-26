@@ -24,7 +24,7 @@ public final class CosmeticOnlyClientGameTest implements FabricClientGameTest {
     @Override
     public void runTest(ClientGameTestContext context) {
         check(
-                !FabricLoader.getInstance().isModLoaded("brainage_minigames"),
+                !FabricLoader.getInstance().isModLoaded("skyport_minigames"),
                 "Non-BM control accidentally loaded BM");
         ClientGameTestServers.withDedicatedServer(
                 context,
