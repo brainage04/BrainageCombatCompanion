@@ -318,7 +318,7 @@ public final class LegacyCosmeticParityClientGameTest implements FabricClientGam
             Field mainCamera = GameRenderer.class.getDeclaredField("mainCamera");
             mainCamera.setAccessible(true);
             ((net.minecraft.client.Camera) mainCamera.get(client.gameRenderer))
-                    .extractRenderState(camera, net.minecraft.client.DeltaTracker.ZERO);
+                    .extractRenderState(camera, net.minecraft.client.DeltaTracker.ONE);
             camera.entityRenderState.isPlayer = true;
             camera.entityRenderState.bob = 0;
             camera.entityRenderState.backwardsInterpolatedWalkDistance = 0;
