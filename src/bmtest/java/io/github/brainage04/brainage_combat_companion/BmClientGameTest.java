@@ -238,10 +238,14 @@ public final class BmClientGameTest implements FabricClientGameTest {
         // arrives a round trip after the click rather than being predicted.
         context.waitFor(
                 client -> {
-                    // Holding the synthetic key once is not enough while a match is starting: a
-                    // closed screen re-reads the real device state (KeyMapping.setAll on mouse
-                    // grab) and clears it, so keep the use key asserted until the server confirms.
+                    // Holding the synthetic keys once is not enough while a match is starting:
+                    // Gui.setScreen calls KeyMapping.releaseAll and MouseHandler.grabMouse calls
+                    // KeyMapping.setAll, both of which re-read the real device and clear a synthetic
+                    // hold, so keep the use, forward and sprint keys asserted until the server
+                    // confirms the use.
                     client.options.keyUse.setDown(true);
+                    client.options.keyUp.setDown(true);
+                    client.options.keySprint.setDown(true);
                     return client.player.isUsingItem();
                 });
         context.runOnClient(
