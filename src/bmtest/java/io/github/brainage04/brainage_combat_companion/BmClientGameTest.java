@@ -224,6 +224,7 @@ public final class BmClientGameTest implements FabricClientGameTest {
                     client.options.keySprint.setDown(true);
                     client.player.setSprinting(true);
                 });
+        context.getInput().releaseMouse(io.github.brainage04.brainage_combat_companion.MouseButtons.RIGHT);
         context.getInput().holdMouse(io.github.brainage04.brainage_combat_companion.MouseButtons.RIGHT);
         context.waitTicks(3);
         // The previous item's own release (a fired bow) can still land; start the click check from
@@ -235,7 +236,14 @@ public final class BmClientGameTest implements FabricClientGameTest {
                 });
         // 26.3 sets the using-item flags on the server and syncs them back, so the client state
         // arrives a round trip after the click rather than being predicted.
-        context.waitFor(client -> client.player.isUsingItem());
+        context.waitFor(
+                client -> {
+                    // Holding the synthetic key once is not enough while a match is starting: a
+                    // closed screen re-reads the real device state (KeyMapping.setAll on mouse
+                    // grab) and clears it, so keep the use key asserted until the server confirms.
+                    client.options.keyUse.setDown(true);
+                    return client.player.isUsingItem();
+                });
         context.runOnClient(
                 client -> {
                     check(
@@ -253,6 +261,7 @@ public final class BmClientGameTest implements FabricClientGameTest {
                             "Active-use sprint cancellation did not follow mode: " + item);
                     PacketAudit.reset();
                 });
+        context.getInput().releaseMouse(io.github.brainage04.brainage_combat_companion.MouseButtons.LEFT);
         context.getInput().holdMouse(io.github.brainage04.brainage_combat_companion.MouseButtons.LEFT);
         context.waitTick();
         context.getInput().releaseMouse(io.github.brainage04.brainage_combat_companion.MouseButtons.LEFT);
@@ -308,6 +317,7 @@ public final class BmClientGameTest implements FabricClientGameTest {
                             "Ordinary attack still had active item use");
                     PacketAudit.reset();
                 });
+        context.getInput().releaseMouse(io.github.brainage04.brainage_combat_companion.MouseButtons.LEFT);
         context.getInput().holdMouse(io.github.brainage04.brainage_combat_companion.MouseButtons.LEFT);
         context.waitTick();
         context.getInput().releaseMouse(io.github.brainage04.brainage_combat_companion.MouseButtons.LEFT);
