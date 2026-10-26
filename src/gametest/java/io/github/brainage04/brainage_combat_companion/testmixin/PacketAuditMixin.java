@@ -1,6 +1,8 @@
 package io.github.brainage04.brainage_combat_companion.testmixin;
 
 import io.github.brainage04.brainage_combat_companion.PacketAudit;
+import io.github.brainage04.brainage_combat_companion.SwingProbe;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientCommonPacketListenerImpl;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ServerboundAttackPacket;
@@ -18,6 +20,10 @@ abstract class PacketAuditMixin {
         if (packet instanceof ServerboundAttackPacket) {
             PacketAudit.attacks++;
             PacketAudit.attackOrder.add("attack");
+            // The historical client swung before it attacked; the Companion restores that locally.
+            var player = Minecraft.getInstance().player;
+            PacketAudit.swingingWhenAttackSent =
+                    player != null && SwingProbe.swinging(player);
         }
         // 26.3 sends the arm swing as the punch packet after the attack packet.
         if (packet instanceof ServerboundPunchPacket) {

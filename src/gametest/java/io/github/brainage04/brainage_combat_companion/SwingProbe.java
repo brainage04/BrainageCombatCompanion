@@ -8,14 +8,14 @@ import net.minecraft.world.entity.LivingEntity;
  * The 26.3 swing state read the way the removed {@code swinging}/{@code attackAnim} fields were:
  * whether a swing is running, and its current progress.
  */
-final class SwingProbe {
+public final class SwingProbe {
     private SwingProbe() {}
 
-    static boolean swinging(LivingEntity entity) {
+    public static boolean swinging(LivingEntity entity) {
         return ((SwingStateAccessor) entity).companion$swingState().isSwinging();
     }
 
-    static float progress(LivingEntity entity) {
+    public static float progress(LivingEntity entity) {
         return ((SwingFields) ((SwingStateAccessor) entity).companion$swingState())
                 .companion$current();
     }

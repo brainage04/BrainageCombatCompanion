@@ -63,6 +63,9 @@ public final class BmClientGameTest implements FabricClientGameTest {
                         context.waitTicks(4);
                         for (int value : new int[] {0, 1, 2, 0}) {
                             server.runOnServer(mc -> reopenForMode(mc, value));
+                            // The match starts on the next ticks (kit, spawn) before its mode is
+                            // visible; the original single-match flow waited the same four ticks.
+                            context.waitTicks(4);
                             String mode = value == 0 ? "26.2" : value == 1 ? "1.8" : "1.7";
                             context.waitFor(client -> CombatCompanion.POLICY.mode().equals(mode));
                             checkMode(context, mode, value != 0);
@@ -181,6 +184,10 @@ public final class BmClientGameTest implements FabricClientGameTest {
                     player.setYRot(0);
                     player.setXRot(0);
                     opponent.teleportTo(0.5, 100, 2.5);
+                    // The previous item's own release (a fired bow) may have hit the opponent;
+                    // this check is about the discarded click.
+                    opponent.setHealth(20);
+                    opponent.damageCooldownTime = 0;
                     opponent.getInventory().clearContent();
                     opponent.setPermanentlyInvulnerable(false);
                     opponent.setHealth(20);
@@ -219,6 +226,13 @@ public final class BmClientGameTest implements FabricClientGameTest {
                 });
         context.getInput().holdMouse(io.github.brainage04.brainage_combat_companion.MouseButtons.RIGHT);
         context.waitTicks(3);
+        // The previous item's own release (a fired bow) can still land; start the click check from
+        // full health so it measures only the discarded click.
+        server.runOnServer(
+                mc -> {
+                    opponent.setHealth(20);
+                    opponent.damageCooldownTime = 0;
+                });
         context.runOnClient(
                 client -> {
                     check(
@@ -299,13 +313,21 @@ public final class BmClientGameTest implements FabricClientGameTest {
                     check(
                             PacketAudit.attacks == 1 && PacketAudit.swings == 1,
                             "Ordinary entity attack did not send one attack and one swing");
+                    // 26.3's Minecraft.startAttack sends ServerboundAttackPacket and then
+                    // ServerboundPunchPacket, so the wire order is fixed; what the historical
+                    // client could order freely is the local swing, which must already be running
+                    // when the attack goes out in a legacy match and must not be in a modern one.
                     check(
                             PacketAudit.attackOrder.equals(
-                                    legacy
-                                            ? java.util.List.of("swing", "attack")
-                                            : java.util.List.of("attack", "swing")),
+                                    java.util.List.of("attack", "swing")),
                             "Wrong ordinary entity-attack packet order: "
                                     + PacketAudit.attackOrder);
+                    check(
+                            PacketAudit.swingingWhenAttackSent == legacy,
+                            "Local swing at the attack packet did not follow mode: legacy="
+                                    + legacy
+                                    + " swinging="
+                                    + PacketAudit.swingingWhenAttackSent);
                 });
         context.waitTicks(3);
     }
