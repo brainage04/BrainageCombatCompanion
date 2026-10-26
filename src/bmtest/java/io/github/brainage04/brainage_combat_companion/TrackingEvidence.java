@@ -250,6 +250,12 @@ final class TrackingEvidence {
                                 96,
                                 0,
                                 0);
+                        // 26.3 ticks the entity's interpolation from Entity.commonTick (the level
+                        // tick), so the live client may already be part-way through one. Finish it
+                        // and put the entity back at the case origin, so the single step below is
+                        // the first of three.
+                        player.getInterpolation().cancel();
+                        player.setPos(base);
                         client.player.connection.handleEntityPositionSync(
                                 new ClientboundEntityPositionSyncPacket(
                                         id,
