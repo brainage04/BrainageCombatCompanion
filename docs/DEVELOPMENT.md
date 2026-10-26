@@ -25,6 +25,11 @@ The production client tests run the real release jars and start loopback-only lo
 ./gradlew --no-daemon -PbmCheckout=/path/to/BM -PwithBmTests=true runProductionClientGameTest
 ```
 
+Skyport Minigames declares `procedural_dungeon` as a hard dependency, so a BM lane also loads that
+mod's jar: `-PpdRuntimeJar=/path/to/procedural_dungeon-1.0.0.jar`, or, when omitted, the jar the BM
+checkout's gitMod build left in `.gradle/minecraftmodconventions/git-mods/ProceduralDungeon/<commit>/build/libs`.
+A BM lane without either fails at configuration with that instruction.
+
 Run each command inside the required `setsid --fork --wait heavy --lock "$PWD/.gametest.lock" --mem 10G -- ...` wrapper, logging output. The first is the non-BM control, the second loads BM too and switches real match modes. `-PbmRuntimeJar=/path/to/base-BM.jar` keeps the final BM API for compilation but runs the pre-change BM jar as a fail-on-base control. Profiles have separate `build/run/nonbm`, `bm`, and `bm-baseline` directories. BM test screenshots are written to `evidence/screenshots`; the comparison index describes what each frame demonstrates.
 
 Additional client profiles use the same heavy wrapper and composite BM checkout:

@@ -58,6 +58,27 @@ if (withBm) {
             gametestRuntimeOnly 'io.github.brainage04.skyport_minigames:skyport_minigames:1.0.0'
             productionRuntimeMods 'io.github.brainage04.skyport_minigames:skyport_minigames:1.0.0'
         }
+        // Skyport Minigames declares procedural_dungeon as a hard dependency, so every lane that
+        // loads BM must load that jar too. Take -PpdRuntimeJar when given, else the jar the BM
+        // checkout's own gitMod build already produced (MinecraftModConventions keeps it under
+        // .gradle/minecraftmodconventions/git-mods/ProceduralDungeon/<commit>/build/libs).
+        def pdJar = null
+        if (providers.gradleProperty('pdRuntimeJar').isPresent()) {
+            pdJar = file(providers.gradleProperty('pdRuntimeJar').get())
+        } else if (providers.gradleProperty('bmCheckout').isPresent()) {
+            def produced = fileTree("${providers.gradleProperty('bmCheckout').get()}/.gradle/minecraftmodconventions/git-mods/ProceduralDungeon") {
+                include '*/build/libs/procedural_dungeon-*.jar'
+                exclude '*/build/libs/*-neoforge-*.jar'
+            }.files.findAll { it.isFile() }
+            pdJar = produced ? produced.max { it.lastModified() } : null
+        }
+        if (pdJar == null || !pdJar.isFile()) {
+            throw new GradleException(
+                    'The bm lanes load Skyport Minigames, which depends on procedural_dungeon: pass '
+                            + '-PpdRuntimeJar=<jar>, or a -PbmCheckout whose ProceduralDungeon gitMod build exists.')
+        }
+        gametestRuntimeOnly files(pdJar)
+        productionRuntimeMods files(pdJar)
     }
 }
 if (withBotShape) {
