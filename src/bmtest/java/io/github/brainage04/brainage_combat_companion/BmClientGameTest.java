@@ -77,7 +77,7 @@ public final class BmClientGameTest implements FabricClientGameTest {
                             attackDuringUse(context, server, value != 0);
                             server.runOnServer(
                                     mc -> {
-                                        opponent.setInvulnerable(true);
+                                        opponent.setPermanentlyInvulnerable(true);
                                         opponent.teleportTo(4.5, 100, 4.5);
                                     });
                             if (value != 0 || !RenderEvidence.hasModern())
@@ -189,9 +189,9 @@ public final class BmClientGameTest implements FabricClientGameTest {
                     player.setXRot(0);
                     opponent.teleportTo(0.5, 100, 2.5);
                     opponent.getInventory().clearContent();
-                    opponent.setInvulnerable(false);
+                    opponent.setPermanentlyInvulnerable(false);
                     opponent.setHealth(20);
-                    opponent.invulnerableTime = 0;
+                    opponent.damageCooldownTime = 0;
                     for (var pos : net.minecraft.core.BlockPos.betweenClosed(-3, 99, -3, 3, 101, 4))
                         player.level()
                                 .setBlock(
@@ -254,7 +254,8 @@ public final class BmClientGameTest implements FabricClientGameTest {
                             PacketAudit.attackOrder.isEmpty(),
                             "Active item use emitted combat packets");
                     check(
-                            !client.player.swinging && client.player.attackAnim == 0,
+                            !SwingProbe.swinging(client.player)
+                                    && SwingProbe.progress(client.player) == 0,
                             "Active item use visibly swung the player's arm: " + item);
                     check(client.player.isUsingItem(), "Attack cancelled item use: " + item);
                 });
@@ -285,7 +286,7 @@ public final class BmClientGameTest implements FabricClientGameTest {
                                     net.minecraft.world.item.Items.DIAMOND_SWORD));
                     opponent.teleportTo(0.5, 100, 2.5);
                     opponent.setHealth(20);
-                    opponent.invulnerableTime = 0;
+                    opponent.damageCooldownTime = 0;
                 });
         context.waitTicks(8);
         context.waitFor(

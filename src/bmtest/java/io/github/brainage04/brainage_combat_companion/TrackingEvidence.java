@@ -8,8 +8,8 @@ import java.io.PrintWriter;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.player.RemotePlayer;
 import net.minecraft.network.protocol.game.ClientboundEntityPositionSyncPacket;
+import net.minecraft.world.entity.PositionPath;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.PositionMoveRotation;
 import net.minecraft.world.phys.Vec3;
 
 /** Exercises the actual remote-player mixin and packet receiver on the client thread. */
@@ -253,9 +253,7 @@ final class TrackingEvidence {
                         client.player.connection.handleEntityPositionSync(
                                 new ClientboundEntityPositionSyncPacket(
                                         id,
-                                        new PositionMoveRotation(
-                                                base.add(6, 0, 0), Vec3.ZERO, yaw, pitch),
-                                        true));
+                                        PositionPath.of(base.add(6, 0, 0)), yaw, pitch, true));
                         player.aiStep();
                         failures +=
                                 observe(
@@ -267,8 +265,7 @@ final class TrackingEvidence {
                         client.player.connection.handleEntityPositionSync(
                                 new ClientboundEntityPositionSyncPacket(
                                         id,
-                                        new PositionMoveRotation(original, Vec3.ZERO, yaw, pitch),
-                                        true));
+                                        PositionPath.of(original), yaw, pitch, true));
                         for (int step = 0; step < 3; step++) player.aiStep();
                         return failures;
                     } finally {

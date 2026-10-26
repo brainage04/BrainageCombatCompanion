@@ -170,9 +170,9 @@ public final class BotShapeClientGameTest implements FabricClientGameTest {
                     bot.player().teleportTo(x, origin.y, z + 2.9);
                     bot.player().setDeltaMovement(Vec3.ZERO);
                     bot.player().getInventory().clearContent();
-                    bot.player().setInvulnerable(false);
+                    bot.player().setPermanentlyInvulnerable(false);
                     bot.player().setHealth(20);
-                    bot.player().invulnerableTime = 0;
+                    bot.player().damageCooldownTime = 0;
                 });
     }
 

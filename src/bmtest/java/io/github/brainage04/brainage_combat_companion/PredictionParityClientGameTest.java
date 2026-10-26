@@ -130,7 +130,7 @@ public final class PredictionParityClientGameTest implements FabricClientGameTes
                                         scenario.sharpness);
                             for (var player : mc.getPlayerList().getPlayers()) {
                                 player.setHealth(20.0F);
-                                player.invulnerableTime = 0;
+                                player.damageCooldownTime = 0;
                                 if (player.getId() != targetId)
                                     player.setItemInHand(InteractionHand.MAIN_HAND, sword.copy());
                             }
