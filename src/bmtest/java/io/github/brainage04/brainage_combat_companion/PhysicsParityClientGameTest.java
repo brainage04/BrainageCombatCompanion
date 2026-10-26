@@ -53,13 +53,7 @@ public final class PhysicsParityClientGameTest implements FabricClientGameTest {
                                             : mode == 2 ? "1.7" : mode == 0 ? "26.2" : "unknown";
                             boolean legacy = mode == 1 || mode == 2;
                             if (mode >= 0) {
-                                server.runOnServer(
-                                        mc ->
-                                                mc.getCommands()
-                                                        .performPrefixedCommand(
-                                                                mc.createCommandSourceStack(),
-                                                                "gamerule brainage_minigames:combat_mode "
-                                                                        + mode));
+                                server.runOnServer(mc -> fixture.reopenForMode(mc, mode));
                                 context.waitFor(
                                         client -> CombatCompanion.POLICY.mode().equals(name));
                             } else context.runOnClient(client -> CombatCompanion.POLICY.reset());

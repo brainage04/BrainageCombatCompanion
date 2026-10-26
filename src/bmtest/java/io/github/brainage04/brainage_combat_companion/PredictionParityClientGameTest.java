@@ -75,13 +75,7 @@ public final class PredictionParityClientGameTest implements FabricClientGameTes
                                             ? "1.8"
                                             : mode == 2 ? "1.7" : mode == 0 ? "26.2" : "unknown";
                             if (mode >= 0) {
-                                server.runOnServer(
-                                        mc ->
-                                                mc.getCommands()
-                                                        .performPrefixedCommand(
-                                                                mc.createCommandSourceStack(),
-                                                                "gamerule brainage_minigames:combat_mode "
-                                                                        + mode));
+                                server.runOnServer(mc -> fixture.reopenForMode(mc, mode));
                                 context.waitFor(
                                         client -> CombatCompanion.POLICY.mode().equals(name));
                             } else {

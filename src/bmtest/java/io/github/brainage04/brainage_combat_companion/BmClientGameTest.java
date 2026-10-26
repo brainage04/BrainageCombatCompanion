@@ -62,14 +62,7 @@ public final class BmClientGameTest implements FabricClientGameTest {
                         server.runOnServer(this::openMatch);
                         context.waitTicks(4);
                         for (int value : new int[] {0, 1, 2, 0}) {
-                            server.runOnServer(
-                                    mc -> {
-                                        mc.getCommands()
-                                                .performPrefixedCommand(
-                                                        mc.createCommandSourceStack(),
-                                                        "gamerule brainage_minigames:combat_mode "
-                                                                + value);
-                                    });
+                            server.runOnServer(mc -> reopenForMode(mc, value));
                             String mode = value == 0 ? "26.2" : value == 1 ? "1.8" : "1.7";
                             context.waitFor(client -> CombatCompanion.POLICY.mode().equals(mode));
                             checkMode(context, mode, value != 0);
@@ -389,6 +382,20 @@ public final class BmClientGameTest implements FabricClientGameTest {
                         && motion.id() == opponent.getId()
                         && motion.movement().equals(movement),
                 "A client without velocity support did not retain its native motion packet");
+    }
+
+    /**
+     * BM captures every gameplay rule when a match opens (since 8386bf260, so also in the shipped 26.2
+     * freeze) and the live server applies a rule change to the next match, so a different combat mode
+     * needs a fresh match: stop the open one, set the rule, open a new one.
+     */
+    void reopenForMode(MinecraftServer server, int value) {
+        closeMatch(server);
+        server.getCommands()
+                .performPrefixedCommand(
+                        server.createCommandSourceStack(),
+                        "gamerule brainage_minigames:combat_mode " + value);
+        openMatch(server);
     }
 
     void closeMatch(MinecraftServer server) {

@@ -69,7 +69,7 @@ public final class ShapeParityClientGameTest implements FabricClientGameTest {
                                     new PrintWriter(
                                             Files.newBufferedWriter(
                                                     root.resolve("legacy-shape.jsonl")))) {
-                        server.runOnServer(this::openMatch);
+                        server.runOnServer(mc -> openMatch(mc, 1));
                         context.waitFor(client -> CombatCompanion.POLICY.mode().equals("1.8"));
                         context.getInput().holdKey(options -> options.keyShift);
                         int primaryId =
@@ -93,7 +93,7 @@ public final class ShapeParityClientGameTest implements FabricClientGameTest {
                                     ServerPlayer target = mc.getPlayerList().getPlayer(secondary);
                                     target.teleportTo(
                                             target.getX() + 0.002, target.getY(), target.getZ());
-                                    mode(mc, 0);
+                                    reopenMatch(mc, 0);
                                 });
                         context.waitFor(client -> CombatCompanion.POLICY.mode().equals("26.2"));
                         observeNativeResume(context, server, trace, secondaryId);
@@ -106,7 +106,7 @@ public final class ShapeParityClientGameTest implements FabricClientGameTest {
                                 false,
                                 primaryId,
                                 secondaryId);
-                        mode(server, 2);
+                        server.runOnServer(mc -> reopenMatch(mc, 2));
                         context.waitFor(client -> CombatCompanion.POLICY.mode().equals("1.7"));
                         observe(
                                 context,
@@ -520,7 +520,7 @@ public final class ShapeParityClientGameTest implements FabricClientGameTest {
         return result;
     }
 
-    private void openMatch(MinecraftServer server) {
+    private void openMatch(MinecraftServer server, int combatMode) {
         primary =
                 server.getPlayerList().getPlayers().stream()
                         .filter(player -> !player.getGameProfile().name().equals("Shape55B"))
@@ -533,7 +533,7 @@ public final class ShapeParityClientGameTest implements FabricClientGameTest {
                         .findFirst()
                         .orElseThrow()
                         .getUUID();
-        mode(server, 1);
+        mode(server, combatMode);
         try {
             match =
                     MatchManager.open(
@@ -547,6 +547,16 @@ public final class ShapeParityClientGameTest implements FabricClientGameTest {
         } catch (MatchException exception) {
             throw new AssertionError(exception);
         }
+    }
+
+    /**
+     * BM captures every gameplay rule when a match opens (since 8386bf260, so also in the shipped 26.2
+     * freeze) and the live server applies a rule change to the next match, so a mode transition stops
+     * the match and opens a new one with the same players.
+     */
+    private void reopenMatch(MinecraftServer server, int combatMode) {
+        if (match != null) MatchManager.stop(match);
+        openMatch(server, combatMode);
     }
 
     private void admitUnsupported(MinecraftServer server) {
