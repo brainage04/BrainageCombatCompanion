@@ -1,13 +1,13 @@
 # Building
 
-The shared protocol source lives in BM's `protocol/` subproject, so BM CI needs no companion checkout or mavenLocal artifact. Both release jars nest the same `brainage_combat_protocol` 1.3.0 mod; Fabric deduplicates it when both parents are present. Combat-state payload version 1 is unchanged; the shared mod also registers historical velocity, negotiated shape and remote-tracking payloads.
+The protocol is its own project. The companion resolves `brainage-combat-protocol` from a sibling Maven repository, `../brainage-combat-protocol/build/local-repo`, exactly as the fleet resolves HudRendererLib; Maven Central is the fallback for a released artifact. [tools/README-protocol.md](../tools/README-protocol.md) describes how that 26.3 artifact is built and published from BM's `protocol/` module. Both release jars nest the same `brainage_combat_protocol` 1.3.0 mod; Fabric deduplicates it when both parents are present. Combat-state payload version 1 is unchanged; the shared mod also registers historical velocity, negotiated shape and remote-tracking payloads.
 
-The companion uses a composite build of sibling `../BrainageMinigames`. Override it with `-PbmCheckout=/absolute/path/to/BM-checkout`. That checkout must contain the combat mode migration and protocol subproject.
+Brainage Minigames itself is only a `bmtest` dependency. Its composite build is included only when `-PbmCheckout=/absolute/path/to/BM-checkout` is passed; the default build needs neither the BM repository nor a BM checkout. That checkout must contain the combat mode migration and protocol subproject.
 
 Use the workspace's required `heavy` wrapper for every Gradle/JVM/client job. Example after checking `heavy status`:
 
 ```sh
-setsid --fork --wait heavy --lock "$PWD/.gametest.lock" --mem 6G --quick -- ./gradlew --no-daemon -PbmCheckout=/path/to/BM build
+setsid --fork --wait heavy --lock "$PWD/.gametest.lock" --mem 6G --quick -- ./gradlew --no-daemon build
 ```
 
 Client runs/recordings must not use `--quick`. See the Minecraft workspace AGENTS.md for locks, memory reservation, logging and cleanup requirements.
@@ -15,7 +15,7 @@ Client runs/recordings must not use `--quick`. See the Minecraft workspace AGENT
 The production client tests run the real release jars and start loopback-only local dedicated servers. Reserve `10G` and omit `--quick`:
 
 ```sh
-./gradlew --no-daemon -PbmCheckout=/path/to/BM runProductionClientGameTest
+./gradlew --no-daemon runProductionClientGameTest
 ./gradlew --no-daemon -PbmCheckout=/path/to/BM -PwithBmTests=true runProductionClientGameTest
 ```
 

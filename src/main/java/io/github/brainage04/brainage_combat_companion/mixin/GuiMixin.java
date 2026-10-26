@@ -7,7 +7,6 @@ import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.util.Util;
 import org.jspecify.annotations.Nullable;
-import org.lwjgl.glfw.GLFW;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -79,10 +78,7 @@ abstract class GuiMixin {
         MouseHandlerAccessor mouse = (MouseHandlerAccessor) minecraft.mouseHandler;
         mouse.companion$setXpos(companion$closedX);
         mouse.companion$setYpos(companion$closedY);
-        InputConstants.grabOrReleaseMouse(
-                minecraft.getWindow(),
-                GLFW.GLFW_CURSOR_NORMAL,
-                companion$closedX,
-                companion$closedY);
+        InputConstants.releaseMouse(
+                minecraft.getWindow(), companion$closedX, companion$closedY);
     }
 }

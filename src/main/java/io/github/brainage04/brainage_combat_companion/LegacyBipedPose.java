@@ -52,7 +52,7 @@ public final class LegacyBipedPose {
             main.xRot = main.xRot * 0.5F - (float) Math.PI / 10 * (blocking ? 3 : 1);
         }
         if (blocking && !old) main.yRot = sign * -0.5235988F;
-        float swing = state.attackTime;
+        float swing = state.swingAnimation;
         float body = LegacyMath.sin(Mth.sqrt(swing) * (float) Math.PI * 2) * 0.2F * sign;
         model.body.yRot = body;
         model.rightArm.z = LegacyMath.sin(body) * 5;

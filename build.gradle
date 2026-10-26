@@ -1,18 +1,28 @@
 import org.gradle.api.attributes.LibraryElements
 
 plugins {
-    id 'io.github.brainage04.fabric-mod-conventions' version '3.0.1'
-    id 'io.github.brainage04.java-quality-conventions' version '3.0.1'
-    id 'io.github.brainage04.production-gametests' version '3.0.1'
-    id 'io.github.brainage04.client-gametest-recorder' version '3.0.1'
+    id 'io.github.brainage04.fabric-mod-conventions' version "${minecraftmodconventions_version}"
+    id 'io.github.brainage04.java-quality-conventions' version "${minecraftmodconventions_version}"
+    id 'io.github.brainage04.production-gametests' version "${minecraftmodconventions_version}"
+    id 'io.github.brainage04.client-gametest-recorder' version "${minecraftmodconventions_version}"
+    id 'io.github.brainage04.workspace-dependencies' version "${minecraftmodconventions_version}"
+}
+// The protocol is its own project with its own Minecraft line, consumed as a locally published
+// artifact exactly as the fleet consumes HudRendererLib: ../brainage-combat-protocol must have run
+// `./gradlew publish` for this Minecraft version (tools/README-protocol.md), and Maven Central is
+// only a fallback for a real release.
+workspaceDependencies {
+    siblingMaven('brainage-combat-protocol') {
+        coordinate = "io.github.brainage04:brainage-combat-protocol:${protocol_version}"
+    }
 }
 repositories {
     maven { url = 'https://maven.terraformersmc.com/releases/' }
 }
 dependencies {
-    implementation 'io.github.brainage04:brainage-combat-protocol:1.3.0'
-    include 'io.github.brainage04:brainage-combat-protocol:1.3.0'
-    compileOnly('com.terraformersmc:modmenu:20.0.1') { exclude group: 'net.fabricmc.fabric-api' }
+    implementation "io.github.brainage04:brainage-combat-protocol:${protocol_version}"
+    include "io.github.brainage04:brainage-combat-protocol:${protocol_version}"
+    compileOnly("com.terraformersmc:modmenu:${modmenu_version}") { exclude group: 'net.fabricmc.fabric-api' }
     testImplementation 'org.junit.jupiter:junit-jupiter:5.13.4'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }

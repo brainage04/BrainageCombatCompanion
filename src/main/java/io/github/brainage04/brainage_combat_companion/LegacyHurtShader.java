@@ -1,9 +1,10 @@
 package io.github.brainage04.brainage_combat_companion;
 
+import org.jspecify.annotations.Nullable;
+
 /** Keeps the 1.8 combiner's float 0.3 weight instead of quantizing it to an RGBA8 alpha. */
 public final class LegacyHurtShader {
-    private static final String NATIVE =
-            "color.rgb = mix(overlayColor.rgb, color.rgb, overlayColor.a);";
+    static final String NATIVE = "color.rgb = mix(overlayColor.rgb, color.rgb, overlayColor.a);";
     private static final String LEGACY =
             """
             float companionOverlayAlpha = overlayColor.a;
@@ -13,10 +14,23 @@ public final class LegacyHurtShader {
             }
             color.rgb = mix(overlayColor.rgb, color.rgb, companionOverlayAlpha);
             """;
+    private static volatile @Nullable String applied;
 
     private LegacyHurtShader() {}
 
+    /** The source the game compiled with the historical weight, or {@code null} when unpatched. */
+    public static @Nullable String applied() {
+        return applied;
+    }
+
+    /** Patches the installed entity shader's overlay blend; an unrelated source is left alone. */
     public static String apply(String source) {
-        return source == null ? null : source.replace(NATIVE, LEGACY);
+        if (source == null) return null;
+        if (!source.contains(NATIVE)) {
+            applied = null;
+            return source;
+        }
+        applied = source.replace(NATIVE, LEGACY);
+        return applied;
     }
 }

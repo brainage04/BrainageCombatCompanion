@@ -10,6 +10,7 @@ import io.github.brainage04.brainage_combat_companion.LegacySneakEye;
 import net.minecraft.client.Camera;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.DeltaTracker;
 import net.minecraft.world.entity.Entity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -54,11 +55,12 @@ abstract class CameraMixin {
 
     @Inject(method = "extractRenderState", at = @At("TAIL"))
     private void companion$extractLegacyPitch(
-            CameraRenderState state, float partialTick, CallbackInfo ci) {
+            CameraRenderState state, DeltaTracker deltaTracker, CallbackInfo ci) {
         ((LegacyCameraState) state)
                 .companion$cameraPitch(
                         entity instanceof LegacyCameraMotion motion
-                                ? motion.companion$cameraPitch(partialTick)
+                                ? motion.companion$cameraPitch(
+                                        deltaTracker.getGameTimeDeltaPartialTick(true))
                                 : 0);
     }
 }

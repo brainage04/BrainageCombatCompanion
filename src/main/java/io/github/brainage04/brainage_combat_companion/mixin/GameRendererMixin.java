@@ -49,7 +49,7 @@ abstract class GameRendererMixin {
         if (!state.entityRenderState.isPlayer || !CombatCompanion.enabled(Cosmetic.HURT_TILT))
             return;
         LegacyCameraState camera = (LegacyCameraState) state;
-        pose.mulPose(
+        pose.rotate(
                 companion$rotation
                         .get()
                         .rotationX(camera.companion$cameraPitch() * Mth.DEG_TO_RAD));

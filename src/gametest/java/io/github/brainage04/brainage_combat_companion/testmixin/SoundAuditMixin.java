@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(AbstractSoundInstance.class)
 public abstract class SoundAuditMixin {
     @WrapOperation(
-            method = "resolve",
+            method = "getOrResolve",
             at =
                     @At(
                             value = "INVOKE",
@@ -27,7 +27,7 @@ public abstract class SoundAuditMixin {
         return original.call(manager, identifier);
     }
 
-    @Inject(method = "resolve", at = @At("RETURN"))
+    @Inject(method = "getOrResolve", at = @At("RETURN"))
     private void companion$auditIntentionalSilence(
             SoundManager manager, CallbackInfoReturnable<WeighedSoundEvents> result) {
         if (result.getReturnValue() == SoundManager.INTENTIONALLY_EMPTY_SOUND_EVENT)

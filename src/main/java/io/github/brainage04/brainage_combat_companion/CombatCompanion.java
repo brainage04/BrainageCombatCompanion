@@ -13,7 +13,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.resources.Identifier;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 public final class CombatCompanion implements ClientModInitializer {
     public static final CombatPolicy POLICY = new CombatPolicy();
@@ -71,7 +71,7 @@ public final class CombatCompanion implements ClientModInitializer {
                 KeyMappingHelper.registerKeyMapping(
                         new KeyMapping(
                                 "key.brainage_combat_companion.settings",
-                                GLFW.GLFW_KEY_UNKNOWN,
+                                InputConstants.UNKNOWN.getValue(),
                                 KeyMapping.Category.register(
                                         Identifier.fromNamespaceAndPath(
                                                 "brainage_combat_companion", "settings"))));

@@ -1,11 +1,11 @@
 package io.github.brainage04.brainage_combat_companion;
 
-import com.mojang.blaze3d.PrimitiveTopology;
-import com.mojang.blaze3d.pipeline.BlendFunction;
-import com.mojang.blaze3d.pipeline.ColorTargetState;
-import com.mojang.blaze3d.pipeline.DepthStencilState;
-import com.mojang.blaze3d.pipeline.RenderPipeline;
-import com.mojang.blaze3d.platform.CompareOp;
+import com.mojang.renderpearl.api.pipeline.BlendFunction;
+import com.mojang.renderpearl.api.pipeline.ColorTargetState;
+import com.mojang.renderpearl.api.pipeline.CompareOp;
+import com.mojang.renderpearl.api.pipeline.DepthStencilState;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
+import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.brainage04.brainage_combat_companion.mixin.RenderTypeAccess;
@@ -37,8 +37,7 @@ public final class LegacyHurtOverlay {
                                             .withShaderDefine("NO_OVERLAY")
                                             .withShaderDefine("EMISSIVE")
                                             .withBindGroupLayout(BindGroupLayouts.GLOBALS)
-                                            .withBindGroupLayout(
-                                                    BindGroupLayouts.MATRICES_PROJECTION)
+                                            .withBindGroupLayout(BindGroupLayouts.PROJECTION)
                                             .withBindGroupLayout(BindGroupLayouts.FOG)
                                             .withBindGroupLayout(BindGroupLayouts.LIGHTING)
                                             .withCull(false)
@@ -80,7 +79,6 @@ public final class LegacyHurtOverlay {
                         OverlayTexture.NO_OVERLAY,
                         0x66FF0000,
                         null,
-                        0,
-                        null);
+                        0);
     }
 }

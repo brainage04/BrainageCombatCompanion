@@ -27,12 +27,12 @@ class LegacyHandPoseTest {
                         0.2F * Mth.sin(rootPhase * 2.0F),
                         -0.2F * Mth.sin(progress * (float) Math.PI));
                 expected.translate(sign * 0.56F, -0.52F, -0.71999997F);
-                expected.mulPose(Axis.YP.rotationDegrees(sign * 45));
-                expected.mulPose(
+                expected.rotate(Axis.YP.rotationDegrees(sign * 45));
+                expected.rotate(
                         Axis.YP.rotationDegrees(
                                 sign * -20 * Mth.sin(progress * progress * (float) Math.PI)));
-                expected.mulPose(Axis.ZP.rotationDegrees(sign * -20 * peak));
-                expected.mulPose(Axis.XP.rotationDegrees(-80 * peak));
+                expected.rotate(Axis.ZP.rotationDegrees(sign * -20 * peak));
+                expected.rotate(Axis.XP.rotationDegrees(-80 * peak));
                 expected.scale(0.4F, 0.4F, 0.4F);
                 assertMatrix(expected.last().pose(), actual.last().pose(), progress, sign);
             }
@@ -46,18 +46,18 @@ class LegacyHandPoseTest {
             LegacyHandPose.transform(actual, 1, old, 0.25F, 0.5F, ItemUseAnimation.BLOCK, 0, 1);
             PoseStack expected = new PoseStack();
             expected.translate(0.56F, -0.52F - 0.25F * 0.6F, -0.71999997F);
-            expected.mulPose(Axis.YP.rotationDegrees(45));
+            expected.rotate(Axis.YP.rotationDegrees(45));
             if (old) {
                 float root = Mth.sin(Mth.sqrt(0.5F) * (float) Math.PI);
-                expected.mulPose(Axis.YP.rotationDegrees(-20 * Mth.sin(0.25F * (float) Math.PI)));
-                expected.mulPose(Axis.ZP.rotationDegrees(-20 * root));
-                expected.mulPose(Axis.XP.rotationDegrees(-80 * root));
+                expected.rotate(Axis.YP.rotationDegrees(-20 * Mth.sin(0.25F * (float) Math.PI)));
+                expected.rotate(Axis.ZP.rotationDegrees(-20 * root));
+                expected.rotate(Axis.XP.rotationDegrees(-80 * root));
             }
             expected.scale(0.4F, 0.4F, 0.4F);
             expected.translate(-0.5F, 0.2F, 0);
-            expected.mulPose(Axis.YP.rotationDegrees(30));
-            expected.mulPose(Axis.XP.rotationDegrees(-80));
-            expected.mulPose(Axis.YP.rotationDegrees(60));
+            expected.rotate(Axis.YP.rotationDegrees(30));
+            expected.rotate(Axis.XP.rotationDegrees(-80));
+            expected.rotate(Axis.YP.rotationDegrees(60));
             assertMatrix(expected.last().pose(), actual.last().pose(), 0.5F, 1);
         }
     }

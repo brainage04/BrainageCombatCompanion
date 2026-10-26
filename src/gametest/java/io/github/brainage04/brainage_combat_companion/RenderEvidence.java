@@ -129,7 +129,7 @@ public final class RenderEvidence {
         server.runOnServer(
                 mc -> {
                     var player = mc.getPlayerList().getPlayers().getFirst();
-                    player.invulnerableTime = 0;
+                    player.damageCooldownTime = 0;
                     var attacker = mc.getPlayerList().getPlayers().get(1);
                     player.hurtServer(
                             player.level(), player.damageSources().playerAttack(attacker), 2);

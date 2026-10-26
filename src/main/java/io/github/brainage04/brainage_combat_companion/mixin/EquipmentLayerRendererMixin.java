@@ -6,8 +6,6 @@ import io.github.brainage04.brainage_combat_companion.LegacyHurtOverlay;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.layers.EquipmentLayerRenderer;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -46,22 +44,18 @@ abstract class EquipmentLayerRendererMixin {
                                             + "Lnet/minecraft/client/model/Model;Ljava/lang/Object;"
                                             + "Lcom/mojang/blaze3d/vertex/PoseStack;"
                                             + "Lnet/minecraft/client/renderer/rendertype/RenderType;III"
-                                            + "Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;I"
-                                            + "Lnet/minecraft/client/renderer/feature/ModelFeatureRenderer$CrumblingOverlay;)V"))
+                                            + "Lnet/minecraft/client/renderer/texture/UvMapping;I)V"))
     private void companion$armourHurt(
             Args args, @Local(argsOnly = true) SubmitNodeCollector collector) {
         Object state = args.get(1);
-        if (LegacyHurtOverlay.applies(state) && args.get(3) != RenderTypes.armorEntityGlint()) {
-            args.set(5, OverlayTexture.NO_OVERLAY);
-            if (!companion$hurtQueued) {
-                LegacyHurtOverlay.submit(
-                        (Model<Object>) args.get(0),
-                        state,
-                        (PoseStack) args.get(2),
-                        collector,
-                        (Integer) args.get(4));
-                companion$hurtQueued = true;
-            }
+        if (LegacyHurtOverlay.applies(state) && !companion$hurtQueued) {
+            LegacyHurtOverlay.submit(
+                    (Model<Object>) args.get(0),
+                    state,
+                    (PoseStack) args.get(2),
+                    collector,
+                    (Integer) args.get(4));
+            companion$hurtQueued = true;
         }
     }
 }

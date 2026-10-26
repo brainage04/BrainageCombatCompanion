@@ -1,6 +1,6 @@
 # Brainage Combat Companion
 
-An original Fabric 26.2 client companion for Brainage Minigames (BM).
+An original Fabric 26.3 client companion for Brainage Minigames (BM).
 
 ## Features
 
@@ -16,8 +16,8 @@ An original Fabric 26.2 client companion for Brainage Minigames (BM).
 
 ### Dependencies
 
-- Minecraft 26.2
-- Fabric Loader 0.19.3 or newer with Fabric API
+- Minecraft 26.3
+- Fabric Loader 0.19.5 or newer with Fabric API
 - Java 25 or newer
 - Brainage Minigames on the server for automatic BM modes (optional on other servers).
 

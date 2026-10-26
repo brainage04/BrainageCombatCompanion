@@ -12,6 +12,8 @@ import java.util.UUID;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.CameraType;
+import io.github.brainage04.brainage_combat_companion.testmixin.SwingFields;
+import io.github.brainage04.brainage_combat_companion.testmixin.SwingStateAccessor;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.RemotePlayer;
 import net.minecraft.client.renderer.entity.FishingHookRenderer;
@@ -47,7 +49,8 @@ public final class LegacyRodLineClientGameTest implements FabricClientGameTest {
         float yaw = local.getYRot(), oldYaw = local.yRotO;
         float pitch = local.getXRot(), oldPitch = local.xRotO;
         float body = local.yBodyRot, oldBody = local.yBodyRotO;
-        float swing = local.attackAnim, oldSwing = local.oAttackAnim;
+        var localSwing = (SwingFields) ((SwingStateAccessor) local).companion$swingState();
+        float swing = localSwing.companion$current();
         var held = local.getMainHandItem();
         var originalPose = local.getPose();
         boolean originalShift = local.isShiftKeyDown();
@@ -89,8 +92,12 @@ public final class LegacyRodLineClientGameTest implements FabricClientGameTest {
                                     first ? CameraType.FIRST_PERSON : CameraType.THIRD_PERSON_BACK);
                             for (float partial : new float[] {0, 0.5F, 1}) {
                                 for (float progress : new float[] {0, 0.5F}) {
-                                    owner.oAttackAnim = progress;
-                                    owner.attackAnim = progress;
+                                    var fields =
+                                            (SwingFields)
+                                                    ((SwingStateAccessor) owner)
+                                                            .companion$swingState();
+                                    fields.companion$oldAnimation(progress);
+                                    fields.companion$animation(progress);
                                     var state = renderer.createRenderState();
                                     renderer.extractRenderState(hook, state, partial);
                                     Vec3 actual =
@@ -139,8 +146,8 @@ public final class LegacyRodLineClientGameTest implements FabricClientGameTest {
             local.xRotO = oldPitch;
             local.yBodyRot = body;
             local.yBodyRotO = oldBody;
-            local.attackAnim = swing;
-            local.oAttackAnim = oldSwing;
+            localSwing.companion$oldAnimation(swing);
+            localSwing.companion$animation(swing);
             local.setItemInHand(InteractionHand.MAIN_HAND, held);
             local.setShiftKeyDown(originalShift);
             local.setPose(originalPose);

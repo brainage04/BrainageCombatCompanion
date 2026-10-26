@@ -14,8 +14,8 @@ class LegacyHeldItemPoseTest {
             for (boolean blocking : new boolean[] {false, true}) {
                 PoseStack actual = new PoseStack();
                 LegacyHeldItemPose.apply(actual, left, blocking);
-                actual.mulPose(Axis.XP.rotationDegrees(-90));
-                actual.mulPose(Axis.YP.rotationDegrees(180));
+                actual.rotate(Axis.XP.rotationDegrees(-90));
+                actual.rotate(Axis.YP.rotationDegrees(180));
                 actual.translate(sign * 0.0625F, 0.125F, -0.625F);
 
                 // MCP 1.7.10 RenderPlayer.renderEquippedItems, full-3D sword branch.
@@ -24,14 +24,14 @@ class LegacyHeldItemPoseTest {
                 expected.translate(sign * -0.0625F, 0.4375F, 0.0625F);
                 if (blocking) {
                     expected.translate(sign * 0.05F, 0, -0.1F);
-                    expected.mulPose(Axis.YP.rotationDegrees(sign * -50));
-                    expected.mulPose(Axis.XP.rotationDegrees(-10));
-                    expected.mulPose(Axis.ZP.rotationDegrees(sign * -60));
+                    expected.rotate(Axis.YP.rotationDegrees(sign * -50));
+                    expected.rotate(Axis.XP.rotationDegrees(-10));
+                    expected.rotate(Axis.ZP.rotationDegrees(sign * -60));
                 }
                 expected.translate(0, 0.1875F, 0);
                 expected.scale(0.625F, -0.625F, 0.625F);
-                expected.mulPose(Axis.XP.rotationDegrees(-100));
-                expected.mulPose(Axis.YP.rotationDegrees(sign * 45));
+                expected.rotate(Axis.XP.rotationDegrees(-100));
+                expected.rotate(Axis.YP.rotationDegrees(sign * 45));
                 for (int column = 0; column < 4; column++) {
                     for (int row = 0; row < 4; row++) {
                         assertEquals(

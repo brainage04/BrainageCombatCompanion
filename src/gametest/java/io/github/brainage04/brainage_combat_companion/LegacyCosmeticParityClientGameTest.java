@@ -31,12 +31,13 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.PlayerModelType;
 import net.minecraft.world.entity.player.PlayerSkin;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.SwingAnimationType;
+import net.minecraft.world.item.component.SwingAnimation;
 
 /** Fixed-state render mathematics, separate from the paired-client movement measurement. */
 @SuppressWarnings("UnstableApiUsage")
@@ -77,14 +78,8 @@ public final class LegacyCosmeticParityClientGameTest implements FabricClientGam
                                                 new float[] {old ? 255 : 128},
                                                 observations,
                                                 failures);
-                                        String fragment =
-                                                client.getShaderManager()
-                                                        .getShader(
-                                                                net.minecraft.resources.Identifier
-                                                                        .withDefaultNamespace(
-                                                                                "core/entity"),
-                                                                com.mojang.blaze3d.shaders
-                                                                        .ShaderType.FRAGMENT);
+                                        // The loader compiles core/entity from this patched text.
+                                        String fragment = LegacyHurtShader.applied();
                                         compare(
                                                 mode + "-entity-overlay-float-compositor",
                                                 new float[] {
@@ -108,13 +103,23 @@ public final class LegacyCosmeticParityClientGameTest implements FabricClientGam
                                         for (float swing : new float[] {0, 0.5F}) {
                                             PoseStack actual = new PoseStack();
                                             if (!LegacyHandPose.apply(
-                                                    client.player,
-                                                    0,
+                                                    actual,
+                                                    client.player.getMainArm()
+                                                                    == HumanoidArm.RIGHT
+                                                            ? 1
+                                                            : -1,
+                                                    CombatCompanion.style17(),
+                                                    LegacyHandPose.UseState.local(
+                                                            false,
+                                                            InteractionHand.MAIN_HAND,
+                                                            false),
                                                     InteractionHand.MAIN_HAND,
-                                                    swing,
                                                     sword,
+                                                    0,
+                                                    swing,
                                                     0.25F,
-                                                    actual)) {
+                                                    1,
+                                                    0)) {
                                                 throw new AssertionError(
                                                         "Sword block pose was not selected");
                                             }
@@ -133,13 +138,16 @@ public final class LegacyCosmeticParityClientGameTest implements FabricClientGam
                                         for (boolean crouch : new boolean[] {false, true}) {
                                             var state = new AvatarRenderState();
                                             state.mainArm = HumanoidArm.RIGHT;
-                                            state.attackArm = HumanoidArm.RIGHT;
+                                            state.currentSwing =
+                                                    new LivingEntity.SwingDescription(
+                                                            InteractionHand.MAIN_HAND,
+                                                            SwingAnimation.DEFAULT,
+                                                            6);
                                             state.rightArmPose = HumanoidModel.ArmPose.BLOCK;
                                             state.rightHandItemStack = sword;
                                             state.isUsingItem = true;
                                             state.useItemHand = InteractionHand.MAIN_HAND;
-                                            state.swingAnimationType = SwingAnimationType.WHACK;
-                                            state.attackTime = 0.5F;
+                                            state.swingAnimation = 0.5F;
                                             state.walkAnimationPos = 0.6F;
                                             state.walkAnimationSpeed = 0.65F;
                                             state.speedValue = 1;
@@ -185,7 +193,7 @@ public final class LegacyCosmeticParityClientGameTest implements FabricClientGam
                                                                     * phase
                                                                     * phase
                                                                     * (float) Math.PI);
-                                            expected.mulPose(Axis.ZP.rotationDegrees(-angle * 14));
+                                            expected.rotate(Axis.ZP.rotationDegrees(-angle * 14));
                                             compare(
                                                     mode + "-hurt-tilt-" + hurtTime,
                                                     hurtMatrix(client, hurtTime),
@@ -202,7 +210,7 @@ public final class LegacyCosmeticParityClientGameTest implements FabricClientGam
                                                                     * 15.0D);
                                             referencePitch += (targetPitch - referencePitch) * 0.8F;
                                             PoseStack expected = new PoseStack();
-                                            expected.mulPose(
+                                            expected.rotate(
                                                     Axis.XP.rotationDegrees(referencePitch));
                                             compare(
                                                     mode + "-airborne-view-pitch-" + vertical,
@@ -310,7 +318,7 @@ public final class LegacyCosmeticParityClientGameTest implements FabricClientGam
             Field mainCamera = GameRenderer.class.getDeclaredField("mainCamera");
             mainCamera.setAccessible(true);
             ((net.minecraft.client.Camera) mainCamera.get(client.gameRenderer))
-                    .extractRenderState(camera, 1);
+                    .extractRenderState(camera, net.minecraft.client.DeltaTracker.ZERO);
             camera.entityRenderState.isPlayer = true;
             camera.entityRenderState.bob = 0;
             camera.entityRenderState.backwardsInterpolatedWalkDistance = 0;
@@ -390,9 +398,11 @@ public final class LegacyCosmeticParityClientGameTest implements FabricClientGam
             String mode, ItemStack sword, List<String> observations, List<String> failures) {
         var state = new AvatarRenderState();
         state.mainArm = HumanoidArm.RIGHT;
-        state.attackArm = HumanoidArm.RIGHT;
+        state.currentSwing =
+                new LivingEntity.SwingDescription(
+                        InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, 6);
         state.rightHandItemStack = sword;
-        state.attackTime = 0.5F;
+        state.swingAnimation = 0.5F;
         state.ageInTicks = 41;
         state.speedValue = 1;
         var mesh =
@@ -413,31 +423,31 @@ public final class LegacyCosmeticParityClientGameTest implements FabricClientGam
     private static PoseStack referenceBlock(boolean old, float swing) {
         PoseStack pose = new PoseStack();
         pose.translate(0.56F, -0.52F - 0.25F * 0.6F, -0.71999997F);
-        pose.mulPose(Axis.YP.rotationDegrees(45));
+        pose.rotate(Axis.YP.rotationDegrees(45));
         if (old) {
             float squared = Mth.sin(swing * swing * (float) Math.PI);
             float root = Mth.sin(Mth.sqrt(swing) * (float) Math.PI);
-            pose.mulPose(Axis.YP.rotationDegrees(-20 * squared));
-            pose.mulPose(Axis.ZP.rotationDegrees(-20 * root));
-            pose.mulPose(Axis.XP.rotationDegrees(-80 * root));
+            pose.rotate(Axis.YP.rotationDegrees(-20 * squared));
+            pose.rotate(Axis.ZP.rotationDegrees(-20 * root));
+            pose.rotate(Axis.XP.rotationDegrees(-80 * root));
         }
         pose.scale(0.4F, 0.4F, 0.4F);
         pose.translate(-0.5F, 0.2F, 0);
-        pose.mulPose(Axis.YP.rotationDegrees(30));
-        pose.mulPose(Axis.XP.rotationDegrees(-80));
-        pose.mulPose(Axis.YP.rotationDegrees(60));
+        pose.rotate(Axis.YP.rotationDegrees(30));
+        pose.rotate(Axis.XP.rotationDegrees(-80));
+        pose.rotate(Axis.YP.rotationDegrees(60));
         if (old) {
             pose.translate(0, -0.3F, 0);
             pose.scale(1.5F, 1.5F, 1.5F);
-            pose.mulPose(Axis.YP.rotationDegrees(50));
-            pose.mulPose(Axis.ZP.rotationDegrees(335));
+            pose.rotate(Axis.YP.rotationDegrees(50));
+            pose.rotate(Axis.ZP.rotationDegrees(335));
             pose.translate(-0.9375F, -0.0625F, -0.53125F);
             pose.translate(1, 0, 1);
             pose.scale(-1, 1, -1);
         } else {
             pose.translate(0, 0.25F, 0.125F);
-            pose.mulPose(Axis.YP.rotationDegrees(-135));
-            pose.mulPose(Axis.ZP.rotationDegrees(25));
+            pose.rotate(Axis.YP.rotationDegrees(-135));
+            pose.rotate(Axis.ZP.rotationDegrees(25));
             pose.scale(1.7F, 1.7F, 1.7F);
             pose.translate(-0.5F, -0.5F, -0.5F);
         }

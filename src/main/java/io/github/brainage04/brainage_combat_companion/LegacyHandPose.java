@@ -25,6 +25,31 @@ public final class LegacyHandPose {
 
     private LegacyHandPose() {}
 
+    /** The player state the historical animation reads. */
+    public record UseState(
+            boolean using,
+            InteractionHand usedHand,
+            boolean scoping,
+            boolean screenOpen,
+            boolean useKeyDown) {
+        /** The state of the local player's own first-person hands in a render-state pass. */
+        public static UseState local(boolean using, InteractionHand usedHand, boolean scoping) {
+            Minecraft client = Minecraft.getInstance();
+            return new UseState(
+                    using, usedHand, scoping, client.gui.screen() != null, client.options.keyUse.isDown());
+        }
+
+        public static UseState of(AbstractClientPlayer player) {
+            Minecraft client = Minecraft.getInstance();
+            return new UseState(
+                    player.isUsingItem(),
+                    player.getUsedItemHand(),
+                    player.isScoping(),
+                    client.gui.screen() != null,
+                    client.options.keyUse.isDown());
+        }
+    }
+
     public static boolean supported(ItemStack stack) {
         String path = BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
         if (path.startsWith("netherite_") || path.startsWith("copper_") || path.endsWith("_spear"))
@@ -42,56 +67,60 @@ public final class LegacyHandPose {
 
     public static boolean applies(
             AbstractClientPlayer player, InteractionHand hand, ItemStack item) {
-        return action(player, hand, item) != null;
+        return action(UseState.of(player), hand, item) != null;
     }
 
-    private static @Nullable ItemUseAnimation action(
-            AbstractClientPlayer player, InteractionHand hand, ItemStack item) {
+    /** The historical animation this hand's item gets, or {@code null} for the modern one. */
+    static @Nullable ItemUseAnimation action(UseState use, InteractionHand hand, ItemStack item) {
         if (item.isEmpty()
                 || hand != InteractionHand.MAIN_HAND
                 || !supported(item)
-                || player.isScoping()) return null;
-        boolean using = player.isUsingItem() && player.getUsedItemHand() == hand;
-        ItemUseAnimation use = using ? item.getUseAnimation() : ItemUseAnimation.NONE;
+                || use.scoping()) return null;
+        boolean using = use.using() && use.usedHand() == hand;
+        ItemUseAnimation animation = using ? item.getUseAnimation() : ItemUseAnimation.NONE;
         if (item.is(ItemTags.SWORDS) && CombatCompanion.enabled(Cosmetic.BLOCK_HIT)) {
             boolean fakeBlock =
-                    !using
-                            && Minecraft.getInstance().gui.screen() == null
-                            && Minecraft.getInstance().options.keyUse.isDown();
-            if (use == ItemUseAnimation.BLOCK || fakeBlock) return ItemUseAnimation.BLOCK;
+                    !using && !use.screenOpen() && use.useKeyDown();
+            if (animation == ItemUseAnimation.BLOCK || fakeBlock) return ItemUseAnimation.BLOCK;
         }
         if (using) {
             return CombatCompanion.enabled(Cosmetic.BOW_ROD_EAT)
-                            && (use == ItemUseAnimation.BOW
-                                    || use == ItemUseAnimation.EAT
-                                    || use == ItemUseAnimation.DRINK)
-                    ? use
+                            && (animation == ItemUseAnimation.BOW
+                                    || animation == ItemUseAnimation.EAT
+                                    || animation == ItemUseAnimation.DRINK)
+                    ? animation
                     : null;
         }
         return CombatCompanion.enabled(Cosmetic.ITEM_POSITIONS) ? ItemUseAnimation.NONE : null;
     }
 
+    /**
+     * Applies the historical transform for one first-person hand and reports whether it did, so the
+     * caller skips the modern submission.
+     */
     public static boolean apply(
-            AbstractClientPlayer player,
-            float partial,
+            PoseStack pose,
+            int sign,
+            boolean style17,
+            UseState use,
             InteractionHand hand,
-            float swing,
             ItemStack item,
+            float partial,
+            float swing,
             float equip,
-            PoseStack pose) {
-        ItemUseAnimation use = action(player, hand, item);
-        if (use == null) return false;
-        int sign = player.getMainArm() == HumanoidArm.RIGHT ? 1 : -1;
-        float remaining = player.getUseItemRemainingTicks() - partial + 1.0F;
+            float duration,
+            float remainingTicks) {
+        ItemUseAnimation animation = action(use, hand, item);
+        if (animation == null) return false;
         transform(
                 pose,
                 sign,
-                CombatCompanion.style17(),
+                style17,
                 equip,
                 swing,
-                use,
-                remaining,
-                item.getUseDuration(player));
+                animation,
+                remainingTicks - partial + 1.0F,
+                duration);
         return true;
     }
 
@@ -175,14 +204,14 @@ public final class LegacyHandPose {
     }
 
     private static void rotateX(PoseStack pose, float degrees) {
-        pose.mulPose(ROTATION.get().rotationX(degrees * Mth.DEG_TO_RAD));
+        pose.rotate(ROTATION.get().rotationX(degrees * Mth.DEG_TO_RAD));
     }
 
     private static void rotateY(PoseStack pose, float degrees) {
-        pose.mulPose(ROTATION.get().rotationY(degrees * Mth.DEG_TO_RAD));
+        pose.rotate(ROTATION.get().rotationY(degrees * Mth.DEG_TO_RAD));
     }
 
     private static void rotateZ(PoseStack pose, float degrees) {
-        pose.mulPose(ROTATION.get().rotationZ(degrees * Mth.DEG_TO_RAD));
+        pose.rotate(ROTATION.get().rotationZ(degrees * Mth.DEG_TO_RAD));
     }
 }

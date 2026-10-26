@@ -13,6 +13,7 @@ import net.minecraft.server.packs.repository.RepositorySource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.component.SwingAnimation;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -30,6 +31,11 @@ abstract class MinecraftMixin {
         companion$swungBeforeAttack = false;
     }
 
+    /**
+     * The historical client swings the arm before it tells the server about the hit, so the other
+     * clients see the swing with the hit. 26.3 always swings after the attack packet (the cooldown
+     * itself now resets server-side on the punch packet), so the order is restored here.
+     */
     @WrapOperation(
             method = "startAttack",
             at =
@@ -39,9 +45,12 @@ abstract class MinecraftMixin {
                                     "Lnet/minecraft/client/multiplayer/MultiPlayerGameMode;attack(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/entity/Entity;)V"))
     private void companion$swingBeforeAttack(
             MultiPlayerGameMode gameMode, Player player, Entity target, Operation<Void> original) {
-        if (CombatCompanion.POLICY.legacy()) {
-            player.swing(InteractionHand.MAIN_HAND);
-            companion$swungBeforeAttack = true;
+        if (CombatCompanion.POLICY.legacy() && player instanceof LocalPlayer local) {
+            companion$swungBeforeAttack =
+                    local.swing(
+                            InteractionHand.MAIN_HAND,
+                            local.getMainHandItem().getAttackAnimation(),
+                            false);
         }
         original.call(gameMode, player, target);
     }
@@ -52,10 +61,16 @@ abstract class MinecraftMixin {
                     @At(
                             value = "INVOKE",
                             target =
-                                    "Lnet/minecraft/client/player/LocalPlayer;swing(Lnet/minecraft/world/InteractionHand;)V"))
-    private void companion$avoidDuplicateSwing(
-            LocalPlayer player, InteractionHand hand, Operation<Void> original) {
-        if (!companion$swungBeforeAttack) original.call(player, hand);
+                                    "Lnet/minecraft/client/player/LocalPlayer;swing(Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/item/component/SwingAnimation;Z)Z"))
+    private boolean companion$avoidDuplicateSwing(
+            LocalPlayer player,
+            InteractionHand hand,
+            SwingAnimation animation,
+            boolean sendToSwingingEntity,
+            Operation<Boolean> original) {
+        return companion$swungBeforeAttack
+                ? true
+                : original.call(player, hand, animation, sendToSwingingEntity);
     }
 
     @ModifyArg(

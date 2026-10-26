@@ -1,7 +1,7 @@
 package io.github.brainage04.brainage_combat_companion.mixin;
 
 import com.mojang.blaze3d.platform.NativeImage;
-import com.mojang.blaze3d.textures.GpuTextureView;
+import com.mojang.renderpearl.api.textures.GpuTextureView;
 import io.github.brainage04.brainage_combat_companion.CombatCompanion;
 import io.github.brainage04.brainage_combat_companion.Cosmetic;
 import net.minecraft.client.renderer.texture.DynamicTexture;

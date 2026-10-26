@@ -63,7 +63,7 @@ public final class LegacyAudioClientGameTest implements FabricClientGameTest {
                                                                 Identifier.withDefaultNamespace(
                                                                         entry.getKey())),
                                                         1);
-                                        sound.resolve(client.getSoundManager());
+                                        sound.getOrResolve(client.getSoundManager());
                                         Identifier resource = sound.getSound().getPath();
                                         byte[] bytes;
                                         try (var input =
@@ -95,7 +95,7 @@ public final class LegacyAudioClientGameTest implements FabricClientGameTest {
                                                                     "entity.fishing_bobber.retrieve")),
                                                     1);
                                     boolean silent =
-                                            retrieve.resolve(client.getSoundManager())
+                                            retrieve.getOrResolve(client.getSoundManager())
                                                     == SoundManager.INTENTIONALLY_EMPTY_SOUND_EVENT;
                                     observations.add(
                                             "{\"event\":\"entity.fishing_bobber.retrieve\",\"silent\":"
