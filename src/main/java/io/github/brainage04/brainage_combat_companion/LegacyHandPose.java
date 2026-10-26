@@ -25,18 +25,27 @@ public final class LegacyHandPose {
 
     private LegacyHandPose() {}
 
-    /** The player state the historical animation reads. */
+    /**
+     * The player state the historical animation reads. The held-use key fakes a block pose only for
+     * the local player's own hand: another player's sword must not follow this client's input.
+     */
     public record UseState(
             boolean using,
             InteractionHand usedHand,
             boolean scoping,
+            boolean localPlayer,
             boolean screenOpen,
             boolean useKeyDown) {
         /** The state of the local player's own first-person hands in a render-state pass. */
         public static UseState local(boolean using, InteractionHand usedHand, boolean scoping) {
             Minecraft client = Minecraft.getInstance();
             return new UseState(
-                    using, usedHand, scoping, client.gui.screen() != null, client.options.keyUse.isDown());
+                    using,
+                    usedHand,
+                    scoping,
+                    true,
+                    client.gui.screen() != null,
+                    client.options.keyUse.isDown());
         }
 
         public static UseState of(AbstractClientPlayer player) {
@@ -45,6 +54,7 @@ public final class LegacyHandPose {
                     player.isUsingItem(),
                     player.getUsedItemHand(),
                     player.isScoping(),
+                    player == client.player,
                     client.gui.screen() != null,
                     client.options.keyUse.isDown());
         }
@@ -79,9 +89,8 @@ public final class LegacyHandPose {
         boolean using = use.using() && use.usedHand() == hand;
         ItemUseAnimation animation = using ? item.getUseAnimation() : ItemUseAnimation.NONE;
         if (item.is(ItemTags.SWORDS) && CombatCompanion.enabled(Cosmetic.BLOCK_HIT)) {
-            boolean fakeBlock =
-                    !using && !use.screenOpen() && use.useKeyDown();
-            if (animation == ItemUseAnimation.BLOCK || fakeBlock) return ItemUseAnimation.BLOCK;
+            if (animation == ItemUseAnimation.BLOCK || fakeBlock(use, using))
+                return ItemUseAnimation.BLOCK;
         }
         if (using) {
             return CombatCompanion.enabled(Cosmetic.BOW_ROD_EAT)
@@ -92,6 +101,14 @@ public final class LegacyHandPose {
                     : null;
         }
         return CombatCompanion.enabled(Cosmetic.ITEM_POSITIONS) ? ItemUseAnimation.NONE : null;
+    }
+
+    /**
+     * Whether the held use key stands in for a block pose. Only the local player's own hand may do
+     * this: another player's sword must not follow this client's input.
+     */
+    static boolean fakeBlock(UseState use, boolean using) {
+        return !using && use.localPlayer() && !use.screenOpen() && use.useKeyDown();
     }
 
     /**

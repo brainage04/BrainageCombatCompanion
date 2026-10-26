@@ -1,10 +1,13 @@
 package io.github.brainage04.brainage_combat_companion;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemUseAnimation;
 import org.joml.Matrix4f;
 import org.junit.jupiter.api.Test;
@@ -60,6 +63,33 @@ class LegacyHandPoseTest {
             expected.rotate(Axis.YP.rotationDegrees(60));
             assertMatrix(expected.last().pose(), actual.last().pose(), 0.5F, 1);
         }
+    }
+
+    @Test
+    void theHeldUseKeyFakesABlockPoseForTheLocalHandOnly() {
+        LegacyHandPose.UseState local =
+                new LegacyHandPose.UseState(
+                        false, InteractionHand.MAIN_HAND, false, true, false, true);
+        assertTrue(LegacyHandPose.fakeBlock(local, false));
+        // Another player's sword never follows this client's use key.
+        assertFalse(
+                LegacyHandPose.fakeBlock(
+                        new LegacyHandPose.UseState(
+                                false, InteractionHand.MAIN_HAND, false, false, false, true),
+                        false));
+        // A screen swallows the key, and a released key fakes nothing.
+        assertFalse(
+                LegacyHandPose.fakeBlock(
+                        new LegacyHandPose.UseState(
+                                false, InteractionHand.MAIN_HAND, false, true, true, true),
+                        false));
+        assertFalse(
+                LegacyHandPose.fakeBlock(
+                        new LegacyHandPose.UseState(
+                                false, InteractionHand.MAIN_HAND, false, true, false, false),
+                        false));
+        // While the item is genuinely in use the real animation wins.
+        assertFalse(LegacyHandPose.fakeBlock(local, true));
     }
 
     private static void assertMatrix(Matrix4f expected, Matrix4f actual, float progress, int sign) {
