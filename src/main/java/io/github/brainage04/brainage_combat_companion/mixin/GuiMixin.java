@@ -69,12 +69,12 @@ abstract class GuiMixin {
      */
     @Inject(method = "setScreen", at = @At("TAIL"))
     private void companion$restoreCursor(@Nullable Screen next, CallbackInfo ci) {
-        boolean handover =
-                companion$closed
-                        && companion$releasedWhileGrabbed
-                        && Util.getMillis() - companion$closedAt <= HANDOVER_MILLIS;
-        companion$closed = false;
+        // Closing a screen grabs the mouse, and MouseHandler.grabMouse calls setScreen(null) again;
+        // that nested call must not consume the position recorded for the next screen.
+        if (!companion$releasedWhileGrabbed) return;
         companion$releasedWhileGrabbed = false;
+        boolean handover = companion$closed && Util.getMillis() - companion$closedAt <= HANDOVER_MILLIS;
+        companion$closed = false;
         if (!handover) return;
         MouseHandlerAccessor mouse = (MouseHandlerAccessor) minecraft.mouseHandler;
         mouse.companion$setXpos(companion$closedX);
