@@ -48,19 +48,6 @@ public final class PredictionParityClientGameTest implements FabricClientGameTes
                 "Legacy attack prediction",
                 server -> {
                     server.runOnServer(fixture::openMatch);
-                    int targetId =
-                            server.computeOnServer(
-                                    mc ->
-                                            mc.getPlayerList().getPlayers().stream()
-                                                    .filter(
-                                                            player ->
-                                                                    player.getGameProfile()
-                                                                            .name()
-                                                                            .equals("cc_opponent"))
-                                                    .findFirst()
-                                                    .orElseThrow()
-                                                    .getId());
-                    context.waitFor(client -> client.level.getEntity(targetId) != null);
                     var evidence =
                             context.computeOnClient(
                                     client ->
@@ -81,6 +68,21 @@ public final class PredictionParityClientGameTest implements FabricClientGameTes
                             } else {
                                 context.runOnClient(client -> CombatCompanion.POLICY.reset());
                             }
+                            // Every mode runs in its own match, so the opponent is a new entity.
+                            int targetId =
+                                    server.computeOnServer(
+                                            mc ->
+                                                    mc.getPlayerList().getPlayers().stream()
+                                                            .filter(
+                                                                    player ->
+                                                                            player.getGameProfile()
+                                                                                    .name()
+                                                                                    .equals(
+                                                                                            "cc_opponent"))
+                                                            .findFirst()
+                                                            .orElseThrow()
+                                                            .getId());
+                            context.waitFor(client -> client.level.getEntity(targetId) != null);
                             for (Scenario scenario : SCENARIOS) {
                                 observe(
                                         context,
