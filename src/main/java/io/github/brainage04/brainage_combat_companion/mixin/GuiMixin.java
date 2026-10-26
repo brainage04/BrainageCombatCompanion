@@ -38,7 +38,7 @@ abstract class GuiMixin {
 
     @Unique private double companion$closedY;
 
-    @Unique private boolean companion$wasGrabbed;
+    @Unique private boolean companion$releasedWhileGrabbed;
 
     @Inject(method = "setScreen", at = @At("HEAD"))
     private void companion$rememberCursor(@Nullable Screen next, CallbackInfo ci) {
@@ -48,6 +48,8 @@ abstract class GuiMixin {
             companion$closedY = mouse.ypos();
             companion$closedAt = Util.getMillis();
             companion$closed = true;
+            // Closing a screen grabs the mouse; that is not a hand-over into another screen.
+            companion$releasedWhileGrabbed = false;
         }
     }
 
@@ -58,22 +60,21 @@ abstract class GuiMixin {
                             value = "INVOKE",
                             target = "Lnet/minecraft/client/MouseHandler;releaseMouse()V"))
     private void companion$noteGrab(@Nullable Screen next, CallbackInfo ci) {
-        companion$wasGrabbed = minecraft.mouseHandler.isMouseGrabbed();
+        companion$releasedWhileGrabbed = minecraft.mouseHandler.isMouseGrabbed();
     }
 
-    @Inject(
-            method = "setScreen",
-            at =
-                    @At(
-                            value = "INVOKE",
-                            target = "Lnet/minecraft/client/MouseHandler;releaseMouse()V",
-                            shift = At.Shift.AFTER))
+    /**
+     * 26.3 ends {@code setScreen} with {@code resyncMousePosition}, which reads the real pointer back
+     * and would undo an earlier restore, so the remembered position is put back at the very end.
+     */
+    @Inject(method = "setScreen", at = @At("TAIL"))
     private void companion$restoreCursor(@Nullable Screen next, CallbackInfo ci) {
         boolean handover =
                 companion$closed
-                        && companion$wasGrabbed
+                        && companion$releasedWhileGrabbed
                         && Util.getMillis() - companion$closedAt <= HANDOVER_MILLIS;
         companion$closed = false;
+        companion$releasedWhileGrabbed = false;
         if (!handover) return;
         MouseHandlerAccessor mouse = (MouseHandlerAccessor) minecraft.mouseHandler;
         mouse.companion$setXpos(companion$closedX);
