@@ -19,6 +19,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+/** Cosmetic only, so a particle-provider change logs a failed injection instead of a crash. */
 @Mixin({CritParticle.Provider.class, CritParticle.MagicProvider.class})
 abstract class CritParticleProviderMixin {
     @Shadow(remap = false)
@@ -29,7 +30,8 @@ abstract class CritParticleProviderMixin {
             method =
                     "createParticle(Lnet/minecraft/core/particles/SimpleParticleType;Lnet/minecraft/client/multiplayer/ClientLevel;DDDDDDLnet/minecraft/util/RandomSource;)Lnet/minecraft/client/particle/Particle;",
             at = @At("HEAD"),
-            cancellable = true)
+            cancellable = true,
+            require = 0)
     private void companionLegacyCritical(
             SimpleParticleType type,
             ClientLevel level,

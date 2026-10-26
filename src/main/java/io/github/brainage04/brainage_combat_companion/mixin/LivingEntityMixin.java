@@ -9,6 +9,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.Redirect;
+import org.spongepowered.asm.mixin.injection.Slice;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /** Negotiated local-player cutoff, ground acceleration and jump rules. */
@@ -37,17 +38,64 @@ abstract class LivingEntityMixin {
         }
     }
 
-    @ModifyVariable(method = "aiStep", at = @At("STORE"), ordinal = 0)
+    // The three movement components are the first double stores between reading the current motion
+    // and writing it back; the slices keep the ordinals from shifting with any other double local.
+    @ModifyVariable(
+            method = "aiStep",
+            at = @At("STORE"),
+            ordinal = 0,
+            slice =
+                    @Slice(
+                            from =
+                                    @At(
+                                            value = "INVOKE",
+                                            target =
+                                                    "Lnet/minecraft/world/entity/LivingEntity;getDeltaMovement()Lnet/minecraft/world/phys/Vec3;"),
+                            to =
+                                    @At(
+                                            value = "INVOKE",
+                                            target =
+                                                    "Lnet/minecraft/world/entity/LivingEntity;setDeltaMovement(DDD)V")))
     private double companion$legacyMotionX(double component) {
         return companion$cutoff(component);
     }
 
-    @ModifyVariable(method = "aiStep", at = @At("STORE"), ordinal = 1)
+    @ModifyVariable(
+            method = "aiStep",
+            at = @At("STORE"),
+            ordinal = 1,
+            slice =
+                    @Slice(
+                            from =
+                                    @At(
+                                            value = "INVOKE",
+                                            target =
+                                                    "Lnet/minecraft/world/entity/LivingEntity;getDeltaMovement()Lnet/minecraft/world/phys/Vec3;"),
+                            to =
+                                    @At(
+                                            value = "INVOKE",
+                                            target =
+                                                    "Lnet/minecraft/world/entity/LivingEntity;setDeltaMovement(DDD)V")))
     private double companion$legacyMotionY(double component) {
         return companion$cutoff(component);
     }
 
-    @ModifyVariable(method = "aiStep", at = @At("STORE"), ordinal = 2)
+    @ModifyVariable(
+            method = "aiStep",
+            at = @At("STORE"),
+            ordinal = 2,
+            slice =
+                    @Slice(
+                            from =
+                                    @At(
+                                            value = "INVOKE",
+                                            target =
+                                                    "Lnet/minecraft/world/entity/LivingEntity;getDeltaMovement()Lnet/minecraft/world/phys/Vec3;"),
+                            to =
+                                    @At(
+                                            value = "INVOKE",
+                                            target =
+                                                    "Lnet/minecraft/world/entity/LivingEntity;setDeltaMovement(DDD)V")))
     private double companion$legacyMotionZ(double component) {
         return companion$cutoff(component);
     }

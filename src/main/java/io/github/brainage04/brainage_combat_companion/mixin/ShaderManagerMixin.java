@@ -10,6 +10,10 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+/**
+ * Patches the loaded source of the vanilla entity shader. Cosmetic only, so a shader-manager change
+ * logs a failed injection instead of taking the game down.
+ */
 @Mixin(targets = "net.minecraft.client.renderer.ShaderManager$Configs")
 abstract class ShaderManagerMixin {
     @Unique private static final Identifier ENTITY = Identifier.withDefaultNamespace("core/entity");
@@ -17,7 +21,7 @@ abstract class ShaderManagerMixin {
     @Unique private static String companion$source;
     @Unique private static String companion$transformed;
 
-    @Inject(method = "getShader", at = @At("RETURN"), cancellable = true)
+    @Inject(method = "getShader", at = @At("RETURN"), cancellable = true, require = 0)
     private void companion$floatHurtWeight(
             Identifier id, ShaderType type, CallbackInfoReturnable<String> cir) {
         if (type == ShaderType.FRAGMENT && ENTITY.equals(id)) {

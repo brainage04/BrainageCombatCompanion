@@ -15,9 +15,10 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+/** Cosmetic only, so a renderer change logs a failed injection instead of taking the game down. */
 @Mixin(FishingHookRenderer.class)
 abstract class FishingHookRendererMixin {
-    @Inject(method = "getPlayerHandPos", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "getPlayerHandPos", at = @At("HEAD"), cancellable = true, require = 0)
     private void companion$renderLineOnly(
             Player owner, float swing, float partial, CallbackInfoReturnable<Vec3> callback) {
         if (!CombatCompanion.enabled(Cosmetic.BOW_ROD_EAT)) return;
@@ -36,7 +37,8 @@ abstract class FishingHookRendererMixin {
     @WrapOperation(
             method =
                     "extractRenderState(Lnet/minecraft/world/entity/projectile/FishingHook;Lnet/minecraft/client/renderer/entity/state/FishingHookRenderState;F)V",
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/util/Mth;sin(D)F"))
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/util/Mth;sin(D)F"),
+            require = 0)
     private float companion$historicalSwingLookup(double angle, Operation<Float> original) {
         return CombatCompanion.enabled(Cosmetic.BOW_ROD_EAT)
                 ? LegacyMath.sin((float) angle)

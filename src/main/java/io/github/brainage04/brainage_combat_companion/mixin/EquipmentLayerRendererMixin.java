@@ -14,6 +14,10 @@ import org.spongepowered.asm.mixin.injection.ModifyArgs;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.invoke.arg.Args;
 
+/**
+ * Queues the historical red pass once per equipped model, after its material layers. Cosmetic only,
+ * so a rendering change logs a failed injection instead of taking the game down.
+ */
 @Mixin(EquipmentLayerRenderer.class)
 abstract class EquipmentLayerRendererMixin {
     @Unique private boolean companion$hurtQueued;
@@ -24,7 +28,8 @@ abstract class EquipmentLayerRendererMixin {
                             + "Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/client/model/Model;Ljava/lang/Object;"
                             + "Lnet/minecraft/world/item/ItemStack;Lcom/mojang/blaze3d/vertex/PoseStack;"
                             + "Lnet/minecraft/client/renderer/SubmitNodeCollector;ILnet/minecraft/resources/Identifier;II)V",
-            at = @At("HEAD"))
+            at = @At("HEAD"),
+            require = 0)
     private void companion$beginEquipment(CallbackInfo ci) {
         companion$hurtQueued = false;
     }
@@ -44,7 +49,8 @@ abstract class EquipmentLayerRendererMixin {
                                             + "Lnet/minecraft/client/model/Model;Ljava/lang/Object;"
                                             + "Lcom/mojang/blaze3d/vertex/PoseStack;"
                                             + "Lnet/minecraft/client/renderer/rendertype/RenderType;III"
-                                            + "Lnet/minecraft/client/renderer/texture/UvMapping;I)V"))
+                                            + "Lnet/minecraft/client/renderer/texture/UvMapping;I)V"),
+            require = 0)
     private void companion$armourHurt(
             Args args, @Local(argsOnly = true) SubmitNodeCollector collector) {
         Object state = args.get(1);

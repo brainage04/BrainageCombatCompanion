@@ -15,12 +15,13 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /** The legacy marker is decoded by the entity shader without changing modern or white overlays. */
+/** Cosmetic only, so a texture change logs a failed injection instead of taking the game down. */
 @Mixin(OverlayTexture.class)
 abstract class OverlayTextureMixin {
     @Shadow @Final private DynamicTexture texture;
     @Unique private int companion$legacyStyle;
 
-    @Inject(method = "getTextureView", at = @At("HEAD"))
+    @Inject(method = "getTextureView", at = @At("HEAD"), require = 0)
     private void companion$hurtComposition(CallbackInfoReturnable<GpuTextureView> cir) {
         int style =
                 !CombatCompanion.enabled(Cosmetic.ARMOUR_TINT)

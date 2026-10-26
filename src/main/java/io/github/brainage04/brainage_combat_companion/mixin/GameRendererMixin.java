@@ -15,6 +15,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/** Cosmetic only, so a camera-renderer change logs a failed injection instead of a crash. */
 @Mixin(GameRenderer.class)
 abstract class GameRendererMixin {
     @Unique
@@ -27,7 +28,8 @@ abstract class GameRendererMixin {
                     @At(
                             value = "FIELD",
                             target =
-                                    "Lnet/minecraft/client/renderer/state/level/CameraEntityRenderState;hurtDir:F"))
+                                    "Lnet/minecraft/client/renderer/state/level/CameraEntityRenderState;hurtDir:F"),
+            require = 0)
     private float companion$fixedLegacyTilt(float original) {
         return CombatCompanion.enabled(Cosmetic.HURT_TILT) ? 0 : original;
     }
@@ -38,12 +40,13 @@ abstract class GameRendererMixin {
                     @At(
                             value = "FIELD",
                             target =
-                                    "Lnet/minecraft/client/renderer/state/OptionsRenderState;damageTiltStrength:D"))
+                                    "Lnet/minecraft/client/renderer/state/OptionsRenderState;damageTiltStrength:D"),
+            require = 0)
     private double companion$legacyTiltStrength(double original) {
         return CombatCompanion.enabled(Cosmetic.HURT_TILT) ? 1.0 : original;
     }
 
-    @Inject(method = "bobView", at = @At("TAIL"))
+    @Inject(method = "bobView", at = @At("TAIL"), require = 0)
     private void companion$verticalViewBob(
             CameraRenderState state, PoseStack pose, CallbackInfo ci) {
         if (!state.entityRenderState.isPlayer || !CombatCompanion.enabled(Cosmetic.HURT_TILT))

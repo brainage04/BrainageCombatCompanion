@@ -12,6 +12,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyArgs;
 import org.spongepowered.asm.mixin.injection.invoke.arg.Args;
 
+/** Cosmetic only, so a rendering change logs a failed injection instead of taking the game down. */
 @Mixin(LivingEntityRenderer.class)
 abstract class LivingEntityRendererMixin {
     @SuppressWarnings("unchecked")
@@ -22,7 +23,8 @@ abstract class LivingEntityRendererMixin {
                     @At(
                             value = "INVOKE",
                             target =
-                                    "Lnet/minecraft/client/renderer/SubmitNodeCollector;submitModel(Lnet/minecraft/client/model/Model;Ljava/lang/Object;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/rendertype/RenderType;IIILnet/minecraft/client/renderer/texture/UvMapping;I)V"))
+                                    "Lnet/minecraft/client/renderer/SubmitNodeCollector;submitModel(Lnet/minecraft/client/model/Model;Ljava/lang/Object;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/rendertype/RenderType;IIILnet/minecraft/client/renderer/texture/UvMapping;I)V"),
+            require = 0)
     private void companion$hurtAfterEquipment(
             Args args, @Local(argsOnly = true) SubmitNodeCollector collector) {
         Object state = args.get(1);
