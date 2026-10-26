@@ -12,7 +12,7 @@ abstract class EntityRenderDispatcherMixin {
     @ModifyExpressionValue(
             method = {
                 "getAvatarRenderer",
-                "getRenderer(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;)Lnet/minecraft/client/renderer/entity/AvatarRenderer;"
+                "getRenderer(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;)Lnet/minecraft/client/renderer/entity/player/AvatarRenderer;"
             },
             at =
                     @At(
