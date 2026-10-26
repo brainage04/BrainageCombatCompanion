@@ -2,7 +2,7 @@
 
 The protocol is its own project. The companion resolves `brainage-combat-protocol` from a sibling Maven repository, `../brainage-combat-protocol/build/local-repo`, exactly as the fleet resolves HudRendererLib; Maven Central is the fallback for a released artifact. [tools/README-protocol.md](../tools/README-protocol.md) describes how that 26.3 artifact is built and published from BM's `protocol/` module. Both release jars nest the same `brainage_combat_protocol` 1.3.0 mod; Fabric deduplicates it when both parents are present. Combat-state payload version 1 is unchanged; the shared mod also registers historical velocity, negotiated shape and remote-tracking payloads.
 
-`protocol_version` in `gradle.properties` is the version the build depends on and nests. `./gradlew check` (and so `build`) runs `verifyNestedProtocol`, which opens the mod jar, finds the nested `brainage_combat_protocol` and fails when it is not that version or does not satisfy the dependency `fabric.mod.json` declares, so a protocol bump cannot silently ship a jar whose declared dependency is wrong.
+`protocol_version` in `gradle.properties` is the version the build depends on and nests; `protocol_range` is what `src/main/resources/fabric.mod.json` accepts. The range, not an exact pin, keeps a BM jar that nests a newer compatible protocol from making the loader reject this one. `./gradlew check` (and so `build`) runs `verifyNestedProtocol`, which opens the mod jar, finds the nested `brainage_combat_protocol` and fails when it is not that version or does not satisfy the dependency `fabric.mod.json` declares, so a protocol bump cannot silently ship a jar whose declared dependency is wrong.
 
 Brainage Minigames itself is only a `bmtest` dependency. Its composite build is included only when `-PbmCheckout=/absolute/path/to/BM-checkout` is passed; the default build needs neither the BM repository nor a BM checkout. That checkout must contain the combat mode migration and protocol subproject.
 
@@ -39,10 +39,12 @@ Additional client profiles use the same heavy wrapper and composite BM checkout:
 
 These are scoped component/transition tests, not a claim of complete historical combat parity. Fail-on-base controls use the same fixtures against their corresponding earlier production source or server jar. The parity report retains separate real historical-client traces and source hashes.
 
-To verify byte-identical nested protocol packaging:
+To compare both release parents' nested protocol byte for byte as well:
 
 ```sh
 ./tools/verify_nested_protocol.py /path/to/brainage_minigames-1.0.0.jar build/libs/brainage-combat-companion-1.0.0.jar
 ```
+
+That script still hard-codes the exact protocol version; `protocol_version` and `protocol_range` are the source of truth for this build.
 
 The labelled [comparison index](../evidence/INDEX.md) covers the captured animations, settings and safety checks. After the BM profile, run `./tools/render_comparisons.py` in the same heavy allocation to regenerate the triptychs; it uses `ffmpeg` and `fc-match` from the host. Original 1280×720 frames remain in `evidence/screenshots`. The GameTest-only frame hook holds the attack bar empty during extraction because screenshot readback otherwise advances enough ticks to refill it; that hook is never included in the release mod.

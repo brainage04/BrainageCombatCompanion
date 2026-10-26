@@ -19,6 +19,7 @@ workspaceDependencies {
 repositories {
     maven { url = 'https://maven.terraformersmc.com/releases/' }
 }
+fabricModConventions.additionalFabricModJsonProperties.add('protocol_range')
 dependencies {
     implementation "io.github.brainage04:brainage-combat-protocol:${protocol_version}"
     include "io.github.brainage04:brainage-combat-protocol:${protocol_version}"
