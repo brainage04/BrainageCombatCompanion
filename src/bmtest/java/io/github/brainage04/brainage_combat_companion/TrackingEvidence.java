@@ -8,7 +8,9 @@ import java.io.PrintWriter;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.player.RemotePlayer;
 import net.minecraft.network.protocol.game.ClientboundEntityPositionSyncPacket;
+import net.minecraft.world.entity.InterpolationHandler;
 import net.minecraft.world.entity.PositionPath;
+import net.minecraft.world.entity.SteppedInterpolationHandler;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
@@ -263,13 +265,14 @@ final class TrackingEvidence {
                         // 26.3 advances a native interpolation in Entity.commonTick (from the
                         // level's tick), not in aiStep, which only drives the legacy tracker.
                         player.commonTick();
+                        Vec3 observedResume = player.position();
                         failures +=
                                 observe(
                                         trace,
                                         mode,
                                         "native-resume-during-interpolation",
-                                        player.position(),
-                                        base.add(2, 0, 0));
+                                        observedResume,
+                                        vanillaNativeResume(player, base, yaw, pitch));
                         client.player.connection.handleEntityPositionSync(
                                 new ClientboundEntityPositionSyncPacket(
                                         id,
@@ -314,6 +317,24 @@ final class TrackingEvidence {
         trace.println(row);
         trace.flush();
         return matches ? 0 : 1;
+    }
+
+    /**
+     * The position one tick of a fresh vanilla interpolation for the same path produces. This drives
+     * only vanilla's SteppedInterpolationHandler on the entity and reads the result: no Companion
+     * class, tracker or policy participates in the derivation, so the expected value follows the game
+     * rather than a constant. The scratch handler is cancelled and the entity is put back afterwards.
+     */
+    private static Vec3 vanillaNativeResume(
+            RemotePlayer player, Vec3 base, float yaw, float pitch) {
+        player.setPos(base);
+        InterpolationHandler reference = SteppedInterpolationHandler.create(player);
+        reference.interpolateTo(PositionPath.of(base.add(6, 0, 0)), yaw, pitch, true);
+        reference.interpolate();
+        Vec3 expected = player.position();
+        reference.cancel();
+        player.setPos(base);
+        return expected;
     }
 
     private static JsonArray vector(Vec3 value) {
