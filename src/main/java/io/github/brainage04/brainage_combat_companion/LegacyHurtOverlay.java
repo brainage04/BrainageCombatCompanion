@@ -36,8 +36,13 @@ public final class LegacyHurtOverlay {
                                                             "core/legacy_hurt_overlay"))
                                             .withShaderDefine("NO_OVERLAY")
                                             .withShaderDefine("EMISSIVE")
+                                            // The same bind groups, in the same order, as the
+                                            // vanilla entity pipeline: the colour modulator
+                                            // (DynamicTransforms) is a bind group in 26.3.
                                             .withBindGroupLayout(BindGroupLayouts.GLOBALS)
                                             .withBindGroupLayout(BindGroupLayouts.PROJECTION)
+                                            .withBindGroupLayout(
+                                                    BindGroupLayouts.DYNAMIC_TRANSFORMS)
                                             .withBindGroupLayout(BindGroupLayouts.FOG)
                                             .withBindGroupLayout(BindGroupLayouts.LIGHTING)
                                             .withCull(false)
