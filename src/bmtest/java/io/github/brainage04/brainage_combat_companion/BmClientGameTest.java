@@ -224,7 +224,7 @@ public final class BmClientGameTest implements FabricClientGameTest {
                     client.options.keySprint.setDown(true);
                     client.player.setSprinting(true);
                 });
-        context.getInput().holdMouse(1);
+        context.getInput().holdMouse(io.github.brainage04.brainage_combat_companion.MouseButtons.RIGHT);
         context.waitTicks(3);
         context.runOnClient(
                 client -> {
@@ -243,9 +243,9 @@ public final class BmClientGameTest implements FabricClientGameTest {
                             "Active-use sprint cancellation did not follow mode: " + item);
                     PacketAudit.reset();
                 });
-        context.getInput().holdMouse(0);
+        context.getInput().holdMouse(io.github.brainage04.brainage_combat_companion.MouseButtons.LEFT);
         context.waitTick();
-        context.getInput().releaseMouse(0);
+        context.getInput().releaseMouse(io.github.brainage04.brainage_combat_companion.MouseButtons.LEFT);
         context.runOnClient(
                 client -> {
                     check(PacketAudit.attacks == 0, "Active item use emitted an attack: " + item);
@@ -264,7 +264,7 @@ public final class BmClientGameTest implements FabricClientGameTest {
                         check(
                                 opponent.getHealth() == 20,
                                 "Discarded active-use click damaged the opponent"));
-        context.getInput().releaseMouse(1);
+        context.getInput().releaseMouse(io.github.brainage04.brainage_combat_companion.MouseButtons.RIGHT);
         context.runOnClient(
                 client -> {
                     client.options.keyUp.setDown(false);
@@ -297,9 +297,9 @@ public final class BmClientGameTest implements FabricClientGameTest {
                             "Ordinary attack still had active item use");
                     PacketAudit.reset();
                 });
-        context.getInput().holdMouse(0);
+        context.getInput().holdMouse(io.github.brainage04.brainage_combat_companion.MouseButtons.LEFT);
         context.waitTick();
-        context.getInput().releaseMouse(0);
+        context.getInput().releaseMouse(io.github.brainage04.brainage_combat_companion.MouseButtons.LEFT);
         context.runOnClient(
                 client -> {
                     check(
