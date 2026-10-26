@@ -37,7 +37,7 @@ All cosmetics default OFF. Settings can enable individual visual/sound categorie
 
 ## Compatibility
 
-The server remains authoritative.
+The server remains authoritative. A `brainage_minigames:client_combat` payload is trusted as BM's own capability message (there is no handshake): only that payload can enable the gameplay adaptations, and every one of them stays a presentation or prediction hint the server overrides. See [other servers](docs/COMPATIBILITY.md).
 
 On non-BM servers, reach, pick boxes, ray origins, hit selection, occlusion, miss delays, movement, mining while using, click scheduling, item-use timing and projectile mechanics stay vanilla. Explicit active legacy BM agreements enable the scoped selection, movement, prediction and shape adaptations described below; unsupported clients retain native prediction and dimensions.
 

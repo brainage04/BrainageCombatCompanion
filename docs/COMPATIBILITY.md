@@ -6,6 +6,18 @@ On non-BM servers, reach, pick boxes, ray origins, hit selection, occlusion, mis
 
 The settings screen fits its row heights and spacing to the current GUI viewport. Cosmetic toggles, the sound-download preference, Reset and Done remain visible without overlapping at compact GUI scales.
 
+## Trust model
+
+The companion trusts a server's `brainage_minigames:client_combat` payload because it arrived on the registered channel; there is no handshake and no authentication. A BM server uses it to mirror classic combat. Any other server - hostile, or a minigame server that happens to use the same channel - can ask for the legacy adaptations described in [Automatic BM modes](MODES.md). The server remains authoritative, so the worst outcome is client- and server-side prediction disagreeing on that server (rubber-banding), and the `noAttackCooldown` flag only removes this client's own charge check, never the server's validation. No payload can read files, send data or run code. Cosmetics stay under the player's own settings; a server cannot change them.
+
+## Always-on hooks
+
+These are not cosmetics and run on every server:
+
+- **Vanilla chunk-cache fix** (below).
+- **Historical critical sprite**: a small resource pack supplies one extra sprite pixel for the crit particle. The sprite is generated from the installed vanilla texture when a resource reload needs it, and a failed generation only logs and keeps the modern sprite.
+- **Entity shader patch**: the 1.8 hurt-tint weight is patched into the loaded entity shader text. If a Minecraft update changes the patched line, the mod logs one warning and keeps the modern weight.
+
 ## Legacy sounds
 
 Historical attack, hurt, throw and pickup audio is never bundled. It is downloaded from Mojang's official servers only when the player switches **Legacy sound downloads** on; the default is off, and a server cannot turn it on. Enabling it downloads once, verifies every sample against Mojang's own index digest and then activates it from the local cache on any server. While the setting is off, an existing verified cache is still used, and without a cache the modern samples stay. The download contacts `piston-meta.mojang.com` and `resources.download.minecraft.net`.
