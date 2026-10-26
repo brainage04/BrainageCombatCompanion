@@ -233,6 +233,9 @@ public final class BmClientGameTest implements FabricClientGameTest {
                     opponent.setHealth(20);
                     opponent.damageCooldownTime = 0;
                 });
+        // 26.3 sets the using-item flags on the server and syncs them back, so the client state
+        // arrives a round trip after the click rather than being predicted.
+        context.waitFor(client -> client.player.isUsingItem());
         context.runOnClient(
                 client -> {
                     check(
