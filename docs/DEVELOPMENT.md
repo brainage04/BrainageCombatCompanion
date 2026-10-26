@@ -6,6 +6,10 @@ The protocol is its own project. The companion resolves `brainage-combat-protoco
 
 Brainage Minigames itself is only a `bmtest` dependency. Its composite build is included only when `-PbmCheckout=/absolute/path/to/BM-checkout` is passed; the default build needs neither the BM repository nor a BM checkout. That checkout must contain the combat mode migration and protocol subproject.
 
+Continuous integration runs one command, `./gradlew build`: it compiles the mod and both test source sets, runs the unit tests, and runs `verifyNestedProtocol`. Its one external input is the protocol artifact from the sibling repository above (Maven Central once a release exists), so a hosted workflow can only be added once the protocol is published; until then the same command is the gate for every change.
+
+The three codec tests in `src/test` (`CombatStatePayloadTest` and the shape, velocity and tracking payload tests) cover the protocol classes, which live in the protocol project, not here. They are the candidates to move with the protocol when it gets its own repository and test suite; until then they stay, because they pin the wire bytes this client depends on.
+
 Use the workspace's required `heavy` wrapper for every Gradle/JVM/client job. Example after checking `heavy status`:
 
 ```sh
