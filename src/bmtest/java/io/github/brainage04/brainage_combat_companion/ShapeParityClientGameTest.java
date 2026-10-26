@@ -95,6 +95,7 @@ public final class ShapeParityClientGameTest implements FabricClientGameTest {
                                             target.getX() + 0.002, target.getY(), target.getZ());
                                     reopenMatch(mc, 0);
                                 });
+                        context.waitTicks(4);
                         context.waitFor(client -> CombatCompanion.POLICY.mode().equals("26.2"));
                         observeNativeResume(context, server, trace, secondaryId);
                         observe(
@@ -107,6 +108,7 @@ public final class ShapeParityClientGameTest implements FabricClientGameTest {
                                 primaryId,
                                 secondaryId);
                         server.runOnServer(mc -> reopenMatch(mc, 2));
+                        context.waitTicks(4);
                         context.waitFor(client -> CombatCompanion.POLICY.mode().equals("1.7"));
                         observe(
                                 context,

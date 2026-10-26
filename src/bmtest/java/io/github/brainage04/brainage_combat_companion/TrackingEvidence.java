@@ -254,7 +254,9 @@ final class TrackingEvidence {
                                 new ClientboundEntityPositionSyncPacket(
                                         id,
                                         PositionPath.of(base.add(6, 0, 0)), yaw, pitch, true));
-                        player.aiStep();
+                        // 26.3 advances a native interpolation in Entity.commonTick (from the
+                        // level's tick), not in aiStep, which only drives the legacy tracker.
+                        player.commonTick();
                         failures +=
                                 observe(
                                         trace,
@@ -266,7 +268,7 @@ final class TrackingEvidence {
                                 new ClientboundEntityPositionSyncPacket(
                                         id,
                                         PositionPath.of(original), yaw, pitch, true));
-                        for (int step = 0; step < 3; step++) player.aiStep();
+                        for (int step = 0; step < 3; step++) player.commonTick();
                         return failures;
                     } finally {
                         receive(
