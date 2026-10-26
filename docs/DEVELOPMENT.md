@@ -2,6 +2,8 @@
 
 The protocol is its own project. The companion resolves `brainage-combat-protocol` from a sibling Maven repository, `../brainage-combat-protocol/build/local-repo`, exactly as the fleet resolves HudRendererLib; Maven Central is the fallback for a released artifact. [tools/README-protocol.md](../tools/README-protocol.md) describes how that 26.3 artifact is built and published from BM's `protocol/` module. Both release jars nest the same `brainage_combat_protocol` 1.3.0 mod; Fabric deduplicates it when both parents are present. Combat-state payload version 1 is unchanged; the shared mod also registers historical velocity, negotiated shape and remote-tracking payloads.
 
+`protocol_version` in `gradle.properties` is the version the build depends on and nests. `./gradlew check` (and so `build`) runs `verifyNestedProtocol`, which opens the mod jar, finds the nested `brainage_combat_protocol` and fails when it is not that version or does not satisfy the dependency `fabric.mod.json` declares, so a protocol bump cannot silently ship a jar whose declared dependency is wrong.
+
 Brainage Minigames itself is only a `bmtest` dependency. Its composite build is included only when `-PbmCheckout=/absolute/path/to/BM-checkout` is passed; the default build needs neither the BM repository nor a BM checkout. That checkout must contain the combat mode migration and protocol subproject.
 
 Use the workspace's required `heavy` wrapper for every Gradle/JVM/client job. Example after checking `heavy status`:
