@@ -13,7 +13,7 @@ import org.slf4j.LoggerFactory;
 public final class CompanionConfig {
     private final EnumSet<Cosmetic> cosmetics = EnumSet.noneOf(Cosmetic.class);
     private boolean style17;
-    private boolean downloadLegacySounds = true;
+    private boolean downloadLegacySounds;
     private final Path path;
 
     public CompanionConfig(Path path) {
@@ -28,7 +28,7 @@ public final class CompanionConfig {
             properties.load(reader);
             style17 = properties.getProperty("style", "1.8").equals("1.7");
             downloadLegacySounds =
-                    Boolean.parseBoolean(properties.getProperty("downloadLegacySounds", "true"));
+                    Boolean.parseBoolean(properties.getProperty("downloadLegacySounds", "false"));
             for (Cosmetic feature : Cosmetic.values()) {
                 if (properties.getProperty(feature.name(), "false").equals("true"))
                     cosmetics.add(feature);

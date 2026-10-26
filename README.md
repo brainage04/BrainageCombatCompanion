@@ -52,4 +52,4 @@ In a BM Ice Boat Racing race with `boat_collision` off, your own boat passes thr
 - [Development](docs/DEVELOPMENT.md)
 - [Comparison index](evidence/INDEX.md)
 
-MIT, original implementation. OldAnimations, OverflowAnimations, Vidalia/Animatium, Combat Control and Nostalgic Tweaks were researched for feature scope and safety boundaries only. No implementation or assets were copied from them. Historical game sound assets are not bundled.
+MIT, original implementation. OldAnimations, OverflowAnimations, Vidalia/Animatium, Combat Control and Nostalgic Tweaks were researched for feature scope and safety boundaries only. No implementation or assets were copied from them. Historical game sound assets are not bundled and are downloaded from Mojang only when the player switches downloads on.

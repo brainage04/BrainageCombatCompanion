@@ -5,6 +5,9 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.brainage04.brainage_combat.protocol.CombatStatePayload;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -30,17 +33,29 @@ class CombatPolicyTest {
     }
 
     @Test
-    void legacySoundDownloadsDefaultOnAndPersistTheOptOut() {
+    void legacySoundDownloadsDefaultOffAndPersistTheOptIn() {
+        // A server can make the legacy sounds part of an agreed match; only the player may start
+        // the Mojang download, so the default is off and the choice survives a reload.
         CompanionConfig config = new CompanionConfig(directory.resolve("downloads.properties"));
         config.load();
-        assertTrue(config.downloadLegacySounds());
-        config.setDownloadLegacySounds(false);
+        assertFalse(config.downloadLegacySounds());
+        config.setDownloadLegacySounds(true);
         config.save();
         CompanionConfig loaded = new CompanionConfig(directory.resolve("downloads.properties"));
         loaded.load();
-        assertFalse(loaded.downloadLegacySounds());
+        assertTrue(loaded.downloadLegacySounds());
         loaded.reset();
+        assertTrue(loaded.downloadLegacySounds());
+    }
+
+    @Test
+    void anExistingConfigThatNeverNamedTheDownloadStaysOff() throws IOException {
+        Path file = directory.resolve("downloads.properties");
+        Files.writeString(file, "style=1.8\nSOUNDS=true\n", StandardCharsets.UTF_8);
+        CompanionConfig loaded = new CompanionConfig(file);
+        loaded.load();
         assertFalse(loaded.downloadLegacySounds());
+        assertTrue(loaded.enabled(Cosmetic.SOUNDS));
     }
 
     @Test

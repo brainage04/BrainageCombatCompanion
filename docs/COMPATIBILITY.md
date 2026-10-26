@@ -6,6 +6,10 @@ On non-BM servers, reach, pick boxes, ray origins, hit selection, occlusion, mis
 
 The settings screen fits its row heights and spacing to the current GUI viewport. Cosmetic toggles, the sound-download preference, Reset and Done remain visible without overlapping at compact GUI scales.
 
+## Legacy sounds
+
+Historical attack, hurt, throw and pickup audio is never bundled. It is downloaded from Mojang's official servers only when the player switches **Legacy sound downloads** on; the default is off, and a server cannot turn it on. Enabling it downloads once, verifies every sample against Mojang's own index digest and then activates it from the local cache on any server. While the setting is off, an existing verified cache is still used, and without a cache the modern samples stay. The download contacts `piston-meta.mojang.com` and `resources.download.minecraft.net`.
+
 ## Vanilla client fix
 
 On every server the companion also fixes one vanilla 26.3 renderer bug: a chunk unloaded and reloaded within one renderer update could stay cached but never render again. `ClientChunkCache.Storage.onChunkRemoved` and `onChunkAdded` (mixin `ClientChunkCacheStorageMixin`) now make the last event in the active update buffer win. This only affects which loaded chunks the section graph knows about; it changes no gameplay, networking or input behaviour.

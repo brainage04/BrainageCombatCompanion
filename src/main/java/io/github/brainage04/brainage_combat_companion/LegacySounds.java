@@ -48,6 +48,9 @@ public final class LegacySounds {
         if (!CombatCompanion.enabled(Cosmetic.SOUNDS)) return;
         if (!started) {
             started = true;
+            // A server can make the legacy sounds part of an agreed match, but only this player's
+            // own setting may start a Mojang download; without it an existing verified cache is
+            // used and nothing is fetched.
             // Use the launcher's non-demo MSA identity, never credentials or account tokens.
             // Offline/demo identities may still use an existing verified cache.
             boolean allowDownload =
