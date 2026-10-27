@@ -144,7 +144,7 @@ public final class BotShapeClientGameTest implements FabricClientGameTest {
                     } catch (IOException exception) {
                         throw new UncheckedIOException(exception);
                     } finally {
-                        context.getInput().releaseMouse(io.github.brainage04.brainage_combat_companion.MouseButtons.LEFT);
+                        context.getInput().releaseKey(options -> options.keyAttack);
                         context.getInput().releaseKey(options -> options.keyShift);
                         server.runOnServer(
                                 mc -> {
@@ -318,9 +318,9 @@ public final class BotShapeClientGameTest implements FabricClientGameTest {
                         client.hitResult instanceof EntityHitResult hit
                                 && hit.getEntity().getId() == id);
         context.runOnClient(client -> PacketAudit.reset());
-        context.getInput().holdMouse(io.github.brainage04.brainage_combat_companion.MouseButtons.LEFT);
+        context.getInput().holdKey(options -> options.keyAttack);
         context.waitTick();
-        context.getInput().releaseMouse(io.github.brainage04.brainage_combat_companion.MouseButtons.LEFT);
+        context.getInput().releaseKey(options -> options.keyAttack);
         context.waitTicks(4);
         float health = server.computeOnServer(mc -> bot.player().getHealth());
         var row =

@@ -73,7 +73,7 @@ public final class CosmeticOnlyClientGameTest implements FabricClientGameTest {
                         verifySoundMapping(
                                 context,
                                 index > 0 && Cosmetic.values()[index - 1] == Cosmetic.SOUNDS);
-                        context.getInput().holdMouse(MouseButtons.RIGHT);
+                        context.getInput().holdKey(options -> options.keyUse);
                         context.waitTicks(3);
                         context.runOnClient(
                                 client -> {
@@ -82,9 +82,9 @@ public final class CosmeticOnlyClientGameTest implements FabricClientGameTest {
                                             "Control did not start bow use");
                                     PacketAudit.reset();
                                 });
-                        context.getInput().holdMouse(MouseButtons.LEFT);
+                        context.getInput().holdKey(options -> options.keyAttack);
                         context.waitTick();
-                        context.getInput().releaseMouse(MouseButtons.LEFT);
+                        context.getInput().releaseKey(options -> options.keyAttack);
                         context.runOnClient(
                                 client -> {
                                     check(
@@ -97,7 +97,7 @@ public final class CosmeticOnlyClientGameTest implements FabricClientGameTest {
                                             client.player.isUsingItem(),
                                             "Cosmetic interrupted item use");
                                 });
-                        context.getInput().releaseMouse(MouseButtons.RIGHT);
+                        context.getInput().releaseKey(options -> options.keyUse);
                         context.waitTicks(3);
                     }
                     context.runOnClient(client -> CombatCompanion.CONFIG.reset());
