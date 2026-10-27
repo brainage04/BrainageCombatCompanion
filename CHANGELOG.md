@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fix the Controls screen showing the raw `key.category.brainage_combat_companion.settings` title for the companion's key category: 26.3 asks the language file for `key.category.<namespace>.<path>`, and the mod still shipped the older `key.categories.` spelling. Add a unit test that every key mapping, its category and every screen text the companion registers or renders has an `en_us` entry, and that the language file carries no key the companion never asks for.
+
 - Port to Minecraft 26.3 with MinecraftModConventions 3.1.0 (Gradle 9.8.2, Loom 1.19.3, Fabric Loader 0.19.5, Fabric API 0.165.0+26.3). Replace GLFW with the SDL-era input and cursor calls, move the first-person item rendering onto `FirstPersonHandsAndItemsRenderer` and its render state, follow `AbstractSoundInstance.getOrResolve`, `Camera.extractRenderState`'s `DeltaTracker`, `ShaderManager.Configs` and the `renderpearl` pipeline packages, and take the swing animation from the new swing state (the arm swing now precedes the attack locally, while the server resets the cooldown from its punch packet). Keep the GLSL overlay pass explicit about interface locations.
 - Consume `brainage-combat-protocol` from a sibling Maven repository built for 26.3 instead of a composite build of the private BM repository, so the mod builds without a BM checkout; BM is only needed for the `bmtest` lanes.
 - Make `./gradlew build` the documented CI entry point (compile, unit tests and the protocol pin check) and record the protocol codec tests as the candidates to move with the protocol.
