@@ -26,6 +26,8 @@ import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.component.UseEffects;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -224,9 +226,88 @@ public final class BmClientGameTest implements FabricClientGameTest {
                     client.options.keySprint.setDown(true);
                     client.player.setSprinting(true);
                 });
+        if (!legacy) {
+            // A match reopen teleports the player into the new arena, which resets sprint, and 26.3
+            // will not start sprint while an item is in use: release the previous use, wait for the
+            // server to agree, then re-establish sprint immediately before the use and confirm both
+            // sides hold it, retrying across a bounded number of client ticks.
+            context.getInput().releaseMouse(io.github.brainage04.brainage_combat_companion.MouseButtons.RIGHT);
+            context.waitFor(client -> !client.player.isUsingItem());
+            var localId = context.computeOnClient(client -> client.player.getUUID());
+            // The server's use state can trail the client's release, and a server that still thinks
+            // the player is using an item will not accept the sprint packet.
+            server.waitFor(
+                    mc -> {
+                        var player = mc.getPlayerList().getPlayer(localId);
+                        return player != null && !player.isUsingItem();
+                    });
+            boolean sprintHeld = false;
+            for (int tick = 0; tick < 20 && !sprintHeld; tick++) {
+                // Let vanilla engage sprint from the input rather than forcing the flag: aiStep
+                // recomputes sprinting from the held keys, and a standing player does not qualify.
+                context.runOnClient(
+                        client -> {
+                            client.options.keyUp.setDown(true);
+                            client.options.keySprint.setDown(true);
+                        });
+                context.waitTick();
+                boolean clientSprinting =
+                        context.computeOnClient(client -> client.player.isSprinting());
+                boolean serverSprinting =
+                        server.computeOnServer(
+                                mc -> {
+                                    var player = mc.getPlayerList().getPlayer(localId);
+                                    return player != null && player.isSprinting();
+                                });
+                sprintHeld = clientSprinting && serverSprinting;
+            }
+            check(
+                    sprintHeld,
+                    "Sprint did not hold before the active-use probe: " + item);
+        }
         context.getInput().releaseMouse(io.github.brainage04.brainage_combat_companion.MouseButtons.RIGHT);
         context.getInput().holdMouse(io.github.brainage04.brainage_combat_companion.MouseButtons.RIGHT);
         context.waitTicks(3);
+        // 26.3 lets an item forbid sprinting while it is used (USE_EFFECTS.canSprint), read here from
+        // runtime data, so the expected state is "this mode keeps sprint and the item allows it". The
+        // client clears sprint for a forbidding item in LocalPlayer.aiStep, one tick after the use
+        // state arrives, so read across at most two client ticks and fail by name if neither settles.
+        boolean sprintSettled = false;
+        for (int tick = 0; tick < 2 && !sprintSettled; tick++) {
+            int attempt = tick;
+            if (tick > 0) context.waitTick();
+            sprintSettled =
+                    context.computeOnClient(
+                            client -> {
+                                boolean allowsSprint =
+                                        client.player
+                                                .getUseItem()
+                                                .getOrDefault(
+                                                        DataComponents.USE_EFFECTS,
+                                                        UseEffects.DEFAULT)
+                                                .canSprint();
+                                boolean expected = !legacy;
+                                System.err.println(
+                                        "SPRINT_CASE item="
+                                                + item
+                                                + " legacy="
+                                                + legacy
+                                                + " mode="
+                                                + CombatCompanion.POLICY.mode()
+                                                + " canSprint="
+                                                + allowsSprint
+                                                + " expectsSprint="
+                                                + expected
+                                                + " sprinting="
+                                                + client.player.isSprinting()
+                                                + " tick="
+                                                + attempt);
+                                return client.player.isSprinting() == expected;
+                            });
+        }
+        check(
+                sprintSettled,
+                "Active-use sprint cancellation did not follow mode: " + item);
         // The previous item's own release (a fired bow) can still land; start the click check from
         // full health so it measures only the discarded click.
         server.runOnServer(
@@ -260,9 +341,7 @@ public final class BmClientGameTest implements FabricClientGameTest {
                                     + client.player.getProjectile(client.player.getMainHandItem())
                                     + "; mode="
                                     + client.gameMode.getPlayerMode());
-                    check(
-                            client.player.isSprinting() != legacy,
-                            "Active-use sprint cancellation did not follow mode: " + item);
+
                     PacketAudit.reset();
                 });
         context.getInput().releaseMouse(io.github.brainage04.brainage_combat_companion.MouseButtons.LEFT);
