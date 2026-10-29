@@ -15,7 +15,7 @@ that version's decompile), and `rightClickMouse` has no hitting-block gate (`bao
 `bda.java:425-427`), a method the 1.7.10 controller does not have (`bje.java:83-190`).
 `sendClickBlockToController` in 1.7.10 checks only `leftClickCounter` and calls
 `onPlayerDamageBlock` every tick while the attack binding is held (`bao.java:917-938`,
-`bje.java:127-175`), so the dig progress keeps accumulating while food is eaten.
+`bje.java:127-175`), so the dig progress keeps accumulating while an item is used.
 
 1.8.9 also paused the dig during a use: `sendClickBlockToController` skips its whole body while
 `isUsingItem()` (`ave.java:1107-1120`). 26.3 kept both gates:
@@ -24,11 +24,26 @@ that version's decompile), and `rightClickMouse` has no hitting-block gate (`bao
 (`Minecraft.java:1590-1596`). A modern 26.3 client therefore cannot start eating while it digs.
 
 Only an agreed 1.7 match restores the 1.7 rule: a use press while a block is being dug starts the
-use (food, drink, bow or any other right-click item), and block damage keeps accumulating during
-it, with the per-tick dig swings on the wire as usual. Agreed 1.8 and 26.2 matches keep 26.3's
-input exactly, so a 1.8 match still ignores the use press and every modern match still pauses
-mining during a use. Entity attacks stay discarded while an item is in use in every mode, which
-is also the old rule: the 1.7 and 1.8 clients drained the attack click queue during a use.
+use and the block damage keeps accumulating during it, with the per-tick dig swings on the wire
+as usual. `onPlayerDamageBlock` falls back into `clickBlock` for a new target (`bje.java:127-175`,
+`bje.java:83-115`), so a dig can also start or resume during a use. The rule covers every
+right-click use, exactly as the 1.7 client's `rightClickMouse` did, sword blocking included:
+`ItemSword.onItemRightClick` calls `setItemInUse(stack, 72000)` (`aeh.java:60-63`), its use action
+is `EnumAction.block` (`aeh.java:50-52`, `aei.java:4`), `EntityPlayer.isBlocking()` reports it
+(`yz.java:103-105`), and the old damage path halves the hit with `(1 + damage) * 0.5` while that
+use is active (`yz.java:726-728`). Blocking while digging is therefore genuine 1.7 behaviour, not
+an extension: 1.8.9 and 26.3 removed it only by refusing the use press while a block is hit
+(`ave.java:1154-1155`, `Minecraft.java:1691-1692`).
+
+The rule is the mode's, not the item's, so a modern-only right-click use also starts while
+digging in a 1.7 match: a trident, mace, spear or crossbow use behaves the same as food there.
+No 1.7.10 client had those items; one mode rule beats an item whitelist that grows with every
+item, and the owner accepted that difference.
+
+Agreed 1.8 and 26.2 matches keep 26.3's input exactly, so a 1.8 match still ignores the use press
+and every modern match still pauses mining during a use. Entity attacks stay discarded while an
+item is in use in every mode, which is also the old rule: the 1.7 and 1.8 clients drained the
+attack click queue during a use.
 
 The server side needs nothing: 26.3's `ServerPlayerGameMode.handleBlockBreakAction`
 (`ServerPlayerGameMode.java:163-265`) has no item-use gate and its use handlers do not touch the
