@@ -10,18 +10,24 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
 
 /**
  * The 1.7 client let an item use start while a block was being dug, and kept the dig going during
- * the use (1.8.9 and 26.3 allow neither). This fixture holds the attack binding on a stone block,
- * then presses the use binding with cooked beef in hand, in the three policy states that matter:
- * 26.2 and 1.8 keep the vanilla rule, 1.7 takes the historical one, and a client with no agreement
- * stays vanilla.
+ * the use (1.8.9 and 26.3 allow neither). This fixture holds the attack binding on a dirt block,
+ * then presses the use binding with cooked beef in hand, in the policy states that matter: 26.2 and
+ * 1.8 keep the vanilla rule, 1.7 takes the historical one, and a client with no agreement stays
+ * vanilla even when its local style preference says 1.7.
+ *
+ * <p>For the 1.7 case the fixture also proves the two properties that a `isDestroying()` boolean
+ * cannot: the block actually finishes breaking inside the 32-tick eat, and an attack click at an
+ * entity in reach is still discarded while the use runs.
  *
  * <p>It is a non-BM lane, so the agreement arrives through the same {@link CombatPolicy#receive}
  * the {@code skyport_minigames:client_combat} receiver calls, with the payload a BM match of that
@@ -30,7 +36,10 @@ import net.minecraft.world.phys.BlockHitResult;
  */
 @SuppressWarnings("UnstableApiUsage")
 public final class LegacyInputClientGameTest implements FabricClientGameTest {
-    /** Level with the eye, just over two blocks ahead: the client picks this block. */
+    /**
+     * Level with the eye, just over two blocks ahead: the client picks this block. Dirt by hand
+     * takes about fifteen ticks, inside the thirty-two ticks cooked beef lasts.
+     */
     private static final BlockPos TARGET = new BlockPos(0, 101, 3);
 
     /** Bounded wait for the client to react to the use press, in client ticks. */
@@ -40,6 +49,9 @@ public final class LegacyInputClientGameTest implements FabricClientGameTest {
      * Ticks of digging sampled after the use press; punch packets carry the per-tick dig signal.
      */
     private static final int SAMPLE_TICKS = 6;
+
+    /** Bounded wait for the client to remove the target block, in client ticks. */
+    private static final int BREAK_TICKS = 25;
 
     @Override
     public void runTest(ClientGameTestContext context) {
@@ -63,13 +75,27 @@ public final class LegacyInputClientGameTest implements FabricClientGameTest {
                     // 1.7.10 starts the use and keeps the block damage going.
                     agree(context, "1.7", true, true);
                     probe(context, server, "1.7", true);
-                    // No agreement (a plain server) never takes the legacy rule.
-                    context.runOnClient(client -> CombatCompanion.POLICY.reset());
-                    probe(context, server, "no agreement", false);
+                    // A client with no agreement stays vanilla even when its local style says
+                    // 1.7: gameplay permission is the server's, never the preference's.
+                    context.runOnClient(
+                            client -> {
+                                CombatCompanion.POLICY.reset();
+                                CombatCompanion.CONFIG.reset();
+                                if (!CombatCompanion.CONFIG.style17())
+                                    CombatCompanion.CONFIG.toggleStyle();
+                            });
+                    check(
+                            context.computeOnClient(
+                                    client ->
+                                            !CombatCompanion.POLICY.agreed()
+                                                    && CombatCompanion.CONFIG.style17()),
+                            "The unagreed probe lost the local 1.7 style");
+                    probe(context, server, "no agreement, local 1.7", false);
+                    context.runOnClient(client -> CombatCompanion.CONFIG.reset());
                 });
     }
 
-    /** Builds a flat stone platform, one stone block at eye level ahead, and beef in hand. */
+    /** Builds a flat stone platform, one dirt block at eye level ahead, and beef in hand. */
     private static void prepareArena(MinecraftServer server) {
         var player = server.getPlayerList().getPlayers().getFirst();
         player.setGameMode(GameType.SURVIVAL);
@@ -90,12 +116,12 @@ public final class LegacyInputClientGameTest implements FabricClientGameTest {
                             : Blocks.AIR.defaultBlockState(),
                     3);
         }
-        level.setBlock(TARGET, Blocks.STONE.defaultBlockState(), 3);
+        level.setBlock(TARGET, Blocks.DIRT.defaultBlockState(), 3);
     }
 
     /**
      * One probe: mine the block, press use, and report what the client did. {@code legacy} is the
-     * 1.7 expectation: the use starts, and digging continues while it does.
+     * 1.7 expectation: the use starts and the dig still finishes while it is active.
      */
     private static void probe(
             ClientGameTestContext context,
@@ -140,30 +166,77 @@ public final class LegacyInputClientGameTest implements FabricClientGameTest {
                         + ": pressing use while mining a block "
                         + (legacy ? "did not start the item use" : "started the item use"));
         int uses = context.computeOnClient(client -> PacketAudit.uses);
-        context.waitTicks(SAMPLE_TICKS);
-        int swings = context.computeOnClient(client -> PacketAudit.swings);
-        int attacks = context.computeOnClient(client -> PacketAudit.attacks);
-        boolean destroying = context.computeOnClient(client -> client.gameMode.isDestroying());
-        boolean using = context.computeOnClient(client -> client.player.isUsingItem());
+        check(
+                legacy ? uses >= 1 : uses == 0,
+                mode + ": use-item packets did not follow mode, uses=" + uses);
         if (legacy) {
-            check(uses >= 1, mode + ": no use-item packet was sent");
-            check(using, mode + ": the item use ended inside the sample window");
-            check(destroying, mode + ": the 1.7 rule stopped the dig when the use started");
+            // Digging continues: the dirt must finish breaking inside the eat, and the client must
+            // still be using the item at that moment. A `destroying` boolean would not show this,
+            // because it stays set when `continueAttack` stops sending dig ticks.
+            context.waitTicks(SAMPLE_TICKS);
             check(
-                    swings >= 2,
-                    mode
-                            + ": the 1.7 rule stopped the per-tick dig swings during the use, swings="
-                            + swings);
+                    blockBroke(context),
+                    mode + ": the 1.7 rule stopped the dig during the use (the dirt never broke)");
+            check(
+                    context.computeOnClient(client -> client.player.isUsingItem()),
+                    mode + ": the block broke after the item use ended");
+            check(
+                    context.computeOnClient(client -> PacketAudit.swings) >= 2,
+                    mode + ": the 1.7 rule stopped the per-tick dig swings during the use");
+            // Entity attacks stay discarded while using, with a real entity in reach and aimed at.
+            int stand =
+                    server.computeOnServer(
+                            mc -> {
+                                var player = mc.getPlayerList().getPlayers().getFirst();
+                                var armorStand = new ArmorStand(player.level(), 0.5, 100.0, 2.5);
+                                armorStand.setNoGravity(true);
+                                player.level().addFreshEntity(armorStand);
+                                return armorStand.getId();
+                            });
+            context.waitFor(
+                    client ->
+                            client.hitResult instanceof EntityHitResult hit
+                                    && hit.getEntity().getId() == stand);
+            context.getInput().releaseKey(options -> options.keyAttack);
+            context.waitTick();
+            context.getInput().holdKey(options -> options.keyAttack);
+            context.waitTick();
+            context.getInput().releaseKey(options -> options.keyAttack);
+            check(
+                    context.computeOnClient(client -> client.player.isUsingItem()),
+                    mode + ": the attack click cancelled the item use");
+            check(
+                    context.computeOnClient(client -> PacketAudit.attacks) == 0,
+                    mode + ": the attack click hit the entity in reach during the use");
+            server.runOnServer(
+                    mc -> {
+                        var entity =
+                                mc.getPlayerList().getPlayers().getFirst().level().getEntity(stand);
+                        if (entity != null) entity.discard();
+                    });
         } else {
-            check(uses == 0, mode + ": a use-item packet was sent, uses=" + uses);
-            check(!using, mode + ": the item use was still active");
+            check(
+                    blockBroke(context),
+                    mode + ": mining did not finish, so the fixture is not digging");
+            check(
+                    !context.computeOnClient(client -> client.player.isUsingItem()),
+                    mode + ": the item use was still active");
         }
-        check(attacks == 0, mode + ": the probe sent an entity attack");
         context.getInput().releaseKey(options -> options.keyUse);
         context.getInput().releaseKey(options -> options.keyAttack);
         context.waitTicks(4);
         server.runOnServer(mc -> mc.getPlayerList().getPlayers().getFirst().stopUsingItem());
         context.waitTicks(2);
+    }
+
+    /** Bounded wait for the target block to be gone; the dig is what removes it. */
+    private static boolean blockBroke(ClientGameTestContext context) {
+        for (int tick = 0; tick <= BREAK_TICKS; tick++) {
+            if (context.computeOnClient(client -> client.level.getBlockState(TARGET).isAir()))
+                return true;
+            context.waitTick();
+        }
+        return false;
     }
 
     /** Delivers the mode the way BM's combat sync does for a match in that mode. */
