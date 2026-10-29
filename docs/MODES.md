@@ -4,7 +4,37 @@ BM's `skyport_minigames:combat_mode` values are `0` (`26.2`), `1` (`1.8`) and `2
 
 World combat gamerule changes reach existing matches that inherit the world default. BM snapshots per-game overrides when opening a match, so changing a game's stored setting affects its next match; the companion follows that new resolved mode without reconnecting.
 
-The companion receives versioned `skyport_minigames:client_combat` state. Only explicit current-connection permission can bypass the client minimum-charge check. In legacy BM matches an ordinary entity attack sends one real arm swing before its attack packet, as in 1.7/1.8. Clicks while already blocking, drawing a bow or eating are discarded: no attack, swing packet or added cosmetic swing is emitted. Block-hitting alternates attack and use instead of attacking during uninterrupted item use. Active use also stops an existing sprint through normal sprint-state packets. The server remains authoritative and retains its independent attack-packet validation. Reconnects and world replacement clear permissions; unknown protocol/mode fails closed. No server names, chat or brand strings are trusted.
+The companion receives versioned `skyport_minigames:client_combat` state. Only explicit current-connection permission can bypass the client minimum-charge check. In legacy BM matches an ordinary entity attack sends one real arm swing before its attack packet, as in 1.7/1.8. Clicks while already blocking, drawing a bow or eating are discarded: the click itself emits no attack, swing packet or added cosmetic swing, and only the 1.7 use-while-mining rule below keeps a held block dig going, with its per-tick dig swings. Block-hitting alternates attack and use instead of attacking during uninterrupted item use. Active use also stops an existing sprint through normal sprint-state packets. The server remains authoritative and retains its independent attack-packet validation. Reconnects and world replacement clear permissions; unknown protocol/mode fails closed. No server names, chat or brand strings are trusted.
+
+## Use while mining (1.7 only)
+
+The 1.7.10 client let an item use start while a block was being dug, and kept digging during the
+use. Its `Minecraft.runTick` drains a right click into `rightClickMouse` (`bao.java:1314-1343` in
+that version's decompile), and `rightClickMouse` has no hitting-block gate (`bao.java:969-1015`);
+1.8.9 added one by checking `PlayerControllerMP.getIsHittingBlock()` (`ave.java:1154`,
+`bda.java:425-427`), a method the 1.7.10 controller does not have (`bje.java:83-190`).
+`sendClickBlockToController` in 1.7.10 checks only `leftClickCounter` and calls
+`onPlayerDamageBlock` every tick while the attack binding is held (`bao.java:917-938`,
+`bje.java:127-175`), so the dig progress keeps accumulating while food is eaten.
+
+1.8.9 also paused the dig during a use: `sendClickBlockToController` skips its whole body while
+`isUsingItem()` (`ave.java:1107-1120`). 26.3 kept both gates:
+`Minecraft.startUseItem` returns early while `MultiPlayerGameMode.isDestroying()`
+(`Minecraft.java:1691-1692`) and `continueAttack` skips while `player.isUsingItem()`
+(`Minecraft.java:1590-1596`). A modern 26.3 client therefore cannot start eating while it digs.
+
+Only an agreed 1.7 match restores the 1.7 rule: a use press while a block is being dug starts the
+use (food, drink, bow or any other right-click item), and block damage keeps accumulating during
+it, with the per-tick dig swings on the wire as usual. Agreed 1.8 and 26.2 matches keep 26.3's
+input exactly, so a 1.8 match still ignores the use press and every modern match still pauses
+mining during a use. Entity attacks stay discarded while an item is in use in every mode, which
+is also the old rule: the 1.7 and 1.8 clients drained the attack click queue during a use.
+
+The server side needs nothing: 26.3's `ServerPlayerGameMode.handleBlockBreakAction`
+(`ServerPlayerGameMode.java:163-265`) has no item-use gate and its use handlers do not touch the
+destroy state, and `ServerGamePacketListenerImpl.handlePunch` only swings and resets the attack
+strength (`ServerGamePacketListenerImpl.java:1764-1770`). No protocol payload and no BM change are
+involved; the agreement's existing mode string is the only input.
 
 ## Negotiated movement and selection
 

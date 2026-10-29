@@ -37,4 +37,13 @@ public final class CombatPolicy {
     public boolean style17(CompanionConfig config) {
         return agreed() ? server.mode().equals("1.7") : config.style17();
     }
+
+    /**
+     * An agreed 1.7 match: the client follows the 1.7 input rule (a use may start during block
+     * damage, and the damage keeps accumulating during the use). The 1.8 client does neither, so
+     * this never reads the local style preference of an unagreed connection.
+     */
+    public boolean legacy17() {
+        return server != null && server.mode().equals("1.7");
+    }
 }

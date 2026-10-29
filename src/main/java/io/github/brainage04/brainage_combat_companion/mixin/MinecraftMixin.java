@@ -88,6 +88,40 @@ abstract class MinecraftMixin {
         return sources;
     }
 
+    /**
+     * The 1.7.10 client ran rightClickMouse with no isHittingBlock gate, so a use could start while
+     * a block was being dug. 1.8.9 added PlayerControllerMP.getIsHittingBlock, and 26.3's
+     * MultiPlayerGameMode.isDestroying is the same gate. Only an agreed 1.7 match takes the old
+     * rule; 1.8 and 26.2 keep 26.3's input.
+     */
+    @WrapOperation(
+            method = "startUseItem",
+            at =
+                    @At(
+                            value = "INVOKE",
+                            target =
+                                    "Lnet/minecraft/client/multiplayer/MultiPlayerGameMode;isDestroying()Z"))
+    private boolean companion$useWhileMining(
+            MultiPlayerGameMode gameMode, Operation<Boolean> original) {
+        return original.call(gameMode) && !CombatCompanion.POLICY.legacy17();
+    }
+
+    /**
+     * 1.7.10's sendClickBlockToController had no isUsingItem gate, so block damage kept
+     * accumulating during an eat; 1.8.9 and 26.3 skip the whole dig tick while an item is used.
+     * Only an agreed 1.7 match keeps digging. Entity attacks stay discarded while using, because
+     * 26.3 drains the attack clicks before startAttack, as the old client did.
+     */
+    @WrapOperation(
+            method = "continueAttack",
+            at =
+                    @At(
+                            value = "INVOKE",
+                            target = "Lnet/minecraft/client/player/LocalPlayer;isUsingItem()Z"))
+    private boolean companion$mineWhileUsing(LocalPlayer player, Operation<Boolean> original) {
+        return original.call(player) && !CombatCompanion.POLICY.legacy17();
+    }
+
     @Inject(method = "setLevel", at = @At("HEAD"))
     private void companion$worldReplacement(CallbackInfo ci) {
         CombatCompanion.resetConnection();
