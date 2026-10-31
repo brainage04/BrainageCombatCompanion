@@ -36,12 +36,13 @@ def withVelocity = providers.gradleProperty('withVelocityTests').map(Boolean::pa
 def withMovement = providers.gradleProperty('withMovementTests').map(Boolean::parseBoolean).getOrElse(false)
 def withReach = providers.gradleProperty('withReachTests').map(Boolean::parseBoolean).getOrElse(false)
 def withPrediction = providers.gradleProperty('withPredictionTests').map(Boolean::parseBoolean).getOrElse(false)
+def withSwim = providers.gradleProperty('withSwimTests').map(Boolean::parseBoolean).getOrElse(false)
 def withPhysics = providers.gradleProperty('withPhysicsTests').map(Boolean::parseBoolean).getOrElse(false)
 def withRod = providers.gradleProperty('withRodTests').map(Boolean::parseBoolean).getOrElse(false)
 def withParticles = providers.gradleProperty('withParticleTests').map(Boolean::parseBoolean).getOrElse(false)
 def withParticleSprites = providers.gradleProperty('withParticleSpriteTests').map(Boolean::parseBoolean).getOrElse(false)
 def withCosmeticParity = providers.gradleProperty('withCosmeticParityTests').map(Boolean::parseBoolean).getOrElse(false)
-def withBm = withBotShape || withPhysics || withShape || withPrediction || withReach || withMovement || withVelocity || providers.gradleProperty('withBmTests').map(Boolean::parseBoolean).getOrElse(false)
+def withBm = withSwim || withBotShape || withPhysics || withShape || withPrediction || withReach || withMovement || withVelocity || providers.gradleProperty('withBmTests').map(Boolean::parseBoolean).getOrElse(false)
 if (withBm) {
     sourceSets.gametest.java.srcDir('src/bmtest/java')
     dependencies {
@@ -90,8 +91,8 @@ if (withBotShape) {
         productionRuntimeMods files(providers.gradleProperty('sbRuntimeJar').get())
     }
 }
-def testProfile = withBotShape ? 'bot-shape' : withCosmeticParity ? 'cosmetic-parity' : withParticleSprites ? 'particle-sprites' : withParticles ? 'particles' : withRod ? 'rodline' : withPhysics ? 'physics' : withShape ? 'shape' : withPrediction ? 'prediction' : withReach ? 'reach' : withMovement ? 'movement' : withVelocity ? 'velocity' : withBm ? (providers.gradleProperty('bmRuntimeJar').isPresent() ? 'bm-baseline' : 'bm') : 'nonbm'
-def testEntrypoint = withBotShape ? 'BotShapeClientGameTest' : withCosmeticParity ? 'LegacyCosmeticParityClientGameTest' : withParticleSprites ? 'LegacyParticleSpriteClientGameTest' : withParticles ? 'LegacyParticleClientGameTest' : withRod ? 'LegacyRodLineClientGameTest' : withPhysics ? 'PhysicsParityClientGameTest' : withShape ? 'ShapeParityClientGameTest' : withPrediction ? 'PredictionParityClientGameTest' : withReach ? 'ReachParityClientGameTest' : withMovement ? 'MovementParityClientGameTest' : withVelocity ? 'VelocityParityClientGameTest' : withBm ? 'BmClientGameTest' : 'CosmeticOnlyClientGameTest'
+def testProfile = withSwim ? 'swim' : withBotShape ? 'bot-shape' : withCosmeticParity ? 'cosmetic-parity' : withParticleSprites ? 'particle-sprites' : withParticles ? 'particles' : withRod ? 'rodline' : withPhysics ? 'physics' : withShape ? 'shape' : withPrediction ? 'prediction' : withReach ? 'reach' : withMovement ? 'movement' : withVelocity ? 'velocity' : withBm ? (providers.gradleProperty('bmRuntimeJar').isPresent() ? 'bm-baseline' : 'bm') : 'nonbm'
+def testEntrypoint = withSwim ? 'SwimParityClientGameTest' : withBotShape ? 'BotShapeClientGameTest' : withCosmeticParity ? 'LegacyCosmeticParityClientGameTest' : withParticleSprites ? 'LegacyParticleSpriteClientGameTest' : withParticles ? 'LegacyParticleClientGameTest' : withRod ? 'LegacyRodLineClientGameTest' : withPhysics ? 'PhysicsParityClientGameTest' : withShape ? 'ShapeParityClientGameTest' : withPrediction ? 'PredictionParityClientGameTest' : withReach ? 'ReachParityClientGameTest' : withMovement ? 'MovementParityClientGameTest' : withVelocity ? 'VelocityParityClientGameTest' : withBm ? 'BmClientGameTest' : 'CosmeticOnlyClientGameTest'
 productionGameTests.clientRunDir = layout.buildDirectory.dir("run/${testProfile}")
 productionGameTests.clientJvmArgs.add('-Xmx4G')
 productionGameTests.clientJvmArgs.add("-Dcompanion.evidence=${file('evidence/screenshots').absolutePath}")

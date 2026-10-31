@@ -19,6 +19,12 @@ Only an agreed legacy BM match enables these gameplay-facing adaptations. Cosmet
 
 Native position resynchronization also cancels any unfinished legacy interpolation immediately, so its remaining steps cannot alter the first resumed native movement tick.
 
+## Swimming
+
+1.7.10 and 1.8.9 have no swimming pose: the player keeps the 0.6 x 1.8 box and the 1.62 eye height in water, and sprinting changes nothing there (drag 0.8, acceleration 0.02, `motionY = motionY * 0.8 - 0.02`). 26.3 sets the swimming flag when a player sprints with the head under water and moves the player into the `SWIMMING` pose: a 0.6 x 0.6 box, a 0.4 eye height and sprint drag 0.9 without any sinking.
+
+In an agreed legacy match the companion therefore never sets the swimming flag on any client-side player (they recompute it from sprint and water every tick), maps the `SWIMMING` pose to the standing box with the 1.62 eye height (which also stops the crawl fallback of `Player.updatePlayerPose`), and gives the local player the 1.7/1.8 water drag and sink rate. The match's `legacy_modern_swimming` setting reaches the client in the separate `skyport_minigames:client_swim` payload sent after each combat state; with it on, in 26.2 matches and without an agreement all of this is off and 26.3 swimming is unchanged. A server that never sends the payload leaves the ban on in legacy matches. The server applies the same pose and box rule to every member of the match, with or without this mod.
+
 ## Physical-shape agreement
 
 BM enables historical sneak dimensions only when every online human match member can receive the mode, shape and remote-tracking payloads, including spectators. Provider-owned match bots are server-simulated, not unsupported human clients: their actual collision box, eye height and step height follow the agreed server shape without advertising client channels. Supported humans, bots and companion observers then use a 0.600 × 1.800 crouching box with a 1.540 eye height. Companion observers receive historical tracking of bots; bots retain native incoming tracking. Mid-match unsupported human joins restore native dimensions and remote tracking for the whole match, including bots; departures, mode changes and disconnects update or clear the agreement. Whenever the server sends fresh mode permission, it also resends the shape roster, including same-world match transfers.

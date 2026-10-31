@@ -29,6 +29,17 @@ abstract class PlayerMixin {
                 && CombatCompanion.POLICY.noAttackCooldown()) cir.setReturnValue(false);
     }
 
+    // 1.7 and 1.8 have no swimming. Every client-side player recomputes the flag from sprint and
+    // water each tick, so remote players are held to the same rule as the local one.
+    @Inject(method = "updateSwimming", at = @At("HEAD"), cancellable = true)
+    private void companion$noLegacySwimming(CallbackInfo callback) {
+        Player player = (Player) (Object) this;
+        if (player.level().isClientSide() && CombatCompanion.POLICY.legacySwimming()) {
+            player.setSwimming(false);
+            callback.cancel();
+        }
+    }
+
     @Unique
     private boolean companion$localLegacy() {
         return (Object) this == Minecraft.getInstance().player && CombatCompanion.POLICY.legacy();

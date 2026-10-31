@@ -1,9 +1,12 @@
 package io.github.brainage04.brainage_combat_companion.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import io.github.brainage04.brainage_combat_companion.CombatCompanion;
 import io.github.brainage04.brainage_combat_companion.LegacyMovement;
+import io.github.brainage04.brainage_combat_companion.LegacyWater;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -11,8 +14,9 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.Slice;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** Negotiated local-player cutoff, ground acceleration and jump rules. */
+/** Negotiated local-player cutoff, ground acceleration, jump and water rules. */
 @Mixin(LivingEntity.class)
 abstract class LivingEntityMixin {
     @Redirect(
@@ -28,6 +32,29 @@ abstract class LivingEntityMixin {
                         && player.onGround()
                 ? LegacyMovement.groundSpeed(player, friction)
                 : ((LivingMovementAccess) entity).companion$nativeFrictionSpeed(friction);
+    }
+
+    // 1.7 and 1.8 never read the sprint flag in water: drag 0.8 whether sprinting or not.
+    @ModifyExpressionValue(
+            method = "travelInWater",
+            at =
+                    @At(
+                            value = "INVOKE",
+                            target = "Lnet/minecraft/world/entity/LivingEntity;isSprinting()Z"))
+    private boolean companion$legacyWaterSprint(boolean sprinting) {
+        return sprinting && !LegacyWater.applies((LivingEntity) (Object) this);
+    }
+
+    // 1.7 and 1.8 sink by 0.02 per tick after the 0.8 vertical drag, sprinting or not.
+    @Inject(method = "getFluidFallingAdjustedMovement", at = @At("HEAD"), cancellable = true)
+    private void companion$legacySink(
+            double baseGravity,
+            boolean isFalling,
+            Vec3 movement,
+            CallbackInfoReturnable<Vec3> callback) {
+        LivingEntity entity = (LivingEntity) (Object) this;
+        if (baseGravity != 0.0 && entity.isInWater() && LegacyWater.applies(entity))
+            callback.setReturnValue(LegacyWater.sink(movement));
     }
 
     @Inject(method = "jumpFromGround", at = @At("HEAD"), cancellable = true)
