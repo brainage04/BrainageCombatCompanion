@@ -24,86 +24,49 @@ public final class BoatDropSpeed {
     private static final Logger LOGGER = LoggerFactory.getLogger("BrainageCombatCompanion");
 
     /** Vanilla's per-tick horizontal drag on a boat in the air. */
-    private static final double AIR_DRAG = 0.9;
+    static final double AIR_DRAG = 0.9;
 
     /** The speed a boat's throttle alone holds it at in the air. */
-    private static final double AIR_TERMINAL = 0.4;
+    static final double AIR_TERMINAL = 0.4;
 
     /** The fastest a boat goes on blue ice: Skyport Minigames never restores a speed above it. */
-    private static final double TOP_SPEED = 3.6;
+    static final double TOP_SPEED = 3.6;
 
     /** What vanilla's drag and the driver's throttle leave of last tick's held speed. */
-    private static final double THROTTLE = 0.04;
+    static final double THROTTLE = 0.04;
 
     /**
      * How far below that a tick may come and still be the same fall: a driver who lets go of
      * forward, turns, or brakes, against a wall's collision.
      */
-    private static final double WALL = 0.12;
+    static final double WALL = 0.12;
 
-    /** The share the server asked for, or -1 when the server left the boat to vanilla. */
-    private static int percent = -1;
-
-    private static double ground;
-    private static double takeoff;
-    private static double last;
-    private static int airTicks;
-    private static boolean airborne;
-    private static boolean walled;
+    private static final Fall FALL = new Fall();
 
     private BoatDropSpeed() {}
 
     /** The server's answer for this connection; anything but a live race turns the holding off. */
     static void receive(BoatDropSpeedPayload payload) {
-        int before = percent;
-        percent =
-                payload.supported() && payload.active() && payload.percent() < 100
-                        ? payload.percent()
-                        : -1;
-        forget();
-        if (percent == before) {
+        int before = FALL.percent();
+        FALL.receive(payload.percent(), payload.supported() && payload.active());
+        if (FALL.percent() == before) {
             return;
         }
-        if (active()) {
+        if (FALL.active()) {
             LOGGER.info(
                     "BOATDROPSPEED companion: keeping {} % of the take-off speed in the air",
-                    percent);
+                    FALL.percent());
         } else {
             LOGGER.info("BOATDROPSPEED companion: the race's air drag is the server's again");
         }
     }
 
     static void reset() {
-        percent = -1;
-        forget();
+        FALL.reset();
     }
 
     static boolean active() {
-        return percent >= 0;
-    }
-
-    private static void forget() {
-        airborne = false;
-        walled = false;
-        airTicks = 0;
-        ground = 0.0;
-        takeoff = 0.0;
-        last = 0.0;
-    }
-
-    /** Vanilla's own speed {@code ticks} into a fall entered at {@code takeoff}. */
-    static double vanillaSpeed(double takeoff, int ticks) {
-        return AIR_TERMINAL
-                + Math.max(0.0, takeoff - AIR_TERMINAL) * Math.pow(AIR_DRAG, ticks);
-    }
-
-    /**
-     * The horizontal speed a held boat moves at, {@code ticks} into a fall it entered at {@code
-     * takeoff}.
-     */
-    static double held(double takeoff, int ticks, int percent) {
-        double vanilla = vanillaSpeed(takeoff, ticks);
-        return Math.min(TOP_SPEED, takeoff + (vanilla - takeoff) * (percent / 100.0));
+        return FALL.active();
     }
 
     /**
@@ -114,35 +77,135 @@ public final class BoatDropSpeed {
     public static void tick(AbstractBoat boat, AbstractBoat.Status status) {
         Vec3 movement = boat.getDeltaMovement();
         double speed = Math.hypot(movement.x, movement.z);
-        if (status != AbstractBoat.Status.IN_AIR) {
-            // On the ice or in water: the speed a take-off starts from.
-            airborne = false;
-            walled = false;
-            airTicks = 0;
-            ground = speed;
-            return;
-        }
-        if (!active() || walled) {
-            return;
-        }
-        if (!airborne) {
-            airborne = true;
-            airTicks = 0;
-            takeoff = ground;
-            last = ground;
-        }
-        airTicks++;
-        if (speed < AIR_DRAG * last + THROTTLE - WALL) {
-            // A wall took speed the setting must not give back: the rest of the fall is vanilla's.
-            walled = true;
-            return;
-        }
-        double wanted = held(takeoff, airTicks, percent);
-        if (speed < 0.02 || wanted <= 0.0) {
+        double wanted = FALL.next(speed, status == AbstractBoat.Status.IN_AIR);
+        if (Double.isNaN(wanted) || speed < 0.02) {
             return;
         }
         double scale = wanted / speed;
         boat.setDeltaMovement(movement.x * scale, movement.y, movement.z * scale);
-        last = wanted;
+    }
+
+    /**
+     * One connection's fall: the share the server asked for, the speed the boat left the ground
+     * with, the ticks it has been in the air and whether a wall stopped the holding.
+     *
+     * <p>A payload that repeats what this client already holds changes nothing, so a server that
+     * re-sends the same state mid-fall cannot restart the fall at zero. A new share keeps the fall
+     * (the take-off and the ticks still hold), and turning the holding back on after it was off
+     * starts from the speed the boat has now, not from nothing.
+     */
+    static final class Fall {
+        private int percent = -1;
+        private double ground;
+        private double takeoff;
+        private double last;
+        private int airTicks;
+        private boolean airborne;
+        private boolean walled;
+        private boolean groundValid;
+
+        /** The share this client applies, or -1 when the server left the boat to vanilla. */
+        int percent() {
+            return percent;
+        }
+
+        boolean active() {
+            return percent >= 0;
+        }
+
+        /** The speed the boat was falling at when this fall's holding started. */
+        double takeoff() {
+            return takeoff;
+        }
+
+        int airTicks() {
+            return airTicks;
+        }
+
+        boolean walled() {
+            return walled;
+        }
+
+        /** A new answer for the connection: a repeated one never touches the fall. */
+        void receive(int newPercent, boolean active) {
+            int next = active && newPercent >= 0 && newPercent < 100 ? newPercent : -1;
+            if (next == percent) {
+                return;
+            }
+            percent = next;
+            if (percent < 0) {
+                forget();
+            }
+        }
+
+        void reset() {
+            percent = -1;
+            forget();
+        }
+
+        private void forget() {
+            airborne = false;
+            walled = false;
+            airTicks = 0;
+            ground = 0.0;
+            groundValid = false;
+            takeoff = 0.0;
+            last = 0.0;
+        }
+
+        /** Vanilla's own speed {@code ticks} into a fall entered at {@code takeoff}. */
+        static double vanillaSpeed(double takeoff, int ticks) {
+            return AIR_TERMINAL + Math.max(0.0, takeoff - AIR_TERMINAL) * Math.pow(AIR_DRAG, ticks);
+        }
+
+        /**
+         * The horizontal speed a held boat moves at, {@code ticks} into a fall it entered at {@code
+         * takeoff}.
+         */
+        static double held(double takeoff, int ticks, int percent) {
+            double vanilla = vanillaSpeed(takeoff, ticks);
+            return Math.min(TOP_SPEED, takeoff + (vanilla - takeoff) * (percent / 100.0));
+        }
+
+        /**
+         * One tick: the boat's current horizontal speed and whether it is in the air in, the speed
+         * to hold it at out, or {@link Double#NaN} to leave the boat to vanilla this tick.
+         */
+        double next(double speed, boolean inAir) {
+            if (!inAir) {
+                // On the ice or in water: the speed a take-off starts from.
+                airborne = false;
+                walled = false;
+                airTicks = 0;
+                ground = speed;
+                groundValid = true;
+                return Double.NaN;
+            }
+            if (!active() || walled) {
+                return Double.NaN;
+            }
+            if (!airborne) {
+                airborne = true;
+                airTicks = 0;
+                // A fall this client saw leave the ground starts from that speed; one it only
+                // starts holding mid-air (a re-sent payload, or the holding turned back on) starts
+                // from the speed the boat has now.
+                takeoff = groundValid ? ground : speed;
+                last = takeoff;
+            }
+            airTicks++;
+            if (speed < AIR_DRAG * last + THROTTLE - WALL) {
+                // A wall took speed the setting must not give back: the rest of the fall is
+                // vanilla's.
+                walled = true;
+                return Double.NaN;
+            }
+            double wanted = held(takeoff, airTicks, percent);
+            if (speed < 0.02 || wanted <= 0.0) {
+                return Double.NaN;
+            }
+            last = wanted;
+            return wanted;
+        }
     }
 }
