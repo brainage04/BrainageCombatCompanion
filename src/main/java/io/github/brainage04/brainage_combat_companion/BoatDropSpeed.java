@@ -7,8 +7,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * The share of vanilla's air drag the server asked this client's own race boat to keep ({@code
- * boat_air_drag}): a boat moves on its driver's client, so this client, not the server, is where
+ * The share of vanilla's air loss the server asked this client's own race boat to take ({@code
+ * boat_air_drag}; 0 keeps the take-off speed, 100 is vanilla): a boat moves on its driver's client, so this client, not the server, is where
  * the setting can change the fall instead of only the landing.
  *
  * <p>The arithmetic is Skyport Minigames' own landing model, applied every tick in the air instead
@@ -54,7 +54,8 @@ public final class BoatDropSpeed {
         }
         if (FALL.active()) {
             LOGGER.info(
-                    "BOATDROPSPEED companion: keeping {} % of the take-off speed in the air",
+                    "BOATDROPSPEED companion: applying {} % of vanilla's air loss (0 keeps the"
+                            + " take-off speed, 100 is vanilla)",
                     FALL.percent());
         } else {
             LOGGER.info("BOATDROPSPEED companion: the race's air drag is the server's again");
