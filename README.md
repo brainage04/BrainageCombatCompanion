@@ -37,11 +37,13 @@ All cosmetics default OFF. Settings can enable individual visual/sound categorie
 
 ## Compatibility
 
-The server remains authoritative. A `skyport_minigames:client_combat` payload is trusted as BM's own capability message (there is no handshake): only that payload can enable the gameplay adaptations, and every one of them stays a presentation or prediction hint the server overrides. See [other servers](docs/COMPATIBILITY.md).
+The server remains authoritative. A `skyport_minigames:client_combat` payload is trusted as BM's own capability message (there is no handshake): only that payload can enable the gameplay adaptations, and every one of them stays a presentation or prediction hint the server overrides. See [other servers](docs/COMPATIBILITY.md). The one other payload that changes how the game plays is `skyport_minigames:boat_drop_speed` (below): it only affects your own boat in a BM Ice Boat Racing race, and only while the server says the whole race can use it.
 
 On non-BM servers, reach, pick boxes, ray origins, hit selection, occlusion, miss delays, movement, mining while using, click scheduling, item-use timing and projectile mechanics stay vanilla. Explicit active legacy BM agreements enable the scoped selection, movement, prediction and shape adaptations described below; unsupported clients retain native prediction and dimensions.
 
 In a BM Ice Boat Racing race with `boat_collision` off, your own boat passes through the other boats of that race and the racers in them, without bumping or shoving them. It reads only the scoreboard teams the server sends: a boat joins BM's numeric `bm_<match>_<team>` team only when boat collision is off. Player collision rules remain vanilla and do not control this boat-only opt-out. Other servers, other matches and every other entity retain vanilla collisions.
+
+In a BM Ice Boat Racing race whose `boat_air_drag` setting is below 100 and in which every racer has the Companion, your own boat keeps its speed through the air: BM sends a `skyport_minigames:boat_drop_speed` payload (percentage and a race-active flag) and the Companion holds that share of the speed the boat took off with, no drag and no lurch on landing; 100 is vanilla. A boat that hits a wall in the air goes back to vanilla for that fall. One racer without the Companion leaves the whole race on the server's landing refund, so nobody keeps a drop that a vanilla client beside them loses. Nothing else changes, and on any other server or in any other game the payload is never sent.
 
 [Automatic BM modes](docs/MODES.md); [other servers](docs/COMPATIBILITY.md).
 
