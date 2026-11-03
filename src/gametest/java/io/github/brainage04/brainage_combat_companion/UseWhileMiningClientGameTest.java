@@ -29,6 +29,11 @@ import net.minecraft.world.phys.EntityHitResult;
  * cannot: the block actually finishes breaking inside the 32-tick eat, and an attack click at an
  * entity in reach is still discarded while the use runs.
  *
+ * <p>The second probe takes the other order, the one players call hitting the ground while eating:
+ * the use runs first and the attack binding is pressed at a block afterwards. 1.7.10's
+ * sendClickBlockToController damaged the block and swung the arm every tick of that (no isUsingItem
+ * gate); 1.8.9 and 26.3 do nothing until the use ends.
+ *
  * <p>It is a non-BM lane, so the agreement arrives through the same {@link CombatPolicy#receive}
  * the {@code skyport_minigames:client_combat} receiver calls, with the payload a BM match of that
  * mode sends (see {@code CombatClientSync}: {@code noAttackCooldown} and {@code attackWhileUsing}
@@ -69,11 +74,15 @@ public final class UseWhileMiningClientGameTest implements FabricClientGameTest 
                     // 26.3's own rule, which is 1.8.9's: a use press while digging is ignored.
                     agree(context, "26.2", false, false);
                     probe(context, server, "26.2", false);
+                    hitWhileEating(context, server, "26.2", false);
                     // 1.8.9 refuses it too (PlayerControllerMP.getIsHittingBlock), so keep it.
                     agree(context, "1.8", true, true);
                     probe(context, server, "1.8", false);
-                    // 1.7.10 starts the use and keeps the block damage going.
+                    hitWhileEating(context, server, "1.8", false);
+                    // 1.7.10 digs a block hit during a use, swinging every tick, and starts the use
+                    // during a dig and keeps the block damage going.
                     agree(context, "1.7", true, true);
+                    hitWhileEating(context, server, "1.7", true);
                     probe(context, server, "1.7", true);
                     // A client with no agreement stays vanilla even when its local style says
                     // 1.7: gameplay permission is the server's, never the preference's.
@@ -91,6 +100,7 @@ public final class UseWhileMiningClientGameTest implements FabricClientGameTest 
                                                     && CombatCompanion.CONFIG.style17()),
                             "The unagreed probe lost the local 1.7 style");
                     probe(context, server, "no agreement, local 1.7", false);
+                    hitWhileEating(context, server, "no agreement, local 1.7", false);
                     context.runOnClient(client -> CombatCompanion.CONFIG.reset());
                 });
     }
@@ -222,6 +232,84 @@ public final class UseWhileMiningClientGameTest implements FabricClientGameTest 
                     !context.computeOnClient(client -> client.player.isUsingItem()),
                     mode + ": the item use was still active");
         }
+        context.getInput().releaseKey(options -> options.keyUse);
+        context.getInput().releaseKey(options -> options.keyAttack);
+        context.waitTicks(4);
+        server.runOnServer(mc -> mc.getPlayerList().getPlayers().getFirst().stopUsingItem());
+        context.waitTicks(2);
+    }
+
+    /**
+     * The other order: eat first, then press attack at the block. {@code legacy} is the 1.7
+     * expectation: the dig starts during the use, with a real arm swing every dig tick, and the
+     * block breaks before the eat ends. Otherwise the press does nothing until the use ends.
+     */
+    private static void hitWhileEating(
+            ClientGameTestContext context,
+            TestDedicatedServerContext server,
+            String mode,
+            boolean legacy) {
+        server.runOnServer(UseWhileMiningClientGameTest::prepareArena);
+        context.runOnClient(
+                client -> {
+                    client.options.keyAttack.setDown(false);
+                    client.options.keyUse.setDown(false);
+                    client.player.setYRot(0.0F);
+                    client.player.setXRot(0.0F);
+                });
+        context.waitTicks(8);
+        context.waitFor(
+                client ->
+                        !client.player.isUsingItem() && aimedAtTarget(client) && holdsFood(client));
+        // A synthetic press that grabs the mouse arms 26.3's missTime until the next release, so
+        // press and release once before the eat; that click only taps the block.
+        context.getInput().holdKey(options -> options.keyAttack);
+        context.waitTick();
+        context.getInput().releaseKey(options -> options.keyAttack);
+        context.waitTicks(2);
+        context.getInput().holdKey(options -> options.keyUse);
+        context.waitFor(
+                client -> client.player.isUsingItem(), ClientGameTestContext.DEFAULT_TIMEOUT);
+        context.runOnClient(client -> PacketAudit.reset());
+        context.getInput().holdKey(options -> options.keyAttack);
+        context.waitTicks(SAMPLE_TICKS);
+        check(
+                context.computeOnClient(client -> client.player.isUsingItem()),
+                mode + ": the attack press ended the item use");
+        int swings = context.computeOnClient(client -> PacketAudit.swings);
+        boolean destroying = context.computeOnClient(client -> client.gameMode.isDestroying());
+        boolean armSwinging = context.computeOnClient(client -> SwingProbe.swinging(client.player));
+        if (legacy) {
+            check(
+                    destroying,
+                    mode
+                            + ": hitting a block while eating did not start the dig, swings="
+                            + swings
+                            + ", mouse grabbed="
+                            + context.computeOnClient(
+                                    client -> client.mouseHandler.isMouseGrabbed()));
+            check(
+                    swings >= 2,
+                    mode
+                            + ": hitting a block while eating sent no per-tick dig swings, swings="
+                            + swings);
+            check(armSwinging, mode + ": the arm did not swing while hitting a block during the eat");
+            check(
+                    blockBroke(context),
+                    mode + ": the block hit during the eat never broke");
+            check(
+                    context.computeOnClient(client -> client.player.isUsingItem()),
+                    mode + ": the block broke after the item use ended");
+        } else {
+            check(!destroying, mode + ": hitting a block while eating started a dig");
+            check(swings == 0, mode + ": hitting a block while eating swung, swings=" + swings);
+            check(
+                    context.computeOnClient(client -> !client.level.getBlockState(TARGET).isAir()),
+                    mode + ": the block hit during the eat broke");
+        }
+        check(
+                context.computeOnClient(client -> PacketAudit.attacks) == 0,
+                mode + ": hitting a block while eating sent an entity attack");
         context.getInput().releaseKey(options -> options.keyUse);
         context.getInput().releaseKey(options -> options.keyAttack);
         context.waitTicks(4);

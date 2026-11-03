@@ -26,7 +26,10 @@ that version's decompile), and `rightClickMouse` has no hitting-block gate (`bao
 Only an agreed 1.7 match restores the 1.7 rule: a use press while a block is being dug starts the
 use and the block damage keeps accumulating during it, with the per-tick dig swings on the wire
 as usual. `onPlayerDamageBlock` falls back into `clickBlock` for a new target (`bje.java:127-175`,
-`bje.java:83-115`), so a dig can also start or resume during a use. The rule covers every
+`bje.java:83-115`), so a dig can also start or resume during a use: hitting the ground while
+eating, drinking or blocking digs it and swings the arm every tick, and the first-person view shows
+that swing on top of the use pose, as 1.7.10's `ItemRenderer.renderItemInFirstPerson` applied the
+swing rotation whatever the use action (`bly.java:311-316`). The rule covers every
 right-click use, exactly as the 1.7 client's `rightClickMouse` did, sword blocking included:
 `ItemSword.onItemRightClick` calls `setItemInUse(stack, 72000)` (`aeh.java:60-63`), its use action
 is `EnumAction.block` (`aeh.java:50-52`, `aei.java:4`), `EntityPlayer.isBlocking()` reports it
