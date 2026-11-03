@@ -1,22 +1,28 @@
 package io.github.brainage04.brainage_combat_companion;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.PackLocationInfo;
+import net.minecraft.server.packs.PackMetadataResources;
+import net.minecraft.server.packs.PackResources;
 import net.minecraft.server.packs.PackSelectionConfig;
 import net.minecraft.server.packs.PathPackResources;
 import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.PackCompatibility;
 import net.minecraft.server.packs.repository.PackSource;
 import net.minecraft.server.packs.repository.RepositorySource;
+import net.minecraft.server.packs.resources.IoSupplier;
 import net.minecraft.world.flag.FeatureFlagSet;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.LoggerFactory;
 
 /** Optional, connection-policy-gated access to a locally verified historical sound bank. */
@@ -84,15 +90,28 @@ public final class LegacySounds {
             var location =
                     new PackLocationInfo(
                             PACK_ID,
-                            Component.literal("Brainage historical audio"),
+                            Component.literal("Skyport historical audio"),
                             PackSource.BUILT_IN,
                             Optional.empty());
             pack =
                     new Pack(
                             location,
-                            new PathPackResources.PathResourcesSupplier(CACHE),
+                            new Pack.ResourcesSupplier() {
+                                @Override
+                                public PackMetadataResources openMetadata(PackLocationInfo info) {
+                                    return new AudioResources(info);
+                                }
+
+                                @Override
+                                public Stream<PackResources> openResources(
+                                        PackLocationInfo info, Pack.Metadata metadata) {
+                                    return Stream.of(new AudioResources(info));
+                                }
+                            },
                             new Pack.Metadata(
-                                    Component.literal("Mojang audio cached at runtime"),
+                                    CompanionPacks.description(
+                                            "1.8-style combat sounds (hurt, throw and pickup) from Mojang's own"
+                                                    + " audio, downloaded and cached on this computer at runtime."),
                                     PackCompatibility.COMPATIBLE,
                                     FeatureFlagSet.of(),
                                     List.of()),
@@ -119,6 +138,19 @@ public final class LegacySounds {
     private static void fail(String message, Throwable exception) {
         failure = message;
         LoggerFactory.getLogger("BrainageCombatCompanion").warn(message, exception);
+    }
+
+    /** The verified cache directory, presented with the pack's own icon. */
+    private static final class AudioResources extends PathPackResources {
+        private AudioResources(PackLocationInfo location) {
+            super(location, CACHE);
+        }
+
+        @Override
+        public @Nullable IoSupplier<InputStream> getRootResource(String... path) {
+            IoSupplier<InputStream> icon = CompanionPacks.icon("legacy_audio", path);
+            return icon != null ? icon : super.getRootResource(path);
+        }
     }
 
     public static Identifier resolve(Identifier original) {

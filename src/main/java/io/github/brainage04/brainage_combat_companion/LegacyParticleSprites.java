@@ -127,7 +127,7 @@ public final class LegacyParticleSprites {
         return new Pack(
                 new PackLocationInfo(
                         NAMESPACE + ":legacy_particles",
-                        Component.literal("Brainage historical particles"),
+                        Component.literal("Skyport historical particles"),
                         PackSource.BUILT_IN,
                         Optional.empty()),
                 new Pack.ResourcesSupplier() {
@@ -143,8 +143,9 @@ public final class LegacyParticleSprites {
                     }
                 },
                 new Pack.Metadata(
-                        Component.literal(
-                                "Historical particle correction generated from installed vanilla resources"),
+                        CompanionPacks.description(
+                                "1.8-style critical hit particles, generated at runtime from the vanilla particle"
+                                        + " textures already installed in this game; nothing is downloaded."),
                         PackCompatibility.COMPATIBLE,
                         FeatureFlagSet.of(),
                         List.of()),
@@ -160,7 +161,7 @@ public final class LegacyParticleSprites {
 
         @Override
         public @Nullable IoSupplier<InputStream> getRootResource(String... path) {
-            return null;
+            return CompanionPacks.icon("legacy_particles", path);
         }
 
         @Override
