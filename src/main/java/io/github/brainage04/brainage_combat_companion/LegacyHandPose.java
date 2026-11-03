@@ -4,11 +4,9 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemUseAnimation;
@@ -60,15 +58,20 @@ public final class LegacyHandPose {
         }
     }
 
+    /**
+     * Items that take the historical first-person transform. Weapons added after 1.8 (copper and
+     * netherite tools, the mace and spears) take it as well, so a 1.7 or 1.8 match holds them the
+     * way it holds an iron sword. The trident's in-hand model is a 3D special model with no flat
+     * 1.7 counterpart, so it keeps the modern pose.
+     */
     public static boolean supported(ItemStack stack) {
-        String path = BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
-        if (path.startsWith("netherite_") || path.startsWith("copper_") || path.endsWith("_spear"))
-            return false;
         return stack.is(ItemTags.SWORDS)
                 || stack.is(ItemTags.AXES)
                 || stack.is(ItemTags.PICKAXES)
                 || stack.is(ItemTags.SHOVELS)
                 || stack.is(ItemTags.HOES)
+                || stack.is(ItemTags.SPEARS)
+                || stack.is(Items.MACE)
                 || stack.is(Items.BOW)
                 || stack.is(Items.FISHING_ROD)
                 || stack.has(DataComponents.CONSUMABLE)

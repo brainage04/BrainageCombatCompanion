@@ -293,10 +293,8 @@ public final class UseWhileMiningClientGameTest implements FabricClientGameTest 
                     mode
                             + ": hitting a block while eating sent no per-tick dig swings, swings="
                             + swings);
-            check(armSwinging, mode + ": the arm did not swing while hitting a block during the eat");
-            check(
-                    blockBroke(context),
-                    mode + ": the block hit during the eat never broke");
+            check(armSwinging, mode + ": the arm did not swing at the block during the eat");
+            check(blockBroke(context), mode + ": the block hit during the eat never broke");
             check(
                     context.computeOnClient(client -> client.player.isUsingItem()),
                     mode + ": the block broke after the item use ended");

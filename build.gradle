@@ -92,11 +92,15 @@ if (withBotShape) {
         productionRuntimeMods files(providers.gradleProperty('sbRuntimeJar').get())
     }
 }
-def testProfile = withSwim ? 'swim' : withBotShape ? 'bot-shape' : withCosmeticParity ? 'cosmetic-parity' : withInputTests ? 'input' : withParticleSprites ? 'particle-sprites' : withParticles ? 'particles' : withRod ? 'rodline' : withPhysics ? 'physics' : withShape ? 'shape' : withPrediction ? 'prediction' : withReach ? 'reach' : withMovement ? 'movement' : withVelocity ? 'velocity' : withBm ? (providers.gradleProperty('bmRuntimeJar').isPresent() ? 'bm-baseline' : 'bm') : 'nonbm'
-def testEntrypoint = withSwim ? 'SwimParityClientGameTest' : withBotShape ? 'BotShapeClientGameTest' : withCosmeticParity ? 'LegacyCosmeticParityClientGameTest' : withInputTests ? 'UseWhileMiningClientGameTest' : withParticleSprites ? 'LegacyParticleSpriteClientGameTest' : withParticles ? 'LegacyParticleClientGameTest' : withRod ? 'LegacyRodLineClientGameTest' : withPhysics ? 'PhysicsParityClientGameTest' : withShape ? 'ShapeParityClientGameTest' : withPrediction ? 'PredictionParityClientGameTest' : withReach ? 'ReachParityClientGameTest' : withMovement ? 'MovementParityClientGameTest' : withVelocity ? 'VelocityParityClientGameTest' : withBm ? 'BmClientGameTest' : 'CosmeticOnlyClientGameTest'
+def withWeaponPoseTests = providers.gradleProperty('withWeaponPoseTests').map(Boolean::parseBoolean).getOrElse(false)
+def testProfile = withSwim ? 'swim' : withBotShape ? 'bot-shape' : withCosmeticParity ? 'cosmetic-parity' : withInputTests ? 'input' : withWeaponPoseTests ? 'weapon-pose' : withParticleSprites ? 'particle-sprites' : withParticles ? 'particles' : withRod ? 'rodline' : withPhysics ? 'physics' : withShape ? 'shape' : withPrediction ? 'prediction' : withReach ? 'reach' : withMovement ? 'movement' : withVelocity ? 'velocity' : withBm ? (providers.gradleProperty('bmRuntimeJar').isPresent() ? 'bm-baseline' : 'bm') : 'nonbm'
+def testEntrypoint = withSwim ? 'SwimParityClientGameTest' : withBotShape ? 'BotShapeClientGameTest' : withCosmeticParity ? 'LegacyCosmeticParityClientGameTest' : withInputTests ? 'UseWhileMiningClientGameTest' : withWeaponPoseTests ? 'LegacyWeaponPoseClientGameTest' : withParticleSprites ? 'LegacyParticleSpriteClientGameTest' : withParticles ? 'LegacyParticleClientGameTest' : withRod ? 'LegacyRodLineClientGameTest' : withPhysics ? 'PhysicsParityClientGameTest' : withShape ? 'ShapeParityClientGameTest' : withPrediction ? 'PredictionParityClientGameTest' : withReach ? 'ReachParityClientGameTest' : withMovement ? 'MovementParityClientGameTest' : withVelocity ? 'VelocityParityClientGameTest' : withBm ? 'BmClientGameTest' : 'CosmeticOnlyClientGameTest'
 productionGameTests.clientRunDir = layout.buildDirectory.dir("run/${testProfile}")
 productionGameTests.clientJvmArgs.add('-Xmx4G')
 productionGameTests.clientJvmArgs.add("-Dcompanion.evidence=${file('evidence/screenshots').absolutePath}")
+if (providers.gradleProperty('weaponPosePack').isPresent()) {
+    productionGameTests.clientJvmArgs.add("-Dcompanion.weaponPosePack=${providers.gradleProperty('weaponPosePack').get()}")
+}
 productionGameTests.clientProgramArgs.addAll(['--width', '1280', '--height', '720'])
 tasks.named('processGametestResources') {
     inputs.property 'testEntrypoint', testEntrypoint
