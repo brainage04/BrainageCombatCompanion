@@ -261,8 +261,9 @@ public final class UseWhileMiningClientGameTest implements FabricClientGameTest 
         context.waitFor(
                 client ->
                         !client.player.isUsingItem() && aimedAtTarget(client) && holdsFood(client));
-        // A synthetic press that grabs the mouse arms 26.3's missTime until the next release, so
-        // press and release once before the eat; that click only taps the block.
+        // Tap the block once before the eat, as a player hitting the same spot twice does: the
+        // stopped tap stays the client's last dig target, so the dig during the eat must start
+        // afresh (a START_DESTROY_BLOCK) rather than continue one the server already dropped.
         context.getInput().holdKey(options -> options.keyAttack);
         context.waitTick();
         context.getInput().releaseKey(options -> options.keyAttack);
@@ -277,29 +278,19 @@ public final class UseWhileMiningClientGameTest implements FabricClientGameTest 
                 context.computeOnClient(client -> client.player.isUsingItem()),
                 mode + ": the attack press ended the item use");
         int swings = context.computeOnClient(client -> PacketAudit.swings);
-        boolean destroying = context.computeOnClient(client -> client.gameMode.isDestroying());
+        int digStarts = context.computeOnClient(client -> PacketAudit.digStarts);
         boolean armSwinging = context.computeOnClient(client -> SwingProbe.swinging(client.player));
+        String counts = ", swings=" + swings + ", dig starts=" + digStarts;
         if (legacy) {
-            check(
-                    destroying,
-                    mode
-                            + ": hitting a block while eating did not start the dig, swings="
-                            + swings
-                            + ", mouse grabbed="
-                            + context.computeOnClient(
-                                    client -> client.mouseHandler.isMouseGrabbed()));
-            check(
-                    swings >= 2,
-                    mode
-                            + ": hitting a block while eating sent no per-tick dig swings, swings="
-                            + swings);
+            check(digStarts >= 1, mode + ": hitting a block while eating started no dig" + counts);
+            check(swings >= 2, mode + ": hitting a block while eating sent no dig swings" + counts);
             check(armSwinging, mode + ": the arm did not swing at the block during the eat");
-            check(blockBroke(context), mode + ": the block hit during the eat never broke");
+            check(blockBroke(context), mode + ": the block hit during the eat stayed" + counts);
             check(
                     context.computeOnClient(client -> client.player.isUsingItem()),
                     mode + ": the block broke after the item use ended");
         } else {
-            check(!destroying, mode + ": hitting a block while eating started a dig");
+            check(digStarts == 0, mode + ": hitting a block while eating started a dig" + counts);
             check(swings == 0, mode + ": hitting a block while eating swung, swings=" + swings);
             check(
                     context.computeOnClient(client -> !client.level.getBlockState(TARGET).isAir()),

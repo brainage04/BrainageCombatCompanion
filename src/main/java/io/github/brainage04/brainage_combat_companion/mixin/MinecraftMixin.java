@@ -9,6 +9,8 @@ import java.util.Arrays;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.MultiPlayerGameMode;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.packs.repository.RepositorySource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
@@ -120,6 +122,37 @@ abstract class MinecraftMixin {
                             target = "Lnet/minecraft/client/player/LocalPlayer;isUsingItem()Z"))
     private boolean companion$mineWhileUsing(LocalPlayer player, Operation<Boolean> original) {
         return original.call(player) && !CombatCompanion.POLICY.legacy17();
+    }
+
+    /**
+     * Outside a use, a fresh attack press reaches startAttack, which starts the dig, before
+     * continueAttack runs. During a 1.7 use the press is drained, so continueAttack is the first to
+     * see the block, and continueDestroyBlock treats a block at the last dig's position as the dig
+     * in progress even after that dig was stopped: the server would see no dig until the finish and
+     * would time it from the stopped dig's start. Start the dig instead, outside the five-tick
+     * pause after a break.
+     */
+    @WrapOperation(
+            method = "continueAttack",
+            at =
+                    @At(
+                            value = "INVOKE",
+                            target =
+                                    "Lnet/minecraft/client/multiplayer/MultiPlayerGameMode;continueDestroyBlock(Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;)Z"))
+    private boolean companion$startDigDuringUse(
+            MultiPlayerGameMode gameMode,
+            BlockPos pos,
+            Direction direction,
+            Operation<Boolean> original) {
+        LocalPlayer player = ((Minecraft) (Object) this).player;
+        if (CombatCompanion.POLICY.legacy17()
+                && player != null
+                && player.isUsingItem()
+                && !gameMode.isDestroying()
+                && ((MultiPlayerGameModeAccessor) gameMode).companion$destroyDelay() == 0) {
+            return gameMode.startDestroyBlock(pos, direction);
+        }
+        return original.call(gameMode, pos, direction);
     }
 
     @Inject(method = "setLevel", at = @At("HEAD"))

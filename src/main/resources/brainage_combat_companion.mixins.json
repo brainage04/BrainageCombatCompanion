@@ -39,6 +39,7 @@
     "ClientChunkCacheStorageMixin",
     "GuiMixin",
     "MouseHandlerAccessor",
+    "MultiPlayerGameModeAccessor",
     "AbstractBoatMixin"
   ],
   "injectors": {"defaultRequire": 1}

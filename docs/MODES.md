@@ -29,7 +29,12 @@ as usual. `onPlayerDamageBlock` falls back into `clickBlock` for a new target (`
 `bje.java:83-115`), so a dig can also start or resume during a use: hitting the ground while
 eating, drinking or blocking digs it and swings the arm every tick, and the first-person view shows
 that swing on top of the use pose, as 1.7.10's `ItemRenderer.renderItemInFirstPerson` applied the
-swing rotation whatever the use action (`bly.java:311-316`). The rule covers every
+swing rotation whatever the use action (`bly.java:311-316`). A dig begun during a use always
+starts with a `START_DESTROY_BLOCK`, even on the block the last stopped dig was at: 1.7.10 and
+26.3 would both continue that stale dig client-side (`bje.java:180-188` and
+`MultiPlayerGameMode.sameDestroyTarget` ignore whether the dig is still running), so the server
+would see no dig until the finish, time that finish from the stopped dig's start
+(`ServerPlayerGameMode.java:236-256`) and show other players no cracks. The rule covers every
 right-click use, exactly as the 1.7 client's `rightClickMouse` did, sword blocking included:
 `ItemSword.onItemRightClick` calls `setItemInUse(stack, 72000)` (`aeh.java:60-63`), its use action
 is `EnumAction.block` (`aeh.java:50-52`, `aei.java:4`), `EntityPlayer.isBlocking()` reports it
