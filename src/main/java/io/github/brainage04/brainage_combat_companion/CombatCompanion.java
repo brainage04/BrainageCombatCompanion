@@ -1,5 +1,6 @@
 package io.github.brainage04.brainage_combat_companion;
 
+import io.github.brainage04.brainage_combat.protocol.BoatDropSpeedPayload;
 import io.github.brainage04.brainage_combat.protocol.CombatProtocol;
 import io.github.brainage04.brainage_combat.protocol.CombatShapePayload;
 import io.github.brainage04.brainage_combat.protocol.CombatStatePayload;
@@ -39,6 +40,7 @@ public final class CombatCompanion implements ClientModInitializer {
     public static void resetConnection() {
         POLICY.reset();
         LegacySneakShape.reset();
+        BoatDropSpeed.reset();
     }
 
     @Override
@@ -56,6 +58,8 @@ public final class CombatCompanion implements ClientModInitializer {
                 CombatSwimPayload.TYPE, (payload, context) -> POLICY.receive(payload));
         ClientPlayNetworking.registerGlobalReceiver(
                 CombatShapePayload.TYPE, (payload, context) -> LegacySneakShape.receive(payload));
+        ClientPlayNetworking.registerGlobalReceiver(
+                BoatDropSpeedPayload.TYPE, (payload, context) -> BoatDropSpeed.receive(payload));
         ClientPlayNetworking.registerGlobalReceiver(
                 CombatTrackingPayload.TYPE,
                 (payload, context) -> LegacyRemoteTracking.receive(payload));
