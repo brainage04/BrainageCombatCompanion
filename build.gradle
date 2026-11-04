@@ -43,7 +43,8 @@ def withParticles = providers.gradleProperty('withParticleTests').map(Boolean::p
 def withParticleSprites = providers.gradleProperty('withParticleSpriteTests').map(Boolean::parseBoolean).getOrElse(false)
 def withCosmeticParity = providers.gradleProperty('withCosmeticParityTests').map(Boolean::parseBoolean).getOrElse(false)
 def withInputTests = providers.gradleProperty('withInputTests').map(Boolean::parseBoolean).getOrElse(false)
-def withBm = withSwim || withBotShape || withPhysics || withShape || withPrediction || withReach || withMovement || withVelocity || providers.gradleProperty('withBmTests').map(Boolean::parseBoolean).getOrElse(false)
+def withEatSwingBm = providers.gradleProperty('withEatSwingBmTests').map(Boolean::parseBoolean).getOrElse(false)
+def withBm = withSwim || withEatSwingBm || withBotShape || withPhysics || withShape || withPrediction || withReach || withMovement || withVelocity || providers.gradleProperty('withBmTests').map(Boolean::parseBoolean).getOrElse(false)
 if (withBm) {
     sourceSets.gametest.java.srcDir('src/bmtest/java')
     dependencies {
@@ -93,8 +94,8 @@ if (withBotShape) {
     }
 }
 def withWeaponPoseTests = providers.gradleProperty('withWeaponPoseTests').map(Boolean::parseBoolean).getOrElse(false)
-def testProfile = withSwim ? 'swim' : withBotShape ? 'bot-shape' : withCosmeticParity ? 'cosmetic-parity' : withInputTests ? 'input' : withWeaponPoseTests ? 'weapon-pose' : withParticleSprites ? 'particle-sprites' : withParticles ? 'particles' : withRod ? 'rodline' : withPhysics ? 'physics' : withShape ? 'shape' : withPrediction ? 'prediction' : withReach ? 'reach' : withMovement ? 'movement' : withVelocity ? 'velocity' : withBm ? (providers.gradleProperty('bmRuntimeJar').isPresent() ? 'bm-baseline' : 'bm') : 'nonbm'
-def testEntrypoint = withSwim ? 'SwimParityClientGameTest' : withBotShape ? 'BotShapeClientGameTest' : withCosmeticParity ? 'LegacyCosmeticParityClientGameTest' : withInputTests ? 'UseWhileMiningClientGameTest' : withWeaponPoseTests ? 'LegacyWeaponPoseClientGameTest' : withParticleSprites ? 'LegacyParticleSpriteClientGameTest' : withParticles ? 'LegacyParticleClientGameTest' : withRod ? 'LegacyRodLineClientGameTest' : withPhysics ? 'PhysicsParityClientGameTest' : withShape ? 'ShapeParityClientGameTest' : withPrediction ? 'PredictionParityClientGameTest' : withReach ? 'ReachParityClientGameTest' : withMovement ? 'MovementParityClientGameTest' : withVelocity ? 'VelocityParityClientGameTest' : withBm ? 'BmClientGameTest' : 'CosmeticOnlyClientGameTest'
+def testProfile = withSwim ? 'swim' : withEatSwingBm ? 'eat-swing-bm' : withBotShape ? 'bot-shape' : withCosmeticParity ? 'cosmetic-parity' : withInputTests ? 'input' : withWeaponPoseTests ? 'weapon-pose' : withParticleSprites ? 'particle-sprites' : withParticles ? 'particles' : withRod ? 'rodline' : withPhysics ? 'physics' : withShape ? 'shape' : withPrediction ? 'prediction' : withReach ? 'reach' : withMovement ? 'movement' : withVelocity ? 'velocity' : withBm ? (providers.gradleProperty('bmRuntimeJar').isPresent() ? 'bm-baseline' : 'bm') : 'nonbm'
+def testEntrypoint = withSwim ? 'SwimParityClientGameTest' : withEatSwingBm ? 'EatSwingBmClientGameTest' : withBotShape ? 'BotShapeClientGameTest' : withCosmeticParity ? 'LegacyCosmeticParityClientGameTest' : withInputTests ? 'UseWhileMiningClientGameTest' : withWeaponPoseTests ? 'LegacyWeaponPoseClientGameTest' : withParticleSprites ? 'LegacyParticleSpriteClientGameTest' : withParticles ? 'LegacyParticleClientGameTest' : withRod ? 'LegacyRodLineClientGameTest' : withPhysics ? 'PhysicsParityClientGameTest' : withShape ? 'ShapeParityClientGameTest' : withPrediction ? 'PredictionParityClientGameTest' : withReach ? 'ReachParityClientGameTest' : withMovement ? 'MovementParityClientGameTest' : withVelocity ? 'VelocityParityClientGameTest' : withBm ? 'BmClientGameTest' : 'CosmeticOnlyClientGameTest'
 productionGameTests.clientRunDir = layout.buildDirectory.dir("run/${testProfile}")
 productionGameTests.clientJvmArgs.add('-Xmx4G')
 productionGameTests.clientJvmArgs.add("-Dcompanion.evidence=${file('evidence/screenshots').absolutePath}")
