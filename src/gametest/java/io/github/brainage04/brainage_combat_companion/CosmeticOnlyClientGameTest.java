@@ -118,7 +118,8 @@ public final class CosmeticOnlyClientGameTest implements FabricClientGameTest {
         properties.setProperty("online-mode", "false");
         properties.setProperty("enforce-secure-profile", "false");
         // Fabric's client GameTest server defaults the whitelist on and adds only its own test
-        // client; the peer and bot fixtures connect real second clients, so the whitelist stays off.
+        // client; the peer and bot fixtures connect real second clients, so the whitelist stays
+        // off.
         properties.setProperty("white-list", "false");
         properties.setProperty("enforce-whitelist", "false");
         return properties;

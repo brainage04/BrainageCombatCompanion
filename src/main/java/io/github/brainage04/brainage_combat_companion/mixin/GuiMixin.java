@@ -64,8 +64,9 @@ abstract class GuiMixin {
     }
 
     /**
-     * 26.3 ends {@code setScreen} with {@code resyncMousePosition}, which reads the real pointer back
-     * and would undo an earlier restore, so the remembered position is put back at the very end.
+     * 26.3 ends {@code setScreen} with {@code resyncMousePosition}, which reads the real pointer
+     * back and would undo an earlier restore, so the remembered position is put back at the very
+     * end.
      */
     @Inject(method = "setScreen", at = @At("TAIL"))
     private void companion$restoreCursor(@Nullable Screen next, CallbackInfo ci) {
@@ -73,13 +74,13 @@ abstract class GuiMixin {
         // that nested call must not consume the position recorded for the next screen.
         if (!companion$releasedWhileGrabbed) return;
         companion$releasedWhileGrabbed = false;
-        boolean handover = companion$closed && Util.getMillis() - companion$closedAt <= HANDOVER_MILLIS;
+        boolean handover =
+                companion$closed && Util.getMillis() - companion$closedAt <= HANDOVER_MILLIS;
         companion$closed = false;
         if (!handover) return;
         MouseHandlerAccessor mouse = (MouseHandlerAccessor) minecraft.mouseHandler;
         mouse.companion$setXpos(companion$closedX);
         mouse.companion$setYpos(companion$closedY);
-        InputConstants.releaseMouse(
-                minecraft.getWindow(), companion$closedX, companion$closedY);
+        InputConstants.releaseMouse(minecraft.getWindow(), companion$closedX, companion$closedY);
     }
 }

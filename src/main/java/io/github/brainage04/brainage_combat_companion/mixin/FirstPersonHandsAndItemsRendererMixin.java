@@ -4,7 +4,6 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.brainage04.brainage_combat_companion.CombatCompanion;
 import io.github.brainage04.brainage_combat_companion.Cosmetic;
 import io.github.brainage04.brainage_combat_companion.LegacyHandPose;
-import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.FirstPersonHandsAndItemsRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;

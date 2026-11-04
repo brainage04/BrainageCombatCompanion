@@ -3,6 +3,7 @@ package io.github.brainage04.brainage_combat_companion;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.mojang.authlib.GameProfile;
+import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
 import io.github.brainage04.skyport_minigames.SkyportMinigames;
 import io.github.brainage04.skyport_minigames.game.CombatMode;
 import io.github.brainage04.skyport_minigames.game.GameSetting;
@@ -14,7 +15,6 @@ import io.github.brainage04.skyport_minigames.game.Minigame;
 import io.github.brainage04.skyport_minigames.game.TeamLayout;
 import io.github.brainage04.skyport_minigames.game.arena.Arena;
 import io.github.brainage04.skyport_minigames.game.arena.BoxArena;
-import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.io.IOException;
 import java.io.PrintWriter;
@@ -552,9 +552,9 @@ public final class ShapeParityClientGameTest implements FabricClientGameTest {
     }
 
     /**
-     * BM captures every gameplay rule when a match opens (since 8386bf260, so also in the shipped 26.2
-     * freeze) and the live server applies a rule change to the next match, so a mode transition stops
-     * the match and opens a new one with the same players.
+     * BM captures every gameplay rule when a match opens (since 8386bf260, so also in the shipped
+     * 26.2 freeze) and the live server applies a rule change to the next match, so a mode
+     * transition stops the match and opens a new one with the same players.
      */
     private void reopenMatch(MinecraftServer server, int combatMode) {
         if (match != null) MatchManager.stop(match);

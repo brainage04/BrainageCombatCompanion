@@ -3,7 +3,6 @@ package io.github.brainage04.brainage_combat_companion;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
 import net.minecraft.world.scores.Team;
-
 import org.jspecify.annotations.Nullable;
 
 /**

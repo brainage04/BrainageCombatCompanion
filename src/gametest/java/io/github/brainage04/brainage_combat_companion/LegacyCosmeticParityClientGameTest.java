@@ -104,8 +104,7 @@ public final class LegacyCosmeticParityClientGameTest implements FabricClientGam
                                             PoseStack actual = new PoseStack();
                                             if (!LegacyHandPose.apply(
                                                     actual,
-                                                    client.player.getMainArm()
-                                                                    == HumanoidArm.RIGHT
+                                                    client.player.getMainArm() == HumanoidArm.RIGHT
                                                             ? 1
                                                             : -1,
                                                     CombatCompanion.style17(),

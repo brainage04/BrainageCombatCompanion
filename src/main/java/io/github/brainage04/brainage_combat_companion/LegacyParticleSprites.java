@@ -102,7 +102,8 @@ public final class LegacyParticleSprites {
             try (NativeImage image = NativeImage.read(input)) {
                 patch(image);
                 Files.createDirectories(target.getParent());
-                Path temporary = Files.createTempFile(target.getParent(), "legacy_critical_hit", ".png");
+                Path temporary =
+                        Files.createTempFile(target.getParent(), "legacy_critical_hit", ".png");
                 try {
                     image.writeToFile(temporary);
                     Files.move(
@@ -152,7 +153,9 @@ public final class LegacyParticleSprites {
                 new PackSelectionConfig(true, Pack.Position.TOP, true));
     }
 
-    /** Serves exactly one generated texture; every other request falls through to the other packs. */
+    /**
+     * Serves exactly one generated texture; every other request falls through to the other packs.
+     */
     private static final class SpriteResources extends AbstractPackMetadataResources
             implements PackResources {
         private SpriteResources(PackLocationInfo location) {

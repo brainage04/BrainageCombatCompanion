@@ -19,14 +19,21 @@ final class CompanionPacks {
      */
     static Component description(String text) {
         return Component.literal(text)
-                .withStyle(style -> style.withHoverEvent(new HoverEvent.ShowText(Component.literal(text))));
+                .withStyle(
+                        style ->
+                                style.withHoverEvent(
+                                        new HoverEvent.ShowText(Component.literal(text))));
     }
 
-    /** The bundled icon {@code name} when the pack list asks for {@code pack.png}, else {@code null}. */
+    /**
+     * The bundled icon {@code name} when the pack list asks for {@code pack.png}, else {@code
+     * null}.
+     */
     static @Nullable IoSupplier<InputStream> icon(String name, String... path) {
         if (path.length != 1 || !path[0].equals("pack.png")) return null;
         String resource = ICONS + name + ".png";
-        return () -> Objects.requireNonNull(
-                CompanionPacks.class.getResourceAsStream(resource), resource);
+        return () ->
+                Objects.requireNonNull(
+                        CompanionPacks.class.getResourceAsStream(resource), resource);
     }
 }

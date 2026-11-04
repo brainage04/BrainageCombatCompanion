@@ -34,8 +34,8 @@ public final class LegacyHurtShader {
      * trace of why the hurt tint looks modern.
      *
      * <p>ShaderManager asks for the source from several worker threads at once while it compiles
-     * the entity pipelines, so it caches nothing between calls: the result depends only on
-     * {@code source}, and a source vanilla found never comes back {@code null}.
+     * the entity pipelines, so it caches nothing between calls: the result depends only on {@code
+     * source}, and a source vanilla found never comes back {@code null}.
      */
     public static String apply(String source) {
         if (source == null) return null;

@@ -8,10 +8,10 @@ import java.io.PrintWriter;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.player.RemotePlayer;
 import net.minecraft.network.protocol.game.ClientboundEntityPositionSyncPacket;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.InterpolationHandler;
 import net.minecraft.world.entity.PositionPath;
 import net.minecraft.world.entity.SteppedInterpolationHandler;
-import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 /** Exercises the actual remote-player mixin and packet receiver on the client thread. */
@@ -260,8 +260,7 @@ final class TrackingEvidence {
                         player.setPos(base);
                         client.player.connection.handleEntityPositionSync(
                                 new ClientboundEntityPositionSyncPacket(
-                                        id,
-                                        PositionPath.of(base.add(6, 0, 0)), yaw, pitch, true));
+                                        id, PositionPath.of(base.add(6, 0, 0)), yaw, pitch, true));
                         // 26.3 advances a native interpolation in Entity.commonTick (from the
                         // level's tick), not in aiStep, which only drives the legacy tracker.
                         player.commonTick();
@@ -275,8 +274,7 @@ final class TrackingEvidence {
                                         vanillaNativeResume(player, base, yaw, pitch));
                         client.player.connection.handleEntityPositionSync(
                                 new ClientboundEntityPositionSyncPacket(
-                                        id,
-                                        PositionPath.of(original), yaw, pitch, true));
+                                        id, PositionPath.of(original), yaw, pitch, true));
                         for (int step = 0; step < 3; step++) player.commonTick();
                         return failures;
                     } finally {
@@ -320,10 +318,11 @@ final class TrackingEvidence {
     }
 
     /**
-     * The position one tick of a fresh vanilla interpolation for the same path produces. This drives
-     * only vanilla's SteppedInterpolationHandler on the entity and reads the result: no Companion
-     * class, tracker or policy participates in the derivation, so the expected value follows the game
-     * rather than a constant. The scratch handler is cancelled and the entity is put back afterwards.
+     * The position one tick of a fresh vanilla interpolation for the same path produces. This
+     * drives only vanilla's SteppedInterpolationHandler on the entity and reads the result: no
+     * Companion class, tracker or policy participates in the derivation, so the expected value
+     * follows the game rather than a constant. The scratch handler is cancelled and the entity is
+     * put back afterwards.
      */
     private static Vec3 vanillaNativeResume(
             RemotePlayer player, Vec3 base, float yaw, float pitch) {

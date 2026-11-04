@@ -10,9 +10,9 @@ import net.minecraft.resources.Identifier;
  *
  * <p>They live outside {@link CombatCompanion} so a unit test can build the real mappings without a
  * client. Vanilla renders a mapping with {@code Component.translatable(mapping.getName())} and its
- * category with {@code category.label()}, which in 26.3 asks for
- * {@code key.category.<namespace>.<path>}; both strings are translation keys that need an entry in
- * every language file the mod ships.
+ * category with {@code category.label()}, which in 26.3 asks for {@code
+ * key.category.<namespace>.<path>}; both strings are translation keys that need an entry in every
+ * language file the mod ships.
  */
 final class CompanionKeys {
     static final String SETTINGS_MAPPING = "key.brainage_combat_companion.settings";

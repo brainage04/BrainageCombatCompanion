@@ -2,6 +2,7 @@ package io.github.brainage04.brainage_combat_companion;
 
 import com.mojang.authlib.GameProfile;
 import io.github.brainage04.brainage_combat.protocol.CombatStatePayload;
+import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
 import io.github.brainage04.skyport_minigames.SkyportMinigames;
 import io.github.brainage04.skyport_minigames.game.GameSetting;
 import io.github.brainage04.skyport_minigames.game.Match;
@@ -11,13 +12,13 @@ import io.github.brainage04.skyport_minigames.game.Minigames;
 import io.github.brainage04.skyport_minigames.game.SettingsStorage;
 import io.github.brainage04.skyport_minigames.game.TeamLayout;
 import io.github.brainage04.skyport_minigames.game.arena.BoxArena;
-import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.UUID;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
@@ -26,7 +27,6 @@ import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.component.UseEffects;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
@@ -261,17 +261,18 @@ public final class BmClientGameTest implements FabricClientGameTest {
                                 });
                 sprintHeld = clientSprinting && serverSprinting;
             }
-            check(
-                    sprintHeld,
-                    "Sprint did not hold before the active-use probe: " + item);
+            check(sprintHeld, "Sprint did not hold before the active-use probe: " + item);
         }
         context.getInput().releaseKey(options -> options.keyUse);
         context.getInput().holdKey(options -> options.keyUse);
         context.waitTicks(3);
-        // 26.3 lets an item forbid sprinting while it is used (USE_EFFECTS.canSprint), read here from
-        // runtime data, so the expected state is "this mode keeps sprint and the item allows it". The
+        // 26.3 lets an item forbid sprinting while it is used (USE_EFFECTS.canSprint), read here
+        // from
+        // runtime data, so the expected state is "this mode keeps sprint and the item allows it".
+        // The
         // client clears sprint for a forbidding item in LocalPlayer.aiStep, one tick after the use
-        // state arrives, so read across at most two client ticks and fail by name if neither settles.
+        // state arrives, so read across at most two client ticks and fail by name if neither
+        // settles.
         boolean sprintSettled = false;
         for (int tick = 0; tick < 2 && !sprintSettled; tick++) {
             int attempt = tick;
@@ -305,9 +306,7 @@ public final class BmClientGameTest implements FabricClientGameTest {
                                 return client.player.isSprinting() == expected;
                             });
         }
-        check(
-                sprintSettled,
-                "Active-use sprint cancellation did not follow mode: " + item);
+        check(sprintSettled, "Active-use sprint cancellation did not follow mode: " + item);
         // The previous item's own release (a fired bow) can still land; start the click check from
         // full health so it measures only the discarded click.
         server.runOnServer(
@@ -321,7 +320,8 @@ public final class BmClientGameTest implements FabricClientGameTest {
                 client -> {
                     // Holding the synthetic keys once is not enough while a match is starting:
                     // Gui.setScreen calls KeyMapping.releaseAll and MouseHandler.grabMouse calls
-                    // KeyMapping.setAll, both of which re-read the real device and clear a synthetic
+                    // KeyMapping.setAll, both of which re-read the real device and clear a
+                    // synthetic
                     // hold, so keep the use, forward and sprint keys asserted until the server
                     // confirms the use.
                     client.options.keyUse.setDown(true);
@@ -414,8 +414,7 @@ public final class BmClientGameTest implements FabricClientGameTest {
                     // client could order freely is the local swing, which must already be running
                     // when the attack goes out in a legacy match and must not be in a modern one.
                     check(
-                            PacketAudit.attackOrder.equals(
-                                    java.util.List.of("attack", "swing")),
+                            PacketAudit.attackOrder.equals(java.util.List.of("attack", "swing")),
                             "Wrong ordinary entity-attack packet order: "
                                     + PacketAudit.attackOrder);
                     check(
@@ -503,9 +502,9 @@ public final class BmClientGameTest implements FabricClientGameTest {
     }
 
     /**
-     * BM captures every gameplay rule when a match opens (since 8386bf260, so also in the shipped 26.2
-     * freeze) and the live server applies a rule change to the next match, so a different combat mode
-     * needs a fresh match: stop the open one, set the rule, open a new one.
+     * BM captures every gameplay rule when a match opens (since 8386bf260, so also in the shipped
+     * 26.2 freeze) and the live server applies a rule change to the next match, so a different
+     * combat mode needs a fresh match: stop the open one, set the rule, open a new one.
      */
     void reopenForMode(MinecraftServer server, int value) {
         closeMatch(server);

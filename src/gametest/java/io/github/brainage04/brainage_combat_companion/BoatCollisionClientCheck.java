@@ -1,5 +1,6 @@
 package io.github.brainage04.brainage_combat_companion;
 
+import java.util.UUID;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
 import net.minecraft.core.BlockPos;
@@ -14,8 +15,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.scores.PlayerTeam;
 import net.minecraft.world.scores.Scoreboard;
 import net.minecraft.world.scores.Team;
-
-import java.util.UUID;
 
 /**
  * The player's own boat, driven by the real client on a packed-ice strip, with the teams BM sends
@@ -153,8 +152,9 @@ final class BoatCollisionClientCheck {
                     var ghostBefore = ghost.getDeltaMovement();
                     own.push(ghost);
                     // Vanilla can push only the unoccupied boat while the player's boat is ridden.
-                    boolean pushed = !own.getDeltaMovement().equals(before)
-                            || !ghost.getDeltaMovement().equals(ghostBefore);
+                    boolean pushed =
+                            !own.getDeltaMovement().equals(before)
+                                    || !ghost.getDeltaMovement().equals(ghostBefore);
                     check(
                             pushed != passesThrough,
                             "Boat shove disagrees with the independent collision policy");

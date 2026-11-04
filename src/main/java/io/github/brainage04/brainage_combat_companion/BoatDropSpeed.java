@@ -8,8 +8,9 @@ import org.slf4j.LoggerFactory;
 
 /**
  * The share of vanilla's air loss the server asked this client's own race boat to take ({@code
- * boat_air_drag}; 0 keeps the take-off speed, 100 is vanilla): a boat moves on its driver's client, so this client, not the server, is where
- * the setting can change the fall instead of only the landing.
+ * boat_air_drag}; 0 keeps the take-off speed, 100 is vanilla): a boat moves on its driver's client,
+ * so this client, not the server, is where the setting can change the fall instead of only the
+ * landing.
  *
  * <p>The arithmetic is Skyport Minigames' own landing model, applied every tick in the air instead
  * of once on the landing: a boat keeps {@link #AIR_DRAG} of its horizontal speed a tick in the air,

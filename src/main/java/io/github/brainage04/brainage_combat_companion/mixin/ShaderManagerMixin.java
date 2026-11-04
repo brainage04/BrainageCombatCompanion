@@ -2,7 +2,6 @@ package io.github.brainage04.brainage_combat_companion.mixin;
 
 import com.mojang.renderpearl.api.pipeline.ShaderType;
 import io.github.brainage04.brainage_combat_companion.LegacyHurtShader;
-import net.minecraft.client.renderer.ShaderManager;
 import net.minecraft.resources.Identifier;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;

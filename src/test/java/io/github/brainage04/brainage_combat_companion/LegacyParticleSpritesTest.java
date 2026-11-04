@@ -41,7 +41,8 @@ class LegacyParticleSpritesTest {
             LegacyParticleSprites.patch(image);
             int[] once = new int[image.getWidth() * image.getHeight()];
             for (int y = 0; y < image.getHeight(); y++) {
-                for (int x = 0; x < image.getWidth(); x++) once[x + y * image.getWidth()] = image.getPixel(x, y);
+                for (int x = 0; x < image.getWidth(); x++)
+                    once[x + y * image.getWidth()] = image.getPixel(x, y);
             }
             LegacyParticleSprites.patch(image);
             for (int y = 0; y < image.getHeight(); y++) {

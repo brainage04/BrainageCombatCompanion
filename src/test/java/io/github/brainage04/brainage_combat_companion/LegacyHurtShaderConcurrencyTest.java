@@ -16,9 +16,9 @@ import java.util.concurrent.Future;
 import org.junit.jupiter.api.Test;
 
 /**
- * ShaderManager compiles pipelines on the worker pool, so several threads ask ShaderManagerMixin for
- * the entity fragment source at once on every resource reload. Each must get the patched form of
- * the source it was handed: a cache shared between them once returned {@code null} on the first
+ * ShaderManager compiles pipelines on the worker pool, so several threads ask ShaderManagerMixin
+ * for the entity fragment source at once on every resource reload. Each must get the patched form
+ * of the source it was handed: a cache shared between them once returned {@code null} on the first
  * load and failed the reload ("Couldn't find source for FRAGMENT shader (minecraft:core/entity)").
  */
 class LegacyHurtShaderConcurrencyTest {
@@ -46,8 +46,12 @@ class LegacyHurtShaderConcurrencyTest {
                 }
                 for (Future<String> result : results) {
                     String patched = result.get();
-                    assertNotNull(patched, "round " + round + ": a source vanilla found came back null");
-                    assertEquals(expected, patched, "round " + round + ": patched another reload's source");
+                    assertNotNull(
+                            patched, "round " + round + ": a source vanilla found came back null");
+                    assertEquals(
+                            expected,
+                            patched,
+                            "round " + round + ": patched another reload's source");
                 }
             }
         } finally {

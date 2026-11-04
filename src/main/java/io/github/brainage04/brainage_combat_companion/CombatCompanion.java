@@ -72,8 +72,7 @@ public final class CombatCompanion implements ClientModInitializer {
                         context.player().lerpMotion(payload.movement());
                     }
                 });
-        KeyMapping settings =
-                KeyMappingHelper.registerKeyMapping(CompanionKeys.settingsMapping());
+        KeyMapping settings = KeyMappingHelper.registerKeyMapping(CompanionKeys.settingsMapping());
         ClientTickEvents.END_CLIENT_TICK.register(
                 client -> {
                     LegacySounds.tick(client);

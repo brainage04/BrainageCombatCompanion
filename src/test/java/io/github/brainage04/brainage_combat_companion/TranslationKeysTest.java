@@ -21,9 +21,9 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Vanilla renders a key mapping with {@code Component.translatable(mapping.getName())} and its
- * category with {@code category.label()}, which in 26.3 asks the language file for
- * {@code key.category.<namespace>.<path>}. A key without an entry is shown to the player as the raw
- * key string, which is what the Controls screen did for the companion's category.
+ * category with {@code category.label()}, which in 26.3 asks the language file for {@code
+ * key.category.<namespace>.<path>}. A key without an entry is shown to the player as the raw key
+ * string, which is what the Controls screen did for the companion's category.
  */
 final class TranslationKeysTest {
     @Test
@@ -46,9 +46,10 @@ final class TranslationKeysTest {
         Map<String, String> unused = new TreeMap<>();
         englishEntries()
                 .keySet()
-                .forEach(key -> {
-                    if (!used.containsKey(key)) unused.put(key, "stale or misspelled");
-                });
+                .forEach(
+                        key -> {
+                            if (!used.containsKey(key)) unused.put(key, "stale or misspelled");
+                        });
         assertTrue(unused.isEmpty(), "en_us.json carries: " + unused);
     }
 
