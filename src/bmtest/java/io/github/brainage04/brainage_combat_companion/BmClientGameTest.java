@@ -235,7 +235,6 @@ public final class BmClientGameTest implements FabricClientGameTest {
                         cookie.gameProfile(),
                         cookie.clientInformation());
         var connection = new Connection(PacketFlow.SERVERBOUND);
-        // This recorded vanilla client remains connected throughout the screenshot sequence.
         channel =
                 new EmbeddedChannel(
                         new io.netty.channel.ChannelOutboundHandlerAdapter() {

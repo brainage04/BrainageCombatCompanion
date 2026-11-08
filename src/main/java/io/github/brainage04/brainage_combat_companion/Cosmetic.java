@@ -1,6 +1,5 @@
 package io.github.brainage04.brainage_combat_companion;
 
-/** These switches never grant network or input capabilities. */
 public enum Cosmetic {
     BLOCK_HIT("Block-hit and sword blocking pose"),
     COOLDOWN_HUD("Hide attack indicator and empty-bar flash"),

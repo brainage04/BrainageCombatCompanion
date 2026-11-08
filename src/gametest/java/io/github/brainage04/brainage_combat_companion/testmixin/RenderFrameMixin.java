@@ -8,7 +8,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Only the GameTest jar contains this fixed-time screenshot fixture. */
 @Mixin(GameRenderer.class)
 abstract class RenderFrameMixin {
     @Inject(method = "extract", at = @At("HEAD"))

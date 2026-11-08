@@ -75,7 +75,6 @@ public final class LegacyHandPose {
         }
         float visualSwing = Math.max(swing, CombatCompanion.SWING.progress(partial));
         if (blocking) {
-            // The blocking transform remains active throughout a separate visual swing.
             arc(pose, sign, visualSwing, old ? 0.65F : 0.35F);
             pose.translate(sign * -0.14F, 0.08F, 0.14F);
             pose.mulPose(Axis.XP.rotationDegrees(-102.25F));

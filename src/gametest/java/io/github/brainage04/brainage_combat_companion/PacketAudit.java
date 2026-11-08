@@ -1,6 +1,5 @@
 package io.github.brainage04.brainage_combat_companion;
 
-/** Test-only counters, never packaged in the release client. */
 public final class PacketAudit {
     public static int attacks;
     public static int swings;
