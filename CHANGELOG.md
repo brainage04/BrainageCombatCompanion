@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.0
 
 - Follow modern combat's new name, `26.3` (Skyport Minigames names its modern mode by the Minecraft version it plays). The combat state payload carries `26.3` (shared protocol 1.7.0), and the legacy rules now key on the modes named `1.8` and `1.7` instead of on "anything that is not modern", so a name the Companion has not been taught can never be treated as legacy. A server still sending the old `26.2` name has its payload refused, exactly as any unsupported mode is.
 
