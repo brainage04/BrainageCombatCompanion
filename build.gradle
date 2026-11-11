@@ -1,30 +1,55 @@
 import org.gradle.api.attributes.LibraryElements
 
 plugins {
-    id 'io.github.brainage04.fabric-mod-conventions' version '3.0.1'
-    id 'io.github.brainage04.java-quality-conventions' version '3.0.1'
-    id 'io.github.brainage04.production-gametests' version '3.0.1'
-    id 'io.github.brainage04.client-gametest-recorder' version '3.0.1'
+    id 'io.github.brainage04.fabric-mod-conventions' version "${minecraftmodconventions_version}"
+    id 'io.github.brainage04.java-quality-conventions' version "${minecraftmodconventions_version}"
+    id 'io.github.brainage04.production-gametests' version "${minecraftmodconventions_version}"
+    id 'io.github.brainage04.client-gametest-recorder' version "${minecraftmodconventions_version}"
+    id 'io.github.brainage04.workspace-dependencies' version "${minecraftmodconventions_version}"
+}
+// The protocol is its own project with its own Minecraft line, consumed as a locally published
+// artifact exactly as the fleet consumes HudRendererLib: ../brainage-combat-protocol must have run
+// `./gradlew publish` for this Minecraft version (tools/README-protocol.md), and Maven Central is
+// only a fallback for a real release.
+workspaceDependencies {
+    siblingMaven('brainage-combat-protocol') {
+        coordinate = "io.github.brainage04:brainage-combat-protocol:${protocol_version}"
+    }
 }
 repositories {
     maven { url = 'https://maven.terraformersmc.com/releases/' }
 }
+fabricModConventions.additionalFabricModJsonProperties.add('protocol_range')
 dependencies {
-    implementation 'io.github.brainage04:brainage-combat-protocol:1.0.0'
-    include 'io.github.brainage04:brainage-combat-protocol:1.0.0'
-    compileOnly('com.terraformersmc:modmenu:20.0.1') { exclude group: 'net.fabricmc.fabric-api' }
+    implementation "io.github.brainage04:brainage-combat-protocol:${protocol_version}"
+    include "io.github.brainage04:brainage-combat-protocol:${protocol_version}"
+    compileOnly("com.terraformersmc:modmenu:${modmenu_version}") { exclude group: 'net.fabricmc.fabric-api' }
     testImplementation 'org.junit.jupiter:junit-jupiter:5.13.4'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 productionGameTests.includeServer = false
 
 
-def withBm = providers.gradleProperty('withBmTests').map(Boolean::parseBoolean).getOrElse(false)
+def withShape = providers.gradleProperty('withShapeTests').map(Boolean::parseBoolean).getOrElse(false)
+def withBotShape = providers.gradleProperty('withBotShapeTests').map(Boolean::parseBoolean).getOrElse(false)
+def withVelocity = providers.gradleProperty('withVelocityTests').map(Boolean::parseBoolean).getOrElse(false)
+def withMovement = providers.gradleProperty('withMovementTests').map(Boolean::parseBoolean).getOrElse(false)
+def withReach = providers.gradleProperty('withReachTests').map(Boolean::parseBoolean).getOrElse(false)
+def withPrediction = providers.gradleProperty('withPredictionTests').map(Boolean::parseBoolean).getOrElse(false)
+def withSwim = providers.gradleProperty('withSwimTests').map(Boolean::parseBoolean).getOrElse(false)
+def withPhysics = providers.gradleProperty('withPhysicsTests').map(Boolean::parseBoolean).getOrElse(false)
+def withRod = providers.gradleProperty('withRodTests').map(Boolean::parseBoolean).getOrElse(false)
+def withParticles = providers.gradleProperty('withParticleTests').map(Boolean::parseBoolean).getOrElse(false)
+def withParticleSprites = providers.gradleProperty('withParticleSpriteTests').map(Boolean::parseBoolean).getOrElse(false)
+def withCosmeticParity = providers.gradleProperty('withCosmeticParityTests').map(Boolean::parseBoolean).getOrElse(false)
+def withInputTests = providers.gradleProperty('withInputTests').map(Boolean::parseBoolean).getOrElse(false)
+def withEatSwingBm = providers.gradleProperty('withEatSwingBmTests').map(Boolean::parseBoolean).getOrElse(false)
+def withBm = withSwim || withEatSwingBm || withBotShape || withPhysics || withShape || withPrediction || withReach || withMovement || withVelocity || providers.gradleProperty('withBmTests').map(Boolean::parseBoolean).getOrElse(false)
 if (withBm) {
     sourceSets.gametest.java.srcDir('src/bmtest/java')
     dependencies {
         // BM's release jar merges common classes; its classes-directory variant does not.
-        gametestCompileOnly('io.github.brainage04.brainage_minigames:brainage_minigames:1.0.0') {
+        gametestCompileOnly('io.github.brainage04.skyport_minigames:skyport_minigames:1.0.0') {
             attributes {
                 attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements, LibraryElements.JAR))
             }
@@ -33,20 +58,149 @@ if (withBm) {
             gametestRuntimeOnly files(providers.gradleProperty('bmRuntimeJar').get())
             productionRuntimeMods files(providers.gradleProperty('bmRuntimeJar').get())
         } else {
-            gametestRuntimeOnly 'io.github.brainage04.brainage_minigames:brainage_minigames:1.0.0'
-            productionRuntimeMods 'io.github.brainage04.brainage_minigames:brainage_minigames:1.0.0'
+            gametestRuntimeOnly 'io.github.brainage04.skyport_minigames:skyport_minigames:1.0.0'
+            productionRuntimeMods 'io.github.brainage04.skyport_minigames:skyport_minigames:1.0.0'
         }
+        // Skyport Minigames declares procedural_dungeon as a hard dependency, so every lane that
+        // loads BM must load that jar too. Take -PpdRuntimeJar when given, else the jar the BM
+        // checkout's own gitMod build already produced (MinecraftModConventions keeps it under
+        // .gradle/minecraftmodconventions/git-mods/ProceduralDungeon/<commit>/build/libs).
+        def pdJar = null
+        if (providers.gradleProperty('pdRuntimeJar').isPresent()) {
+            pdJar = file(providers.gradleProperty('pdRuntimeJar').get())
+        } else if (providers.gradleProperty('bmCheckout').isPresent()) {
+            def produced = fileTree("${providers.gradleProperty('bmCheckout').get()}/.gradle/minecraftmodconventions/git-mods/ProceduralDungeon") {
+                include '*/build/libs/procedural_dungeon-*.jar'
+                exclude '*/build/libs/*-neoforge-*.jar'
+            }.files.findAll { it.isFile() }
+            pdJar = produced ? produced.max { it.lastModified() } : null
+        }
+        if (pdJar == null || !pdJar.isFile()) {
+            throw new GradleException(
+                    'The bm lanes load Skyport Minigames, which depends on procedural_dungeon: pass '
+                            + '-PpdRuntimeJar=<jar>, or a -PbmCheckout whose ProceduralDungeon gitMod build exists.')
+        }
+        gametestRuntimeOnly files(pdJar)
+        productionRuntimeMods files(pdJar)
     }
 }
-def testProfile = withBm ? (providers.gradleProperty('bmRuntimeJar').isPresent() ? 'bm-baseline' : 'bm') : 'nonbm'
+if (withBotShape) {
+    sourceSets.gametest.java.srcDir('src/bottest/java')
+    sourceSets.gametest.resources.srcDir('src/bottest/resources')
+    dependencies {
+        gametestCompileOnly files(providers.gradleProperty('sbRuntimeJar').get())
+        gametestRuntimeOnly files(providers.gradleProperty('sbRuntimeJar').get())
+        productionRuntimeMods files(providers.gradleProperty('sbRuntimeJar').get())
+    }
+}
+def withWeaponPoseTests = providers.gradleProperty('withWeaponPoseTests').map(Boolean::parseBoolean).getOrElse(false)
+def testProfile = withSwim ? 'swim' : withEatSwingBm ? 'eat-swing-bm' : withBotShape ? 'bot-shape' : withCosmeticParity ? 'cosmetic-parity' : withInputTests ? 'input' : withWeaponPoseTests ? 'weapon-pose' : withParticleSprites ? 'particle-sprites' : withParticles ? 'particles' : withRod ? 'rodline' : withPhysics ? 'physics' : withShape ? 'shape' : withPrediction ? 'prediction' : withReach ? 'reach' : withMovement ? 'movement' : withVelocity ? 'velocity' : withBm ? (providers.gradleProperty('bmRuntimeJar').isPresent() ? 'bm-baseline' : 'bm') : 'nonbm'
+def testEntrypoint = withSwim ? 'SwimParityClientGameTest' : withEatSwingBm ? 'EatSwingBmClientGameTest' : withBotShape ? 'BotShapeClientGameTest' : withCosmeticParity ? 'LegacyCosmeticParityClientGameTest' : withInputTests ? 'UseWhileMiningClientGameTest' : withWeaponPoseTests ? 'LegacyWeaponPoseClientGameTest' : withParticleSprites ? 'LegacyParticleSpriteClientGameTest' : withParticles ? 'LegacyParticleClientGameTest' : withRod ? 'LegacyRodLineClientGameTest' : withPhysics ? 'PhysicsParityClientGameTest' : withShape ? 'ShapeParityClientGameTest' : withPrediction ? 'PredictionParityClientGameTest' : withReach ? 'ReachParityClientGameTest' : withMovement ? 'MovementParityClientGameTest' : withVelocity ? 'VelocityParityClientGameTest' : withBm ? 'BmClientGameTest' : 'CosmeticOnlyClientGameTest'
 productionGameTests.clientRunDir = layout.buildDirectory.dir("run/${testProfile}")
 productionGameTests.clientJvmArgs.add('-Xmx4G')
 productionGameTests.clientJvmArgs.add("-Dcompanion.evidence=${file('evidence/screenshots').absolutePath}")
+if (providers.gradleProperty('weaponPosePack').isPresent()) {
+    productionGameTests.clientJvmArgs.add("-Dcompanion.weaponPosePack=${providers.gradleProperty('weaponPosePack').get()}")
+}
 productionGameTests.clientProgramArgs.addAll(['--width', '1280', '--height', '720'])
 tasks.named('processGametestResources') {
-    inputs.property 'testEntrypoint', withBm ? 'BmClientGameTest' : 'CosmeticOnlyClientGameTest'
+    inputs.property 'testEntrypoint', testEntrypoint
+    inputs.property 'withBotShape', withBotShape
     filesMatching('fabric.mod.json') {
         expand(mod_id: mod_id, mod_version: mod_version, mod_name: mod_name,
-                testEntrypoint: withBm ? 'BmClientGameTest' : 'CosmeticOnlyClientGameTest')
+                testEntrypoint: testEntrypoint)
+        if (withBotShape) filter { line -> line.replace('"brainage_combat_companion.test.mixins.json"]', '"brainage_combat_companion.test.mixins.json", "brainage_combat_companion.bot-shape.test.mixins.json"]') }
     }
+}
+
+// B3: the protocol version nested in the release jar and the one fabric.mod.json declares must
+// agree. Gradle substitution used to make them silently independent, so a protocol bump could ship
+// a jar whose declared dependency was wrong and only the manual SHA script would notice.
+tasks.register('verifyNestedProtocol') {
+    group = 'verification'
+    description = 'Checks the nested brainage_combat_protocol jar against fabric.mod.json and protocol_version.'
+    // Loom 1.19 nests `include` dependencies into the mod jar itself; older Loom used remapJar.
+    def archiveTask = tasks.names.contains('remapJar') ? tasks.named('remapJar') : tasks.named('jar')
+    dependsOn archiveTask
+    def jarFile = archiveTask.flatMap { it.archiveFile }
+    def expectedVersion = providers.gradleProperty('protocol_version')
+    inputs.file(jarFile)
+    inputs.property('protocol_version', expectedVersion)
+    doLast {
+        def archive = new java.util.zip.ZipFile(jarFile.get().asFile)
+        try {
+            def parent = new groovy.json.JsonSlurper().parseText(archive.getInputStream(archive.getEntry('fabric.mod.json')).text)
+            def declared = parent.depends?.brainage_combat_protocol
+            if (declared == null) {
+                throw new GradleException('fabric.mod.json does not declare a brainage_combat_protocol dependency')
+            }
+            def nested = []
+            (parent.jars ?: []).each { entry ->
+                // ZipFile cannot read a stream, so spill the nested jar to a temporary file.
+                def temporary = java.nio.file.Files.createTempFile('nested-protocol', '.jar')
+                try {
+                    java.nio.file.Files.write(temporary, archive.getInputStream(archive.getEntry(entry.file)).bytes)
+                    def inner = new java.util.zip.ZipFile(temporary.toFile())
+                    try {
+                        def child = new groovy.json.JsonSlurper().parseText(inner.getInputStream(inner.getEntry('fabric.mod.json')).text)
+                        if (child.id == 'brainage_combat_protocol') nested.add(child.version)
+                    } finally {
+                        inner.close()
+                    }
+                } finally {
+                    java.nio.file.Files.deleteIfExists(temporary)
+                }
+            }
+            if (nested.size() != 1) {
+                throw new GradleException("Expected exactly one nested brainage_combat_protocol, found ${nested}")
+            }
+            String version = nested[0]
+            if (version != expectedVersion.get()) {
+                throw new GradleException("Nested protocol ${version} is not the version this build depends on (${expectedVersion.get()})")
+            }
+            if (!protocolSatisfies(version, declared)) {
+                throw new GradleException("Nested protocol ${version} does not satisfy fabric.mod.json's declared dependency '${declared}'")
+            }
+            logger.lifecycle("Nested protocol ${version} satisfies '${declared}'")
+        } finally {
+            archive.close()
+        }
+    }
+}
+tasks.named('check') { dependsOn tasks.named('verifyNestedProtocol') }
+
+/**
+ * Whether a protocol version (dot-separated numbers, an optional fabrication suffix after '+') lies
+ * inside a declaration of Maven-style bounds such as ">=1.3.0 <2", a bare exact version, or one
+ * bound. Fabric accepts the same shapes in a mod dependency.
+ */
+static boolean protocolSatisfies(String version, String declared) {
+    List<Integer> numbers = protocolNumbers(version)
+    declared.trim().split(/\s+/).every { bound ->
+        def matcher = bound =~ /^(>=|<=|>|<|=)?(\d+(?:\.\d+)*)$/
+        if (!matcher.matches()) throw new GradleException("Unsupported protocol dependency bound '${bound}' in '${declared}'")
+        int comparison = protocolCompare(numbers, protocolNumbers(matcher[0][2]))
+        switch (matcher[0][1] ?: '=') {
+            case '>=': return comparison >= 0
+            case '<=': return comparison <= 0
+            case '>': return comparison > 0
+            case '<': return comparison < 0
+            default: return comparison == 0
+        }
+    }
+}
+
+static List<Integer> protocolNumbers(String version) {
+    String numeric = version.contains('+') ? version.substring(0, version.indexOf('+')) : version
+    List<Integer> numbers = numeric.tokenize('.').collect { it as int }
+    while (numbers.size() < 3) numbers.add(0)
+    return numbers.take(3)
+}
+
+static int protocolCompare(List<Integer> left, List<Integer> right) {
+    for (int index = 0; index < 3; index++) {
+        int comparison = left[index] <=> right[index]
+        if (comparison != 0) return comparison
+    }
+    return 0
 }

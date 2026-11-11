@@ -9,12 +9,11 @@ import java.util.EnumSet;
 import java.util.Properties;
 import org.slf4j.LoggerFactory;
 
-/**
- * Only cosmetic preferences are persisted. Server capabilities are deliberately not serializable.
- */
+/** Local presentation and download preferences. Server capabilities are never persisted. */
 public final class CompanionConfig {
     private final EnumSet<Cosmetic> cosmetics = EnumSet.noneOf(Cosmetic.class);
     private boolean style17;
+    private boolean downloadLegacySounds;
     private final Path path;
 
     public CompanionConfig(Path path) {
@@ -28,6 +27,8 @@ public final class CompanionConfig {
         try (Reader reader = Files.newBufferedReader(path)) {
             properties.load(reader);
             style17 = properties.getProperty("style", "1.8").equals("1.7");
+            downloadLegacySounds =
+                    Boolean.parseBoolean(properties.getProperty("downloadLegacySounds", "false"));
             for (Cosmetic feature : Cosmetic.values()) {
                 if (properties.getProperty(feature.name(), "false").equals("true"))
                     cosmetics.add(feature);
@@ -42,6 +43,7 @@ public final class CompanionConfig {
     public void save() {
         Properties properties = new Properties();
         properties.setProperty("style", style17 ? "1.7" : "1.8");
+        properties.setProperty("downloadLegacySounds", Boolean.toString(downloadLegacySounds));
         for (Cosmetic feature : Cosmetic.values())
             properties.setProperty(feature.name(), Boolean.toString(enabled(feature)));
         try {
@@ -71,6 +73,14 @@ public final class CompanionConfig {
 
     public void toggleStyle() {
         style17 = !style17;
+    }
+
+    public boolean downloadLegacySounds() {
+        return downloadLegacySounds;
+    }
+
+    public void setDownloadLegacySounds(boolean enabled) {
+        downloadLegacySounds = enabled;
     }
 
     public void reset() {

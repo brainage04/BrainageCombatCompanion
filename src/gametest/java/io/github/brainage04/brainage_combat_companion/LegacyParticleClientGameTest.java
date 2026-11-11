@@ -1,0 +1,303 @@
+package io.github.brainage04.brainage_combat_companion;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
+import java.io.IOException;
+import java.io.PrintWriter;
+import java.io.UncheckedIOException;
+import java.lang.reflect.Field;
+import java.nio.file.Files;
+import java.util.Objects;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.particle.Particle;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.world.level.block.Blocks;
+
+/** Records the actual particle factory and ticker with fixed post-construction states. */
+@SuppressWarnings("UnstableApiUsage")
+public final class LegacyParticleClientGameTest implements FabricClientGameTest {
+    @Override
+    public void runTest(ClientGameTestContext context) {
+        ClientGameTestServers.withDedicatedServer(
+                context,
+                CosmeticOnlyClientGameTest.localServerProperties(),
+                "Legacy critical particle lifecycle",
+                server ->
+                        context.runOnClient(
+                                client -> {
+                                    var output =
+                                            client.gameDirectory
+                                                    .toPath()
+                                                    .resolve("legacy-particles.jsonl");
+                                    int differences = 0;
+                                    try (var trace =
+                                            new PrintWriter(Files.newBufferedWriter(output))) {
+                                        BlockPos floor = client.player.blockPosition().below();
+                                        for (int x = -2; x <= 2; x++) {
+                                            for (int z = -2; z <= 2; z++) {
+                                                client.level.setBlock(
+                                                        floor.offset(x, 0, z),
+                                                        Blocks.STONE.defaultBlockState(),
+                                                        3);
+                                            }
+                                        }
+                                        for (String mode : new String[] {"1.8", "1.7", "26.3"}) {
+                                            CombatCompanion.POLICY.reset();
+                                            CombatCompanion.CONFIG.reset();
+                                            boolean legacy = !mode.equals("26.3");
+                                            if (legacy)
+                                                for (Cosmetic feature : Cosmetic.values())
+                                                    CombatCompanion.CONFIG.toggle(feature);
+                                            if (mode.equals("1.7"))
+                                                CombatCompanion.CONFIG.toggleStyle();
+                                            for (boolean enchanted : new boolean[] {false, true}) {
+                                                for (boolean ground : new boolean[] {false, true}) {
+                                                    double x = floor.getX() + 0.5;
+                                                    double bottom = floor.getY() + 1.0;
+                                                    double yOffset =
+                                                            mode.equals("1.7") ? (double) 0.1F : 0;
+                                                    double y =
+                                                            bottom
+                                                                    + yOffset
+                                                                    + (ground ? 0.01 : 2.0);
+                                                    double z = floor.getZ() + 0.5;
+                                                    Particle particle =
+                                                            Objects.requireNonNull(
+                                                                    client.particleEngine
+                                                                            .createParticle(
+                                                                                    enchanted
+                                                                                            ? ParticleTypes
+                                                                                                    .ENCHANTED_HIT
+                                                                                            : ParticleTypes
+                                                                                                    .CRIT,
+                                                                                    x,
+                                                                                    y,
+                                                                                    z,
+                                                                                    0,
+                                                                                    0,
+                                                                                    0));
+                                                    double initialGreenBlueRatio =
+                                                            number(particle, "gCol")
+                                                                    / number(particle, "bCol");
+                                                    double expectedGreenBlueRatio =
+                                                            0.96
+                                                                    / 0.9
+                                                                    * (enchanted
+                                                                            ? legacy ? 0.6 : 0.8
+                                                                            : 1);
+                                                    boolean initialColorsMatch =
+                                                            Math.abs(
+                                                                            initialGreenBlueRatio
+                                                                                    - expectedGreenBlueRatio)
+                                                                    < 1.0E-6;
+                                                    particle.setPos(x, y, z);
+                                                    particle.setParticleSpeed(
+                                                            0.04, ground ? -0.03 : 0.07, -0.03);
+                                                    particle.setLifetime(6);
+                                                    set(particle, "age", 0);
+                                                    set(particle, "removed", false);
+                                                    set(particle, "onGround", false);
+                                                    set(particle, "rCol", 0.7F);
+                                                    set(particle, "gCol", 0.7F);
+                                                    set(particle, "bCol", 0.7F);
+                                                    double dx = 0.04,
+                                                            dy = ground ? -0.03 : 0.07,
+                                                            dz = -0.03;
+                                                    float green = 0.7F, blue = 0.7F;
+                                                    for (int tick = 1; tick <= 7; tick++) {
+                                                        if (legacy) {
+                                                            x += dx;
+                                                            double wanted = y + dy;
+                                                            boolean landed =
+                                                                    wanted < bottom + yOffset;
+                                                            y = Math.max(bottom + yOffset, wanted);
+                                                            z += dz;
+                                                            green = (float) ((double) green * 0.96);
+                                                            blue = (float) ((double) blue * 0.9);
+                                                            if (landed) dy = 0;
+                                                            dx *= (double) 0.7F;
+                                                            dy *= (double) 0.7F;
+                                                            dz *= (double) 0.7F;
+                                                            dy -= (double) 0.02F;
+                                                            if (landed) {
+                                                                dx *= (double) 0.7F;
+                                                                dz *= (double) 0.7F;
+                                                            }
+                                                        } else if (tick <= 6) {
+                                                            dy -= 0.04 * 0.5F;
+                                                            x += dx;
+                                                            y += dy;
+                                                            z += dz;
+                                                            dx *= (double) 0.7F;
+                                                            dy *= (double) 0.7F;
+                                                            dz *= (double) 0.7F;
+                                                        }
+                                                        if (!legacy) {
+                                                            green *= 0.96F;
+                                                            blue *= 0.9F;
+                                                        }
+                                                        particle.tick();
+                                                        double[] expected = {
+                                                            x,
+                                                            y,
+                                                            z,
+                                                            dx,
+                                                            dy,
+                                                            dz,
+                                                            green,
+                                                            blue,
+                                                            tick >= 7 ? 1 : 0
+                                                        };
+                                                        double[] observed = {
+                                                            number(particle, "x"),
+                                                            number(particle, "y"),
+                                                            number(particle, "z"),
+                                                            number(particle, "xd"),
+                                                            number(particle, "yd"),
+                                                            number(particle, "zd"),
+                                                            number(particle, "gCol"),
+                                                            number(particle, "bCol"),
+                                                            (boolean) get(particle, "removed")
+                                                                    ? 1
+                                                                    : 0
+                                                        };
+                                                        boolean matches =
+                                                                tick != 1 || initialColorsMatch;
+                                                        for (int index = 0;
+                                                                index < expected.length;
+                                                                index++) {
+                                                            if (Math.abs(
+                                                                            expected[index]
+                                                                                    - observed[
+                                                                                            index])
+                                                                    > 1.0E-12) matches = false;
+                                                        }
+                                                        JsonObject row = new JsonObject();
+                                                        row.add(
+                                                                "origin",
+                                                                vector(
+                                                                        new double[] {
+                                                                            floor.getX() + 0.5,
+                                                                            bottom,
+                                                                            floor.getZ() + 0.5
+                                                                        }));
+                                                        row.addProperty("mode", mode);
+                                                        row.addProperty(
+                                                                "kind",
+                                                                enchanted
+                                                                        ? "enchanted-hit"
+                                                                        : "crit");
+                                                        row.addProperty("ground", ground);
+                                                        row.addProperty("tick", tick);
+                                                        row.addProperty("matches", matches);
+                                                        row.addProperty(
+                                                                "initialGreenBlueRatio",
+                                                                initialGreenBlueRatio);
+                                                        row.addProperty(
+                                                                "expectedInitialGreenBlueRatio",
+                                                                expectedGreenBlueRatio);
+                                                        row.addProperty(
+                                                                "initialColorsMatch",
+                                                                initialColorsMatch);
+                                                        row.add("expected", vector(expected));
+                                                        row.add("observed", vector(observed));
+                                                        trace.println(row);
+                                                        if (!matches) differences++;
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    } catch (IOException exception) {
+                                        throw new UncheckedIOException(exception);
+                                    } finally {
+                                        CombatCompanion.CONFIG.reset();
+                                        CombatCompanion.POLICY.reset();
+                                    }
+                                    if (differences != 0)
+                                        throw new AssertionError(
+                                                "Historical critical particle lifecycle differs: "
+                                                        + differences);
+                                }));
+        RenderEvidence.prepareCapture(context);
+        for (int scale = 2; scale <= 3; scale++) {
+            final int guiScale = scale;
+            context.runOnClient(
+                    client -> {
+                        client.options.guiScale().set(guiScale);
+                        client.resizeGui();
+                        var screen = new CompanionScreen(null);
+                        client.gui.setScreen(screen);
+                        int previousBottom = 70;
+                        for (var child : screen.children()) {
+                            if (!(child instanceof AbstractWidget widget)) continue;
+                            if (widget.getY() < previousBottom
+                                    || widget.getY() + widget.getHeight() > screen.height - 8
+                                    || widget.getX() < 0
+                                    || widget.getX() + widget.getWidth() > screen.width
+                                    || widget.getHeight() < client.font.lineHeight + 2
+                                    || client.font.width(widget.getMessage())
+                                            > widget.getWidth() - 6)
+                                throw new AssertionError(
+                                        "Companion setting does not fit "
+                                                + screen.width
+                                                + "x"
+                                                + screen.height
+                                                + ": "
+                                                + widget.getMessage().getString());
+                            previousBottom = widget.getY() + widget.getHeight();
+                        }
+                    });
+            context.waitTicks(2);
+            RenderEvidence.shot(context, "legacy-particle-settings-scale-" + scale);
+        }
+        context.runOnClient(
+                client -> {
+                    client.gui.setScreen(null);
+                    client.options.guiScale().set(2);
+                    client.resizeGui();
+                });
+    }
+
+    private static JsonArray vector(double[] values) {
+        JsonArray result = new JsonArray();
+        for (double value : values) result.add(value);
+        return result;
+    }
+
+    private static double number(Object instance, String name) {
+        return ((Number) get(instance, name)).doubleValue();
+    }
+
+    private static Object get(Object instance, String name) {
+        try {
+            return field(instance, name).get(instance);
+        } catch (IllegalAccessException exception) {
+            throw new AssertionError(exception);
+        }
+    }
+
+    private static void set(Object instance, String name, Object value) {
+        try {
+            field(instance, name).set(instance, value);
+        } catch (IllegalAccessException exception) {
+            throw new AssertionError(exception);
+        }
+    }
+
+    private static Field field(Object instance, String name) {
+        for (Class<?> type = instance.getClass(); type != null; type = type.getSuperclass()) {
+            try {
+                Field result = type.getDeclaredField(name);
+                result.setAccessible(true);
+                return result;
+            } catch (NoSuchFieldException ignored) {
+                // Particle state is declared across the real particle class hierarchy.
+            }
+        }
+        throw new AssertionError("Particle field is absent: " + name);
+    }
+}

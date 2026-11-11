@@ -29,7 +29,7 @@ public final class RenderEvidence {
 
     public static void capture(
             ClientGameTestContext context, TestDedicatedServerContext server, String mode) {
-        if (mode.equals("26.2")) modern = true;
+        if (!CombatPolicy.legacyMode(mode)) modern = true;
         String prefix = mode.replace('.', '_');
         server.runOnServer(
                 mc -> {
@@ -72,49 +72,49 @@ public final class RenderEvidence {
         context.waitTicks(20);
         prepareCapture(context);
         shot(context, prefix + "-sword-idle");
-        context.getInput().holdMouse(0);
+        context.getInput().holdKey(options -> options.keyAttack);
         context.waitTick();
-        context.getInput().releaseMouse(0);
+        context.getInput().releaseKey(options -> options.keyAttack);
         shot(context, prefix + "-sword-swing-1");
         context.waitTicks(2);
         shot(context, prefix + "-sword-swing-3");
         context.waitTicks(8);
-        context.getInput().holdMouse(1);
+        context.getInput().holdKey(options -> options.keyUse);
         context.waitTicks(3);
         shot(context, prefix + "-sword-block");
-        context.getInput().holdMouse(0);
+        context.getInput().holdKey(options -> options.keyAttack);
         context.waitTick();
-        context.getInput().releaseMouse(0);
+        context.getInput().releaseKey(options -> options.keyAttack);
         shot(context, prefix + "-block-hit-1");
         context.waitTicks(2);
         shot(context, prefix + "-block-hit-3");
-        context.getInput().releaseMouse(1);
+        context.getInput().releaseKey(options -> options.keyUse);
         context.waitTicks(8);
         select(context, 1);
-        context.getInput().holdMouse(1);
+        context.getInput().holdKey(options -> options.keyUse);
         context.waitTicks(10);
         shot(context, prefix + "-bow-draw-10");
         context.waitTicks(10);
         shot(context, prefix + "-bow-draw-20");
-        context.getInput().releaseMouse(1);
+        context.getInput().releaseKey(options -> options.keyUse);
         context.waitTicks(4);
         select(context, 2);
-        context.getInput().holdMouse(1);
+        context.getInput().holdKey(options -> options.keyUse);
         context.waitTick();
-        context.getInput().releaseMouse(1);
+        context.getInput().releaseKey(options -> options.keyUse);
         context.waitTicks(4);
         shot(context, prefix + "-rod-cast");
-        context.getInput().holdMouse(1);
+        context.getInput().holdKey(options -> options.keyUse);
         context.waitTick();
-        context.getInput().releaseMouse(1);
+        context.getInput().releaseKey(options -> options.keyUse);
         shot(context, prefix + "-rod-retrieve");
         select(context, 3);
-        context.getInput().holdMouse(1);
+        context.getInput().holdKey(options -> options.keyUse);
         context.waitTicks(12);
         shot(context, prefix + "-eat-12");
         context.waitTicks(6);
         shot(context, prefix + "-eat-18");
-        context.getInput().releaseMouse(1);
+        context.getInput().releaseKey(options -> options.keyUse);
         context.waitTicks(3);
         select(context, 0);
         context.getInput().holdShift();
@@ -129,7 +129,7 @@ public final class RenderEvidence {
         server.runOnServer(
                 mc -> {
                     var player = mc.getPlayerList().getPlayers().getFirst();
-                    player.invulnerableTime = 0;
+                    player.damageCooldownTime = 0;
                     var attacker = mc.getPlayerList().getPlayers().get(1);
                     player.hurtServer(
                             player.level(), player.damageSources().playerAttack(attacker), 2);
