@@ -94,7 +94,7 @@ abstract class MinecraftMixin {
      * The 1.7.10 client ran rightClickMouse with no isHittingBlock gate, so a use could start while
      * a block was being dug. 1.8.9 added PlayerControllerMP.getIsHittingBlock, and 26.3's
      * MultiPlayerGameMode.isDestroying is the same gate. Only an agreed 1.7 match takes the old
-     * rule; 1.8 and 26.2 keep 26.3's input.
+     * rule; 1.8 and 26.3 keep 26.3's input.
      */
     @WrapOperation(
             method = "startUseItem",

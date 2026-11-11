@@ -49,7 +49,7 @@ public final class VelocityParityClientGameTest implements FabricClientGameTest 
                             new PrintWriter(java.nio.file.Files.newBufferedWriter(evidence))) {
                         for (int mode : new int[] {1, 2, 0}) {
                             server.runOnServer(mc -> fixture.reopenForMode(mc, mode));
-                            String name = mode == 1 ? "1.8" : mode == 2 ? "1.7" : "26.2";
+                            String name = mode == 1 ? "1.8" : mode == 2 ? "1.7" : "26.3";
                             context.waitFor(client -> CombatCompanion.POLICY.mode().equals(name));
                             for (Vec3 input : INPUTS) {
                                 reset(context, server, origin);

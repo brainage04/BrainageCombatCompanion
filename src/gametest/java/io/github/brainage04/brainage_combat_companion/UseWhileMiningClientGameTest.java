@@ -21,7 +21,7 @@ import net.minecraft.world.phys.EntityHitResult;
 /**
  * The 1.7 client let an item use start while a block was being dug, and kept the dig going during
  * the use (1.8.9 and 26.3 allow neither). This fixture holds the attack binding on a dirt block,
- * then presses the use binding with cooked beef in hand, in the policy states that matter: 26.2 and
+ * then presses the use binding with cooked beef in hand, in the policy states that matter: 26.3 and
  * 1.8 keep the vanilla rule, 1.7 takes the historical one, and a client with no agreement stays
  * vanilla even when its local style preference says 1.7.
  *
@@ -72,9 +72,9 @@ public final class UseWhileMiningClientGameTest implements FabricClientGameTest 
                     context.waitTicks(10);
                     context.waitFor(client -> aimedAtTarget(client) && holdsFood(client));
                     // 26.3's own rule, which is 1.8.9's: a use press while digging is ignored.
-                    agree(context, "26.2", false, false);
-                    probe(context, server, "26.2", false);
-                    hitWhileEating(context, server, "26.2", false);
+                    agree(context, "26.3", false, false);
+                    probe(context, server, "26.3", false);
+                    hitWhileEating(context, server, "26.3", false);
                     // 1.8.9 refuses it too (PlayerControllerMP.getIsHittingBlock), so keep it.
                     agree(context, "1.8", true, true);
                     probe(context, server, "1.8", false);

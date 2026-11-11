@@ -33,7 +33,7 @@ public final class LegacyInputClientGameTest implements FabricClientGameTest {
                                                     .equals(
                                                             mode == 1
                                                                     ? "1.8"
-                                                                    : mode == 2 ? "1.7" : "26.2"));
+                                                                    : mode == 2 ? "1.7" : "26.3"));
                             fixture.attackDuringUse(context, server, mode != 0);
                         }
                     } finally {

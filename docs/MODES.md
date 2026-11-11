@@ -1,6 +1,6 @@
 # Automatic BM modes
 
-BM's `skyport_minigames:combat_mode` values are `0` (`26.2`), `1` (`1.8`) and `2` (`1.7`). The current player's resolved active-match mode selects the presentation automatically. Duel overrides game overrides world. Lobbies, spectators and players outside active matches stay modern.
+BM's `skyport_minigames:combat_mode` values are `0` (`26.3`), `1` (`1.8`) and `2` (`1.7`). The current player's resolved active-match mode selects the presentation automatically. Duel overrides game overrides world. Lobbies, spectators and players outside active matches stay modern.
 
 World combat gamerule changes reach existing matches that inherit the world default. BM snapshots per-game overrides when opening a match, so changing a game's stored setting affects its next match; the companion follows that new resolved mode without reconnecting.
 
@@ -48,7 +48,7 @@ digging in a 1.7 match: a trident, mace, spear or crossbow use behaves the same 
 No 1.7.10 client had those items; one mode rule beats an item whitelist that grows with every
 item, and the owner accepted that difference.
 
-Agreed 1.8 and 26.2 matches keep 26.3's input exactly, so a 1.8 match still ignores the use press
+Agreed 1.8 and 26.3 matches keep 26.3's input exactly, so a 1.8 match still ignores the use press
 and every modern match still pauses mining during a use. Entity attacks stay discarded while an
 item is in use in every mode, which is also the old rule: the 1.7 and 1.8 clients drained the
 attack click queue during a use.
@@ -76,7 +76,7 @@ Native position resynchronization also cancels any unfinished legacy interpolati
 
 1.7.10 and 1.8.9 have no swimming pose: the player keeps the 0.6 x 1.8 box and the 1.62 eye height in water, and sprinting changes nothing there (drag 0.8, acceleration 0.02, `motionY = motionY * 0.8 - 0.02`). 26.3 sets the swimming flag when a player sprints with the head under water and moves the player into the `SWIMMING` pose: a 0.6 x 0.6 box, a 0.4 eye height and sprint drag 0.9 without any sinking.
 
-In an agreed legacy match the companion therefore never sets the swimming flag on any client-side player (they recompute it from sprint and water every tick), maps the `SWIMMING` pose to the standing box with the 1.62 eye height (which also stops the crawl fallback of `Player.updatePlayerPose`), and gives the local player the 1.7/1.8 water drag and sink rate. The match's `legacy_modern_swimming` setting reaches the client in the separate `skyport_minigames:client_swim` payload sent after each combat state; with it on, in 26.2 matches and without an agreement all of this is off and 26.3 swimming is unchanged. A server that never sends the payload leaves the ban on in legacy matches. The server applies the same pose and box rule to every member of the match, with or without this mod.
+In an agreed legacy match the companion therefore never sets the swimming flag on any client-side player (they recompute it from sprint and water every tick), maps the `SWIMMING` pose to the standing box with the 1.62 eye height (which also stops the crawl fallback of `Player.updatePlayerPose`), and gives the local player the 1.7/1.8 water drag and sink rate. The match's `legacy_modern_swimming` setting reaches the client in the separate `skyport_minigames:client_swim` payload sent after each combat state; with it on, in 26.3 matches and without an agreement all of this is off and 26.3 swimming is unchanged. A server that never sends the payload leaves the ban on in legacy matches. The server applies the same pose and box rule to every member of the match, with or without this mod.
 
 ## Physical-shape agreement
 

@@ -3,9 +3,13 @@ package io.github.brainage04.brainage_combat_companion;
 import io.github.brainage04.brainage_combat.protocol.CombatProtocol;
 import io.github.brainage04.brainage_combat.protocol.CombatStatePayload;
 import io.github.brainage04.brainage_combat.protocol.CombatSwimPayload;
+import java.util.Set;
 
 /** One policy boundary: render preferences cannot become gameplay permission. */
 public final class CombatPolicy {
+    /** The mode names that mean legacy rules; modern combat carries its own id, 26.3. */
+    private static final Set<String> LEGACY_MODES = Set.of("1.8", "1.7");
+
     private CombatStatePayload server;
     private boolean modernSwimming;
 
@@ -35,17 +39,22 @@ public final class CombatPolicy {
     }
 
     public boolean legacy() {
-        return server != null && !server.mode().equals("26.2");
+        return server != null && legacyMode(server.mode());
     }
 
-    /** Whether this legacy match swims the 26.2 way ({@code legacy_modern_swimming}). */
+    /** Whether {@code mode} names a legacy ruleset; a modern or unknown name is not legacy. */
+    static boolean legacyMode(String mode) {
+        return LEGACY_MODES.contains(mode);
+    }
+
+    /** Whether this legacy match swims the modern way ({@code legacy_modern_swimming}). */
     public boolean modernSwimming() {
         return legacy() && modernSwimming;
     }
 
     /**
      * 1.7 and 1.8 have no swim pose: no swimming flag, the standing box and eye height in water,
-     * 1.7/1.8 water movement. Off in 26.2 matches, outside agreed matches and when the match allows
+     * 1.7/1.8 water movement. Off in 26.3 matches, outside agreed matches and when the match allows
      * modern swimming.
      */
     public boolean legacySwimming() {

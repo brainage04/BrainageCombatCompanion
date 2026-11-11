@@ -63,7 +63,7 @@ class CombatPolicyTest {
         CompanionConfig config = new CompanionConfig(directory.resolve("client.properties"));
         for (Cosmetic cosmetic : Cosmetic.values()) config.toggle(cosmetic);
         CombatPolicy policy = new CombatPolicy();
-        policy.receive(new CombatStatePayload(1, "26.2", false, false));
+        policy.receive(new CombatStatePayload(1, "26.3", false, false));
         assertTrue(policy.agreed());
         for (Cosmetic cosmetic : Cosmetic.values()) assertFalse(policy.enabled(cosmetic, config));
     }
@@ -92,8 +92,8 @@ class CombatPolicyTest {
                 new CombatStatePayload[] {
                     new CombatStatePayload(2, "1.8", true, true),
                     new CombatStatePayload(1, "1.9", true, true),
-                    new CombatStatePayload(1, "26.2", true, false),
-                    new CombatStatePayload(1, "26.2", false, true)
+                    new CombatStatePayload(1, "26.3", true, false),
+                    new CombatStatePayload(1, "26.3", false, true)
                 }) {
             policy.receive(new CombatStatePayload(1, "1.7", true, true));
             policy.receive(invalid);

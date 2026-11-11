@@ -29,7 +29,7 @@ public final class RenderEvidence {
 
     public static void capture(
             ClientGameTestContext context, TestDedicatedServerContext server, String mode) {
-        if (mode.equals("26.2")) modern = true;
+        if (!CombatPolicy.legacyMode(mode)) modern = true;
         String prefix = mode.replace('.', '_');
         server.runOnServer(
                 mc -> {

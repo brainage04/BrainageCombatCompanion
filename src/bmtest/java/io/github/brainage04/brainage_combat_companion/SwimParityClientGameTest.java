@@ -17,7 +17,7 @@ import net.minecraft.world.level.block.Blocks;
  * 1.7 and 1.8 have no swim pose. A real client and a real BM server: a sprint-swimming player of a
  * legacy match keeps the standing pose, 0.6 x 1.8 box, 1.62 eye height and a camera at the eyes on
  * both sides, swims at the 1.7/1.8 drag and sinks at the 1.7/1.8 rate; with the match's {@code
- * legacy_modern_swimming} on, and in a 26.2 match, the 26.2 swim pose and speed stay.
+ * legacy_modern_swimming} on, and in a 26.3 match, the modern swim pose and speed stay.
  */
 @SuppressWarnings("UnstableApiUsage")
 public final class SwimParityClientGameTest implements FabricClientGameTest {
@@ -84,7 +84,7 @@ public final class SwimParityClientGameTest implements FabricClientGameTest {
             PrintWriter trace,
             int mode,
             boolean modernSwimmingRule) {
-        String name = mode == 1 ? "1.8" : mode == 2 ? "1.7" : "26.2";
+        String name = mode == 1 ? "1.8" : mode == 2 ? "1.7" : "26.3";
         boolean legacy = mode != 0;
         boolean swims = !legacy || modernSwimmingRule;
         String label = name + (modernSwimmingRule ? " + legacy_modern_swimming" : "");
@@ -156,12 +156,12 @@ public final class SwimParityClientGameTest implements FabricClientGameTest {
         if (swims) {
             check(
                     client.cameraAboveFeet() < 0.8,
-                    label + ": the 26.2 swim camera did not drop: " + row);
+                    label + ": the modern swim camera did not drop: " + row);
             if (!legacy) {
                 check(
                         client.horizontal() > LEGACY_SPEED + 0.03,
-                        label + ": the 26.2 sprint-swim drag changed: " + row);
-                check(sink.vertical() > LEGACY_SINK + 0.05, label + ": 26.2 sink changed: " + row);
+                        label + ": the modern sprint-swim drag changed: " + row);
+                check(sink.vertical() > LEGACY_SINK + 0.05, label + ": modern sink changed: " + row);
             }
         } else {
             check(

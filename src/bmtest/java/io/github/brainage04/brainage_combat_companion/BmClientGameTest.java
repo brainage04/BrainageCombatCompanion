@@ -60,7 +60,7 @@ public final class BmClientGameTest implements FabricClientGameTest {
                 server -> {
                     try {
                         context.waitFor(client -> CombatCompanion.POLICY.agreed());
-                        checkMode(context, "26.2", false);
+                        checkMode(context, "26.3", false);
                         server.runOnServer(this::openMatch);
                         context.waitTicks(4);
                         for (int value : new int[] {0, 1, 2, 0}) {
@@ -68,7 +68,7 @@ public final class BmClientGameTest implements FabricClientGameTest {
                             // The match starts on the next ticks (kit, spawn) before its mode is
                             // visible; the original single-match flow waited the same four ticks.
                             context.waitTicks(4);
-                            String mode = value == 0 ? "26.2" : value == 1 ? "1.8" : "1.7";
+                            String mode = value == 0 ? "26.3" : value == 1 ? "1.8" : "1.7";
                             context.waitFor(client -> CombatCompanion.POLICY.mode().equals(mode));
                             checkMode(context, mode, value != 0);
                             CosmeticOnlyClientGameTest.verifySoundMapping(context, value != 0);
@@ -110,7 +110,7 @@ public final class BmClientGameTest implements FabricClientGameTest {
                                                         mc.createCommandSourceStack(),
                                                         "minigames settings classic combat_mode 2"));
                         context.waitTicks(3);
-                        checkMode(context, "26.2", false);
+                        checkMode(context, "26.3", false);
                         server.runOnServer(
                                 mc -> {
                                     MatchManager.stop(match);
@@ -125,8 +125,8 @@ public final class BmClientGameTest implements FabricClientGameTest {
                                                 .getPlayers()
                                                 .getFirst()
                                                 .setGameMode(GameType.SPECTATOR));
-                        context.waitFor(client -> CombatCompanion.POLICY.mode().equals("26.2"));
-                        checkMode(context, "26.2", false);
+                        context.waitFor(client -> CombatCompanion.POLICY.mode().equals("26.3"));
+                        checkMode(context, "26.3", false);
                         server.runOnServer(
                                 mc ->
                                         mc.getPlayerList()
@@ -135,8 +135,8 @@ public final class BmClientGameTest implements FabricClientGameTest {
                                                 .setGameMode(GameType.SURVIVAL));
                         context.waitFor(client -> CombatCompanion.POLICY.mode().equals("1.7"));
                         server.runOnServer(mc -> MatchManager.stop(match));
-                        context.waitFor(client -> CombatCompanion.POLICY.mode().equals("26.2"));
-                        checkMode(context, "26.2", false);
+                        context.waitFor(client -> CombatCompanion.POLICY.mode().equals("26.3"));
+                        checkMode(context, "26.3", false);
                     } finally {
                         server.runOnServer(this::closeMatch);
                     }

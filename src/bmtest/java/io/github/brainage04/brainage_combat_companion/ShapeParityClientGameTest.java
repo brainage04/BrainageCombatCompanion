@@ -96,7 +96,7 @@ public final class ShapeParityClientGameTest implements FabricClientGameTest {
                                     reopenMatch(mc, 0);
                                 });
                         context.waitTicks(4);
-                        context.waitFor(client -> CombatCompanion.POLICY.mode().equals("26.2"));
+                        context.waitFor(client -> CombatCompanion.POLICY.mode().equals("26.3"));
                         observeNativeResume(context, server, trace, secondaryId);
                         observe(
                                 context,
@@ -168,7 +168,7 @@ public final class ShapeParityClientGameTest implements FabricClientGameTest {
                                 secondaryId);
                         observeMixedModes(context, server, peer, trace, primaryId, secondaryId);
                         server.runOnServer(mc -> MatchManager.stop(match));
-                        context.waitFor(client -> CombatCompanion.POLICY.mode().equals("26.2"));
+                        context.waitFor(client -> CombatCompanion.POLICY.mode().equals("26.3"));
                         // The peer remains online, but both players have left the legacy match.
                         observe(
                                 context,

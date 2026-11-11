@@ -4,7 +4,7 @@ An original Fabric 26.3 client companion for Skyport Minigames (Skyport).
 
 ## Features
 
-- [Automatic BM modes](docs/MODES.md) - BM's `skyport_minigames:combat_mode` values are `0` (`26.2`), `1` (`1.8`) and `2` (`1.7`). The current player's resolved active-match mode selects the presentation automatically. Duel overrides game overrides world. Lobbies, spectators and players outside active matches stay modern.
+- [Automatic BM modes](docs/MODES.md) - BM's `skyport_minigames:combat_mode` values are `0` (`26.3`), `1` (`1.8`) and `2` (`1.7`). The current player's resolved active-match mode selects the presentation automatically. Duel overrides game overrides world. Lobbies, spectators and players outside active matches stay modern.
 
 - [Other servers](docs/COMPATIBILITY.md) - All cosmetics default OFF.
 - JEI, when installed, labels BM's server recipes **Skyport Minigames**, even without the full BM mod on the client. Without JEI this compatibility hook does nothing. An installed BM mod's own display name and all other recipe namespaces are left unchanged.

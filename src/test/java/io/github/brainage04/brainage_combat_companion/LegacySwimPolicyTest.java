@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 
 class LegacySwimPolicyTest {
     private static CombatStatePayload state(String mode) {
-        boolean legacy = !mode.equals("26.2");
+        boolean legacy = CombatPolicy.legacyMode(mode);
         return new CombatStatePayload(CombatProtocol.VERSION, mode, legacy, legacy);
     }
 
@@ -21,8 +21,8 @@ class LegacySwimPolicyTest {
     void legacyMatchesHaveNoSwimPoseUnlessTheMatchAllowsIt() {
         CombatPolicy policy = new CombatPolicy();
         assertFalse(policy.legacySwimming(), "no agreement: native swimming");
-        policy.receive(state("26.2"));
-        assertFalse(policy.legacySwimming(), "26.2 swims the modern way");
+        policy.receive(state("26.3"));
+        assertFalse(policy.legacySwimming(), "26.3 swims the modern way");
         for (String mode : new String[] {"1.8", "1.7"}) {
             policy.receive(state(mode));
             assertTrue(policy.legacySwimming(), mode + " default: no swim pose");
@@ -43,9 +43,9 @@ class LegacySwimPolicyTest {
         policy.receive(state("1.8"));
         assertTrue(policy.legacySwimming(), "a new state forgets the previous swim choice");
         policy.receive(new CombatSwimPayload(true));
-        policy.receive(state("26.2"));
+        policy.receive(state("26.3"));
         policy.receive(state("1.7"));
-        assertTrue(policy.legacySwimming(), "26.2 in between forgets it too");
+        assertTrue(policy.legacySwimming(), "26.3 in between forgets it too");
         policy.receive(new CombatSwimPayload(true));
         policy.reset();
         assertFalse(policy.modernSwimming());
@@ -61,9 +61,9 @@ class LegacySwimPolicyTest {
         assertTrue(policy.legacySwimming(), "a swim packet before any state is ignored");
         policy.receive(new CombatSwimPayload(CombatProtocol.VERSION + 1, true));
         assertTrue(policy.legacySwimming(), "another protocol never lifts the ban");
-        policy.receive(state("26.2"));
+        policy.receive(state("26.3"));
         policy.receive(new CombatSwimPayload(true));
-        assertFalse(policy.modernSwimming(), "26.2 has no legacy swim choice");
+        assertFalse(policy.modernSwimming(), "26.3 has no legacy swim choice");
     }
 
     @Test

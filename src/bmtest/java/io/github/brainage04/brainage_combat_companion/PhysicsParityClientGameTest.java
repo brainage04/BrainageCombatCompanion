@@ -50,7 +50,7 @@ public final class PhysicsParityClientGameTest implements FabricClientGameTest {
                             String name =
                                     mode == 1
                                             ? "1.8"
-                                            : mode == 2 ? "1.7" : mode == 0 ? "26.2" : "unknown";
+                                            : mode == 2 ? "1.7" : mode == 0 ? "26.3" : "unknown";
                             boolean legacy = mode == 1 || mode == 2;
                             if (mode >= 0) {
                                 server.runOnServer(mc -> fixture.reopenForMode(mc, mode));

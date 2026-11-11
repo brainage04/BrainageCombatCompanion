@@ -60,7 +60,7 @@ public final class PredictionParityClientGameTest implements FabricClientGameTes
                             String name =
                                     mode == 1
                                             ? "1.8"
-                                            : mode == 2 ? "1.7" : mode == 0 ? "26.2" : "unknown";
+                                            : mode == 2 ? "1.7" : mode == 0 ? "26.3" : "unknown";
                             if (mode >= 0) {
                                 server.runOnServer(mc -> fixture.reopenForMode(mc, mode));
                                 context.waitFor(

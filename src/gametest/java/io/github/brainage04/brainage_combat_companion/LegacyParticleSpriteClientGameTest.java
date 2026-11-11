@@ -35,10 +35,10 @@ public final class LegacyParticleSpriteClientGameTest implements FabricClientGam
                                                     .resolve("legacy-particle-sprites.jsonl");
                                     try (var trace =
                                             new PrintWriter(Files.newBufferedWriter(output))) {
-                                        for (String mode : new String[] {"1.8", "1.7", "26.2"}) {
+                                        for (String mode : new String[] {"1.8", "1.7", "26.3"}) {
                                             CombatCompanion.POLICY.reset();
                                             CombatCompanion.CONFIG.reset();
-                                            boolean legacy = !mode.equals("26.2");
+                                            boolean legacy = !mode.equals("26.3");
                                             if (legacy)
                                                 CombatCompanion.CONFIG.toggle(Cosmetic.PARTICLES);
                                             if (mode.equals("1.7"))

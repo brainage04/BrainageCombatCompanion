@@ -45,10 +45,10 @@ public final class LegacyParticleClientGameTest implements FabricClientGameTest 
                                                         3);
                                             }
                                         }
-                                        for (String mode : new String[] {"1.8", "1.7", "26.2"}) {
+                                        for (String mode : new String[] {"1.8", "1.7", "26.3"}) {
                                             CombatCompanion.POLICY.reset();
                                             CombatCompanion.CONFIG.reset();
-                                            boolean legacy = !mode.equals("26.2");
+                                            boolean legacy = !mode.equals("26.3");
                                             if (legacy)
                                                 for (Cosmetic feature : Cosmetic.values())
                                                     CombatCompanion.CONFIG.toggle(feature);
