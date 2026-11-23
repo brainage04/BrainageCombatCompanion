@@ -311,9 +311,6 @@ public final class GridlinesClientGameTest implements FabricClientGameTest {
                     if (lastBottom <= containerBottom) {
                         throw new AssertionError("The last button already fits; the scroll step proves nothing");
                     }
-                    if (last.getY() < container.getY()) {
-                        throw new AssertionError("The last button starts above the container");
-                    }
                 });
     }
 

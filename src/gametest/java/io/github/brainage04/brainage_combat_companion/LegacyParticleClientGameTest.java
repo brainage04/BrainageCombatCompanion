@@ -291,10 +291,13 @@ public final class LegacyParticleClientGameTest implements FabricClientGameTest 
                                     + " px, inside the list that ends at "
                                     + (list.getY() + list.getHeight()));
                         }
-                        if (done.getX() < 0 || done.getX() + done.getWidth() > screen.width
-                                || done.getY() + done.getHeight() > screen.height) {
+                        if (done.getY() + done.getHeight() > screen.height) {
                             throw new AssertionError("Done does not fit "
                                     + screen.width + "x" + screen.height);
+                        }
+                        if (Math.abs(2 * done.getX() + done.getWidth() - screen.width) > 1) {
+                            throw new AssertionError("Done spans " + done.getX() + " to " + done.getRight()
+                                    + " px, not centred on the " + screen.width + " px screen");
                         }
                     });
             context.waitTicks(2);
