@@ -241,27 +241,50 @@ public final class LegacyParticleClientGameTest implements FabricClientGameTest 
                         int previousBottom = 70;
                         int checked = 0;
                         for (AbstractWidget widget : widgets) {
-                            if (!(widget instanceof Button)) continue;
+                            if (!(widget instanceof Button button)) continue;
+                            // Done sits in the footer, below the list, so it is not part of the rows' order.
+                            if (button.getMessage().getString().equals("Done")) continue;
                             checked++;
-                            if (widget.getY() < previousBottom
-                                    || widget.getX() < 0
-                                    || widget.getX() + widget.getWidth() > screen.width
-                                    || widget.getHeight() < client.font.lineHeight + 2
-                                    || client.font.width(widget.getMessage())
-                                            > widget.getWidth() - 6)
+                            if (button.getY() < previousBottom
+                                    || button.getX() < 0
+                                    || button.getX() + button.getWidth() > screen.width
+                                    || button.getHeight() < client.font.lineHeight + 2
+                                    || client.font.width(button.getMessage())
+                                            > button.getWidth() - 6)
                                 throw new AssertionError(
                                         "Companion setting does not fit "
                                                 + screen.width
                                                 + "x"
                                                 + screen.height
                                                 + ": "
-                                                + widget.getMessage().getString());
-                            previousBottom = widget.getY() + widget.getHeight();
+                                                + button.getMessage().getString());
+                            previousBottom = button.getY() + button.getHeight();
                         }
-                        // 12 settings plus Done. A walk that reaches fewer has gone vacuous.
-                        if (checked != 13) {
+                        // 12 settings. A walk that reaches fewer has gone vacuous.
+                        if (checked != 12) {
                             throw new AssertionError("The fit guard checked " + checked
-                                    + " buttons, expected 13");
+                                    + " setting rows, expected 12");
+                        }
+                        Button done = (Button) widgets.stream()
+                                .filter(widget -> widget instanceof Button button
+                                        && button.getMessage().getString().equals("Done"))
+                                .findFirst()
+                                .orElseThrow(() -> new AssertionError("No Done button"));
+                        // The rows scroll, so the last one can sit past the list's bottom; Done is below the list.
+                        ContainerObjectSelectionList<?> list = (ContainerObjectSelectionList<?>)
+                                screen.children().stream()
+                                        .filter(child -> child instanceof ContainerObjectSelectionList<?>)
+                                        .findFirst()
+                                        .orElseThrow(() -> new AssertionError("No settings list"));
+                        if (done.getY() < list.getY() + list.getHeight()) {
+                            throw new AssertionError("Done starts at " + done.getY()
+                                    + " px, inside the list that ends at "
+                                    + (list.getY() + list.getHeight()));
+                        }
+                        if (done.getX() < 0 || done.getX() + done.getWidth() > screen.width
+                                || done.getY() + done.getHeight() > screen.height) {
+                            throw new AssertionError("Done does not fit "
+                                    + screen.width + "x" + screen.height);
                         }
                     });
             context.waitTicks(2);

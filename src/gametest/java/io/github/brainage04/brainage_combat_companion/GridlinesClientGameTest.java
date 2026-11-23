@@ -118,15 +118,7 @@ public final class GridlinesClientGameTest implements FabricClientGameTest {
      * setting, so a toggle is visible.
      */
     private static void assertResetRebuildsOneScreen(ClientGameTestContext context) {
-        context.runOnClient(
-                client -> {
-                    Button reset = listButtons(client.gui.screen()).stream()
-                            .filter(button -> button.getMessage().getString().startsWith("Reset"))
-                            .findFirst()
-                            .orElseThrow(() -> new AssertionError("No Reset row"));
-                    reset.onPress(new net.minecraft.client.input.MouseButtonEvent(
-                            0, 0, new net.minecraft.client.input.MouseButtonInfo(0, 0)));
-                });
+        clickRow(context, button -> button.getMessage().getString().startsWith("Reset"));
         context.waitTicks(5);
         context.runOnClient(
                 client -> {
@@ -152,14 +144,33 @@ public final class GridlinesClientGameTest implements FabricClientGameTest {
                         throw new AssertionError("After Reset the list has " + rows.size()
                                 + " rows, expected 12");
                     }
-                    Button first = rows.getFirst();
-                    String before = first.getMessage().getString();
-                    first.onPress(new net.minecraft.client.input.MouseButtonEvent(
-                            0, 0, new net.minecraft.client.input.MouseButtonInfo(0, 0)));
-                    if (first.getMessage().getString().equals(before)) {
-                        throw new AssertionError("Toggling '" + before + "' left its label unchanged");
+                });
+        clickRow(context, button -> true);
+        context.runOnClient(
+                client -> {
+                    Button first = listButtons(client.gui.screen()).getFirst();
+                    if (first.getMessage().getString().endsWith(": ON")) {
+                        throw new AssertionError("Toggling '" + first.getMessage().getString()
+                                + "' left its label unchanged");
                     }
                 });
+        // The step toggled a setting, so put the config back for the rest of the run.
+        context.runOnClient(client -> CombatCompanion.CONFIG.reset());
+    }
+
+    /** Clicks the first list row matching the filter, through the input path a player uses. */
+    private static void clickRow(ClientGameTestContext context, java.util.function.Predicate<Button> match) {
+        int[] centre = context.computeOnClient(
+                client -> {
+                    Button row = listButtons(client.gui.screen()).stream()
+                            .filter(match)
+                            .findFirst()
+                            .orElseThrow(() -> new AssertionError("No matching row"));
+                    return new int[] {row.getX() + row.getWidth() / 2, row.getY() + row.getHeight() / 2};
+                });
+        context.getInput().setCursorPos(centre[0], centre[1]);
+        context.getInput().pressMouse(0);
+        context.waitTicks(2);
     }
 
     /** The header lines keep the colours the screen drew them in: status yellow, both notes grey. */
