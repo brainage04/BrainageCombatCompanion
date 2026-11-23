@@ -56,7 +56,6 @@ public final class GridlinesClientGameTest implements FabricClientGameTest {
                         context.takeScreenshot(
                                 TestScreenshotOptions.of("companion-settings-screen")
                                         .disableCounterPrefix()
-                                        .withSize(1280, 720)
                                         .withDestinationDir(output));
                     }
                     assertButtonsShareOneColumn(context);

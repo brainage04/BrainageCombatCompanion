@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.ScrollableLayout;
+import net.minecraft.client.gui.layouts.LinearLayout;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
@@ -16,6 +18,12 @@ public final class CompanionScreen extends Screen {
     private static final Component INPUT_NOTE =
             Component.literal("These switches never change input, reach or hit timing");
 
+    private static final int BUTTON_WIDTH = 360;
+    private static final int BUTTON_HEIGHT = 20;
+    private static final int BUTTON_GAP = 4;
+    private static final int CONTENT_TOP = 70;
+    private static final int CONTENT_BOTTOM_MARGIN = 8;
+
     private final Screen parent;
 
     public CompanionScreen(Screen parent) {
@@ -25,61 +33,45 @@ public final class CompanionScreen extends Screen {
 
     @Override
     protected void init() {
-        int width = Math.min(360, this.width - 24);
-        int x = (this.width - width) / 2;
-        int y = 70;
-        Cosmetic[] features = Cosmetic.values();
-        int rows = features.length + 4;
-        int availableHeight = this.height - y - 8;
-        int buttonHeight = Math.min(20, availableHeight / rows);
-        int stride =
-                buttonHeight + Math.min(4, (availableHeight - buttonHeight * rows) / (rows - 1));
-        addRenderableWidget(
-                Button.builder(
-                                styleLabel(),
-                                button -> {
-                                    CombatCompanion.CONFIG.toggleStyle();
-                                    button.setMessage(styleLabel());
-                                })
-                        .bounds(x, y, width, buttonHeight)
-                        .build());
-        y += stride;
-        for (Cosmetic feature : features) {
-            addRenderableWidget(
-                    Button.builder(
-                                    label(feature),
-                                    button -> {
-                                        CombatCompanion.CONFIG.toggle(feature);
-                                        button.setMessage(label(feature));
-                                    })
-                            .bounds(x, y, width, buttonHeight)
-                            .build());
-            y += stride;
+        int width = Math.min(BUTTON_WIDTH, this.width - 24);
+        LinearLayout column = LinearLayout.vertical().spacing(BUTTON_GAP);
+        column.defaultCellSetting().alignHorizontallyCenter();
+
+        column.addChild(Button.builder(styleLabel(), button -> {
+                    CombatCompanion.CONFIG.toggleStyle();
+                    button.setMessage(styleLabel());
+                })
+                .width(width)
+                .build());
+        for (Cosmetic feature : Cosmetic.values()) {
+            column.addChild(Button.builder(label(feature), button -> {
+                        CombatCompanion.CONFIG.toggle(feature);
+                        button.setMessage(label(feature));
+                    })
+                    .width(width)
+                    .build());
         }
-        addRenderableWidget(
-                Button.builder(
-                                downloadLabel(),
-                                button -> {
-                                    CombatCompanion.CONFIG.setDownloadLegacySounds(
-                                            !CombatCompanion.CONFIG.downloadLegacySounds());
-                                    button.setMessage(downloadLabel());
-                                })
-                        .bounds(x, y, width, buttonHeight)
-                        .build());
-        y += stride;
-        addRenderableWidget(
-                Button.builder(
-                                RESET,
-                                button -> {
-                                    CombatCompanion.CONFIG.reset();
-                                    rebuildWidgets();
-                                })
-                        .bounds(x, y, width, buttonHeight)
-                        .build());
-        addRenderableWidget(
-                Button.builder(DONE, button -> onClose())
-                        .bounds(x, y + stride, width, buttonHeight)
-                        .build());
+        column.addChild(Button.builder(downloadLabel(), button -> {
+                    CombatCompanion.CONFIG.setDownloadLegacySounds(
+                            !CombatCompanion.CONFIG.downloadLegacySounds());
+                    button.setMessage(downloadLabel());
+                })
+                .width(width)
+                .build());
+        column.addChild(Button.builder(RESET, button -> {
+                    CombatCompanion.CONFIG.reset();
+                    rebuildWidgets();
+                })
+                .width(width)
+                .build());
+        column.addChild(Button.builder(DONE, button -> onClose()).width(width).build());
+
+        int contentHeight = this.height - CONTENT_TOP - CONTENT_BOTTOM_MARGIN;
+        ScrollableLayout scroll = new ScrollableLayout(this.minecraft, column, contentHeight);
+        scroll.setMinWidth(width);
+        scroll.arrangeElements();
+        scroll.setPosition((this.width - scroll.getWidth()) / 2, CONTENT_TOP);
+        scroll.visitWidgets(this::addRenderableWidget);
     }
 
     private static Component styleLabel() {
