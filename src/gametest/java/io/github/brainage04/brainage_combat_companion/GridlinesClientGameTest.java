@@ -55,9 +55,10 @@ public final class GridlinesClientGameTest implements FabricClientGameTest {
                         assertHeaderKeepsItsColours(context);
                         assertButtonsShareOneColumn(context);
                         assertRowsFollowANarrowerScreen(context);
-                        assertResetRebuildsOneScreen(context);
                         assertTheListOverflows(context);
                         assertTabReachesTheLastButton(context);
+                        // Reset rebuilds the screen, so it runs after the steps that hold a widget reference.
+                        assertResetRebuildsOneScreen(context);
                     }
                     setGuiScale(context, originalScale);
                 });
