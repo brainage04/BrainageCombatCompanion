@@ -19,6 +19,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.ContainerObjectSelectionList;
 import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.components.events.ContainerEventHandler;
+import net.minecraft.client.gui.layouts.HeaderAndFooterLayout;
 
 /**
  * Pins the settings screen's column: one width, one left edge, one gap, and every button reachable at two GUI
@@ -44,10 +45,21 @@ public final class GridlinesClientGameTest implements FabricClientGameTest {
                     ClientGameTestServers.assertClientWorldAndPlayerAvailable(context);
                     int originalScale = context.computeOnClient(
                             client -> client.options.guiScale().get());
+                    int[] originalWindow = context.computeOnClient(
+                            client -> new int[] {client.getWindow().getWidth(), client.getWindow().getHeight()});
                     // The Reset step expects its cosmetic row to start OFF.
                     context.runOnClient(client -> CombatCompanion.CONFIG.reset());
-                    for (int scale : new int[] {2, 4}) {
+                    // Window.calculateScale (Window.java:616) caps the scale where the GUI stays at least 320x240,
+                    // so scale 4 needs a 1280x960 window.
+                    for (int[] pass : new int[][] {{2, 854, 480}, {4, 1280, 960}}) {
+                        int scale = pass[0];
+                        context.getInput().resizeWindow(pass[1], pass[2]);
                         setGuiScale(context, scale);
+                        int actual = context.computeOnClient(client -> client.getWindow().getGuiScale());
+                        if (actual != scale) {
+                            throw new AssertionError("Asked for GUI scale " + scale + " in a " + pass[1] + "x"
+                                    + pass[2] + " window, got " + actual);
+                        }
                         context.runOnClient(client -> client.gui.setScreen(new CompanionScreen(null)));
                         context.waitForScreen(CompanionScreen.class);
                         context.waitTicks(10);
@@ -62,6 +74,7 @@ public final class GridlinesClientGameTest implements FabricClientGameTest {
                         // Reset rebuilds the screen, so it runs after the steps that hold a widget reference.
                         assertResetRebuildsOneScreen(context);
                     }
+                    context.getInput().resizeWindow(originalWindow[0], originalWindow[1]);
                     setGuiScale(context, originalScale);
                 });
     }
@@ -250,12 +263,28 @@ public final class GridlinesClientGameTest implements FabricClientGameTest {
                                     + gap + " px, expected " + CONTROL_GAP);
                         }
                     }
+                    // The list fills the band between the header and the footer, edge to edge.
                     AbstractWidget container = container(client.gui.screen());
-                    if (container.getX() < 0
-                            || container.getX() + container.getWidth() > client.gui.screen().width) {
-                        throw new AssertionError("The scroll container spans " + container.getX() + " to "
-                                + (container.getX() + container.getWidth()) + " px, the screen is "
-                                + client.gui.screen().width + " wide");
+                    int screenWidth = client.gui.screen().width;
+                    if (container.getX() != 0 || container.getWidth() != screenWidth) {
+                        throw new AssertionError("The list spans " + container.getX() + " to "
+                                + container.getRight() + " px, the screen is " + screenWidth + " wide");
+                    }
+                    int headerBottom = 0;
+                    for (var listener : client.gui.screen().children()) {
+                        if (listener instanceof StringWidget line) {
+                            headerBottom = Math.max(headerBottom, line.getBottom());
+                        }
+                    }
+                    if (container.getY() < headerBottom) {
+                        throw new AssertionError("The list starts at " + container.getY()
+                                + " px, over the header that ends at " + headerBottom);
+                    }
+                    int footerTop =
+                            client.gui.screen().height - HeaderAndFooterLayout.DEFAULT_HEADER_AND_FOOTER_HEIGHT;
+                    if (container.getBottom() != footerTop) {
+                        throw new AssertionError("The list ends at " + container.getBottom()
+                                + " px, the footer starts at " + footerTop);
                     }
                     Button done = doneButton(client.gui.screen());
                     int doneBottom = done.getY() + done.getHeight();

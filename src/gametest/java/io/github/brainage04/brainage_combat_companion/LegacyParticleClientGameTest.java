@@ -228,12 +228,22 @@ public final class LegacyParticleClientGameTest implements FabricClientGameTest 
                                                         + differences);
                                 }));
         RenderEvidence.prepareCapture(context);
+        int[] originalWindow = context.computeOnClient(
+                client -> new int[] {client.getWindow().getWidth(), client.getWindow().getHeight()});
+        // Window.calculateScale (Window.java:616) caps the scale where the GUI stays at least 320x240, so scale 3
+        // needs a 1280x720 window.
+        context.getInput().resizeWindow(1280, 720);
+        context.waitTicks(2);
         for (int scale = 2; scale <= 3; scale++) {
             final int guiScale = scale;
             context.runOnClient(
                     client -> {
                         client.options.guiScale().set(guiScale);
                         client.resizeGui();
+                        if (client.getWindow().getGuiScale() != guiScale) {
+                            throw new AssertionError("Asked for GUI scale " + guiScale + ", got "
+                                    + client.getWindow().getGuiScale());
+                        }
                         var screen = new CompanionScreen(null);
                         client.gui.setScreen(screen);
                         List<AbstractWidget> widgets = new ArrayList<>();
@@ -290,6 +300,7 @@ public final class LegacyParticleClientGameTest implements FabricClientGameTest 
             context.waitTicks(2);
             RenderEvidence.shot(context, "legacy-particle-settings-scale-" + scale);
         }
+        context.getInput().resizeWindow(originalWindow[0], originalWindow[1]);
         context.runOnClient(
                 client -> {
                     client.gui.setScreen(null);
