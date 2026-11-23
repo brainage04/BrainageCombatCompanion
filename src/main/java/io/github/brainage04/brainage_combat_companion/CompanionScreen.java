@@ -14,6 +14,7 @@ import net.minecraft.client.gui.layouts.LinearLayout;
 import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
 
 /**
  * The settings screen, laid out the way vanilla's {@code OptionsSubScreen} lays out its own: a
@@ -30,8 +31,11 @@ public final class CompanionScreen extends Screen {
             Component.literal("These switches never change input, reach or hit timing");
 
     private static final int BUTTON_WIDTH = 360;
-    // Tighter than Button.DEFAULT_SPACING (8): 13 rows at 8 px would need 364 px of gaps alone.
+    // Tighter than Button.DEFAULT_SPACING (8), so the 13 rows read as one list rather than 13 separate buttons.
     private static final int BUTTON_GAP = 4;
+    // The colours the screen drew its header lines in before the layout moved to HeaderAndFooterLayout.
+    private static final Style STATUS_STYLE = Style.EMPTY.withColor(0xFFFF55);
+    private static final Style NOTE_STYLE = Style.EMPTY.withColor(0xBBBBBB);
     private static final int HEADER_HEIGHT = 70;
     private static final int FOOTER_HEIGHT = 33;
 
@@ -50,9 +54,9 @@ public final class CompanionScreen extends Screen {
         header.spacing(2);
         header.defaultCellSetting().alignHorizontallyCenter();
         header.addChild(new StringWidget(TITLE, font));
-        header.addChild(new StringWidget(statusLabel(), font));
-        header.addChild(new StringWidget(OTHER_SERVERS, font));
-        header.addChild(new StringWidget(INPUT_NOTE, font));
+        header.addChild(new StringWidget(statusLabel().copy().withStyle(STATUS_STYLE), font));
+        header.addChild(new StringWidget(OTHER_SERVERS.copy().withStyle(NOTE_STYLE), font));
+        header.addChild(new StringWidget(INPUT_NOTE.copy().withStyle(NOTE_STYLE), font));
         layout.addToHeader(header);
 
         list = new OptionList(minecraft, width, layout.getContentHeight(), layout.getHeaderHeight());

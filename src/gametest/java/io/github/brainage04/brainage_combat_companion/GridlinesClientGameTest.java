@@ -17,6 +17,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptio
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.ContainerObjectSelectionList;
+import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.components.events.ContainerEventHandler;
 
 /**
@@ -51,6 +52,7 @@ public final class GridlinesClientGameTest implements FabricClientGameTest {
                         if (output != null && scale == 2) {
                             capture(context, output);
                         }
+                        assertHeaderKeepsItsColours(context);
                         assertButtonsShareOneColumn(context);
                         assertTheListOverflows(context);
                         assertTabReachesTheLastButton(context);
@@ -79,6 +81,35 @@ public final class GridlinesClientGameTest implements FabricClientGameTest {
                 TestScreenshotOptions.of("companion-settings-screen")
                         .disableCounterPrefix()
                         .withDestinationDir(output));
+    }
+
+    /** The header lines keep the colours the screen drew them in: status yellow, both notes grey. */
+    private static void assertHeaderKeepsItsColours(ClientGameTestContext context) {
+        context.runOnClient(
+                client -> {
+                    List<AbstractWidget> header = new ArrayList<>();
+                    for (var listener : client.gui.screen().children()) {
+                        if (listener instanceof StringWidget widget) {
+                            header.add(widget);
+                        }
+                    }
+                    if (header.size() != 4) {
+                        throw new AssertionError("Expected 4 header lines, found " + header.size());
+                    }
+                    assertColour(header.get(1), 0xFFFF55);
+                    assertColour(header.get(2), 0xBBBBBB);
+                    assertColour(header.get(3), 0xBBBBBB);
+                });
+    }
+
+    private static void assertColour(AbstractWidget widget, int expected) {
+        String text = widget.getMessage().getString();
+        var style = widget.getMessage().getStyle();
+        if (style.getColor() == null || style.getColor().getValue() != expected) {
+            throw new AssertionError("'" + text + "' is drawn in "
+                    + (style.getColor() == null ? "the default colour" : style.getColor().formatValue())
+                    + ", expected " + String.format("#%06X", expected));
+        }
     }
 
     private static void assertButtonsShareOneColumn(ClientGameTestContext context) {
