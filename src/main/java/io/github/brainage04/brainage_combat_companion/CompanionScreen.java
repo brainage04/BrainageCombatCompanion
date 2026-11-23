@@ -2,13 +2,24 @@ package io.github.brainage04.brainage_combat_companion;
 
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.ScrollableLayout;
+import net.minecraft.client.gui.components.ContainerObjectSelectionList;
+import net.minecraft.client.gui.components.StringWidget;
+import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.layouts.HeaderAndFooterLayout;
 import net.minecraft.client.gui.layouts.LinearLayout;
+import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
+/**
+ * The settings screen, laid out the way vanilla's {@code OptionsSubScreen} lays out its own: a
+ * {@link HeaderAndFooterLayout} with the title and notes in the header, the settings in a scrolling
+ * list, and Done fixed in the footer. Done therefore stays on screen however long the list grows.
+ */
 public final class CompanionScreen extends Screen {
     private static final Component TITLE = Component.literal("Brainage Combat Companion");
     private static final Component RESET = Component.literal("Reset other-server cosmetics to OFF");
@@ -21,10 +32,12 @@ public final class CompanionScreen extends Screen {
     private static final int BUTTON_WIDTH = 360;
     // Tighter than Button.DEFAULT_SPACING (8): 13 rows at 8 px would need 364 px of gaps alone.
     private static final int BUTTON_GAP = 4;
-    private static final int CONTENT_TOP = 70;
-    private static final int CONTENT_BOTTOM_MARGIN = 8;
+    private static final int HEADER_HEIGHT = 70;
+    private static final int FOOTER_HEIGHT = 33;
 
     private final Screen parent;
+    private final HeaderAndFooterLayout layout = new HeaderAndFooterLayout(this, HEADER_HEIGHT, FOOTER_HEIGHT);
+    private OptionList list;
 
     public CompanionScreen(Screen parent) {
         super(TITLE);
@@ -33,44 +46,61 @@ public final class CompanionScreen extends Screen {
 
     @Override
     protected void init() {
-        int width = Math.min(BUTTON_WIDTH, this.width - 24);
-        LinearLayout column = LinearLayout.vertical().spacing(BUTTON_GAP);
-        column.defaultCellSetting().alignHorizontallyCenter();
+        LinearLayout header = new LinearLayout(0, 0, LinearLayout.Orientation.VERTICAL);
+        header.spacing(2);
+        header.defaultCellSetting().alignHorizontallyCenter();
+        header.addChild(new StringWidget(TITLE, font));
+        header.addChild(new StringWidget(statusLabel(), font));
+        header.addChild(new StringWidget(OTHER_SERVERS, font));
+        header.addChild(new StringWidget(INPUT_NOTE, font));
+        layout.addToHeader(header);
 
-        column.addChild(Button.builder(styleLabel(), button -> {
+        list = new OptionList(minecraft, width, layout.getContentHeight(), layout.getHeaderHeight());
+        addRows();
+        layout.addToContents(list);
+
+        layout.addToFooter(Button.builder(DONE, button -> onClose()).width(200).build());
+        layout.visitWidgets(this::addRenderableWidget);
+        repositionElements();
+    }
+
+    private void addRows() {
+        int rowWidth = Math.min(BUTTON_WIDTH, width - 24);
+        list.addRow(Button.builder(styleLabel(), button -> {
                     CombatCompanion.CONFIG.toggleStyle();
                     button.setMessage(styleLabel());
                 })
-                .width(width)
+                .width(rowWidth)
                 .build());
         for (Cosmetic feature : Cosmetic.values()) {
-            column.addChild(Button.builder(label(feature), button -> {
+            list.addRow(Button.builder(label(feature), button -> {
                         CombatCompanion.CONFIG.toggle(feature);
                         button.setMessage(label(feature));
                     })
-                    .width(width)
+                    .width(rowWidth)
                     .build());
         }
-        column.addChild(Button.builder(downloadLabel(), button -> {
+        list.addRow(Button.builder(downloadLabel(), button -> {
                     CombatCompanion.CONFIG.setDownloadLegacySounds(
                             !CombatCompanion.CONFIG.downloadLegacySounds());
                     button.setMessage(downloadLabel());
                 })
-                .width(width)
+                .width(rowWidth)
                 .build());
-        column.addChild(Button.builder(RESET, button -> {
+        list.addRow(Button.builder(RESET, button -> {
                     CombatCompanion.CONFIG.reset();
                     rebuildWidgets();
                 })
-                .width(width)
+                .width(rowWidth)
                 .build());
-        column.addChild(Button.builder(DONE, button -> onClose()).width(width).build());
+    }
 
-        int contentHeight = this.height - CONTENT_TOP - CONTENT_BOTTOM_MARGIN;
-        ScrollableLayout scroll = new ScrollableLayout(this.minecraft, column, contentHeight);
-        scroll.arrangeElements();
-        scroll.setPosition((this.width - scroll.getWidth()) / 2, CONTENT_TOP);
-        scroll.visitWidgets(this::addRenderableWidget);
+    @Override
+    protected void repositionElements() {
+        layout.arrangeElements();
+        if (list != null) {
+            list.updateSize(width, layout);
+        }
     }
 
     private static Component styleLabel() {
@@ -115,18 +145,80 @@ public final class CompanionScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(
-            GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-        super.extractRenderState(graphics, mouseX, mouseY, delta);
-        graphics.centeredText(font, title, width / 2, 12, 0xFFFFFFFF);
-        graphics.centeredText(font, statusLabel(), width / 2, 28, 0xFFFFFF55);
-        graphics.centeredText(font, OTHER_SERVERS, width / 2, 43, 0xFFBBBBBB);
-        graphics.centeredText(font, INPUT_NOTE, width / 2, 55, 0xFFBBBBBB);
-    }
-
-    @Override
     public void onClose() {
         CombatCompanion.CONFIG.save();
         minecraft.gui.setScreen(parent);
+    }
+
+    /** One button per row, one width, one gap, the way vanilla's options list stacks its own rows. */
+    private static final class OptionList extends ContainerObjectSelectionList<OptionList.Row> {
+        private static final int ROW_HEIGHT = 24;
+
+        private OptionList(Minecraft minecraft, int width, int height, int y) {
+            super(minecraft, width, height, y, ROW_HEIGHT);
+            centerListVertically = false;
+        }
+
+        private void addRow(Button button) {
+            addEntry(new Row(button), ROW_HEIGHT);
+        }
+
+        @Override
+        public int getRowWidth() {
+            return Math.min(BUTTON_WIDTH, width - 24);
+        }
+
+        private static final class Row extends ContainerObjectSelectionList.Entry<Row> {
+            private final Button button;
+
+            private Row(Button button) {
+                this.button = button;
+            }
+
+            @Override
+            public void setX(int x) {
+                super.setX(x);
+                place();
+            }
+
+            @Override
+            public void setY(int y) {
+                super.setY(y);
+                place();
+            }
+
+            @Override
+            public void setWidth(int width) {
+                super.setWidth(width);
+                place();
+            }
+
+            @Override
+            public void setHeight(int height) {
+                super.setHeight(height);
+                place();
+            }
+
+            /** The list repositions entries on every scroll, so the button follows its row rather than the draw. */
+            private void place() {
+                button.setPosition(getContentXMiddle() - button.getWidth() / 2, getContentY());
+            }
+
+            @Override
+            public void extractContent(
+                    GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float a) {
+                button.extractRenderState(graphics, mouseX, mouseY, a);
+            }
+
+            @Override
+            public List<? extends GuiEventListener> children() {
+                return List.of(button);
+            }
+
+            @Override
+            public List<? extends NarratableEntry> narratables() {
+                return List.of(button);
+            }
+        }
     }
 }

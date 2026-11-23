@@ -16,6 +16,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.ContainerObjectSelectionList;
 import net.minecraft.client.gui.components.events.ContainerEventHandler;
 
 /**
@@ -28,8 +29,6 @@ public final class GridlinesClientGameTest implements FabricClientGameTest {
     public static final String DIRECTORY_ENV = "COMPANION_GRIDLINES_DIR";
 
     private static final int CONTROL_GAP = 4;
-    private static final int CONTENT_TOP = 70;
-    private static final int CONTENT_BOTTOM_MARGIN = 8;
 
     @Override
     public void runTest(ClientGameTestContext context) {
@@ -85,9 +84,9 @@ public final class GridlinesClientGameTest implements FabricClientGameTest {
     private static void assertButtonsShareOneColumn(ClientGameTestContext context) {
         context.runOnClient(
                 client -> {
-                    List<Button> buttons = buttons(client.gui.screen());
+                    List<Button> buttons = listButtons(client.gui.screen());
                     if (buttons.isEmpty()) {
-                        throw new AssertionError("The settings screen placed no buttons");
+                        throw new AssertionError("The settings screen placed no list rows");
                     }
                     Button first = buttons.getFirst();
                     for (Button button : buttons) {
@@ -110,17 +109,22 @@ public final class GridlinesClientGameTest implements FabricClientGameTest {
                         }
                     }
                     AbstractWidget container = container(client.gui.screen());
-                    int containerBottom = container.getY() + container.getHeight();
-                    int limit = client.gui.screen().height - CONTENT_BOTTOM_MARGIN;
-                    if (containerBottom > limit) {
-                        throw new AssertionError("The scroll container ends at " + containerBottom
-                                + " px, past " + limit);
-                    }
                     if (container.getX() < 0
                             || container.getX() + container.getWidth() > client.gui.screen().width) {
                         throw new AssertionError("The scroll container spans " + container.getX() + " to "
                                 + (container.getX() + container.getWidth()) + " px, the screen is "
                                 + client.gui.screen().width + " wide");
+                    }
+                    Button done = doneButton(client.gui.screen());
+                    int doneBottom = done.getY() + done.getHeight();
+                    if (done.getY() < container.getY() + container.getHeight()) {
+                        throw new AssertionError("Done starts at " + done.getY()
+                                + " px, inside the scrolling list that ends at "
+                                + (container.getY() + container.getHeight()));
+                    }
+                    if (doneBottom > client.gui.screen().height) {
+                        throw new AssertionError("Done ends at " + doneBottom + " px, past the "
+                                + client.gui.screen().height + " px screen");
                     }
                 });
     }
@@ -130,7 +134,7 @@ public final class GridlinesClientGameTest implements FabricClientGameTest {
         context.runOnClient(
                 client -> {
                     AbstractWidget container = container(client.gui.screen());
-                    Button last = buttons(client.gui.screen()).getLast();
+                    Button last = listButtons(client.gui.screen()).getLast();
                     int lastBottom = last.getY() + last.getHeight();
                     int containerBottom = container.getY() + container.getHeight();
                     if (lastBottom <= containerBottom) {
@@ -144,16 +148,16 @@ public final class GridlinesClientGameTest implements FabricClientGameTest {
 
     /** Tab from the first button reaches the last, and the container scrolls to keep it visible. */
     private static void assertTabReachesTheLastButton(ClientGameTestContext context) {
-        context.runOnClient(client -> buttons(client.gui.screen()).getFirst().setFocused(true));
+        context.runOnClient(client -> listButtons(client.gui.screen()).getFirst().setFocused(true));
         context.waitTicks(2);
-        int count = context.computeOnClient(client -> buttons(client.gui.screen()).size());
+        int count = context.computeOnClient(client -> listButtons(client.gui.screen()).size());
         for (int step = 1; step < count; step++) {
             context.getInput().pressKey(InputConstants.KEY_TAB);
             context.waitTicks(1);
         }
         context.runOnClient(
                 client -> {
-                    Button last = buttons(client.gui.screen()).getLast();
+                    Button last = listButtons(client.gui.screen()).getLast();
                     if (!last.isFocused()) {
                         throw new AssertionError("Tab did not reach the last button");
                     }
@@ -166,19 +170,41 @@ public final class GridlinesClientGameTest implements FabricClientGameTest {
                 });
     }
 
+    /** The scrolling list, which is the only container the screen adds besides the header and footer frames. */
     private static AbstractWidget container(ContainerEventHandler screen) {
         for (var listener : screen.children()) {
-            if (listener instanceof AbstractWidget widget && !(widget instanceof Button)) {
-                return widget;
+            if (listener instanceof ContainerObjectSelectionList<?> list) {
+                return list;
             }
         }
-        throw new AssertionError("The settings screen has no scroll container");
+        throw new AssertionError("The settings screen has no scrolling list");
     }
 
-    private static List<Button> buttons(ContainerEventHandler parent) {
+    /** The list's rows, in display order. Done is in the footer, so it is not one of them. */
+    private static List<Button> listButtons(ContainerEventHandler screen) {
         List<AbstractWidget> widgets = new ArrayList<>();
-        collect(parent, widgets);
+        collectList((ContainerObjectSelectionList<?>) container(screen), widgets);
         return widgets.stream().filter(Button.class::isInstance).map(Button.class::cast).toList();
+    }
+
+    /** A list's children are its entries, and each entry holds the widgets it draws. */
+    private static void collectList(ContainerObjectSelectionList<?> list, List<AbstractWidget> out) {
+        for (var entry : list.children()) {
+            for (var listener : entry.children()) {
+                if (listener instanceof AbstractWidget widget) {
+                    out.add(widget);
+                }
+            }
+        }
+    }
+
+    private static Button doneButton(ContainerEventHandler screen) {
+        for (var listener : screen.children()) {
+            if (listener instanceof Button button && button.getMessage().getString().equals("Done")) {
+                return button;
+            }
+        }
+        throw new AssertionError("The settings screen has no Done button in its footer");
     }
 
     private static void collect(ContainerEventHandler parent, List<AbstractWidget> out) {
@@ -203,6 +229,7 @@ public final class GridlinesClientGameTest implements FabricClientGameTest {
                     root.addProperty("windowHeight", client.getWindow().getHeight());
                     List<AbstractWidget> widgets = new ArrayList<>();
                     collect(client.gui.screen(), widgets);
+                    collectList((ContainerObjectSelectionList<?>) container(client.gui.screen()), widgets);
                     JsonArray array = new JsonArray();
                     for (AbstractWidget widget : widgets) {
                         JsonObject entry = new JsonObject();
