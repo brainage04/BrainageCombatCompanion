@@ -44,6 +44,8 @@ public final class GridlinesClientGameTest implements FabricClientGameTest {
                     ClientGameTestServers.assertClientWorldAndPlayerAvailable(context);
                     int originalScale = context.computeOnClient(
                             client -> client.options.guiScale().get());
+                    // The Reset step expects its cosmetic row to start OFF.
+                    context.runOnClient(client -> CombatCompanion.CONFIG.reset());
                     for (int scale : new int[] {2, 4}) {
                         setGuiScale(context, scale);
                         context.runOnClient(client -> client.gui.setScreen(new CompanionScreen(null)));
@@ -115,11 +117,21 @@ public final class GridlinesClientGameTest implements FabricClientGameTest {
     }
 
     /**
-     * Reset rebuilds the screen without duplicating it: one header, one list, one Done. A row's label follows its
-     * setting, so a toggle is visible.
+     * A click on a cosmetic row turns it ON, and Reset turns it back OFF while rebuilding the screen without
+     * duplicating it: one header, one list, one Done.
      */
     private static void assertResetRebuildsOneScreen(ClientGameTestContext context) {
-        clickRow(context, button -> button.getMessage().getString().startsWith("Reset"));
+        Cosmetic feature = Cosmetic.values()[0];
+        String off = feature.label + ": OFF";
+        String on = feature.label + ": ON";
+        clickRow(context, off);
+        context.runOnClient(
+                client -> {
+                    if (!CombatCompanion.CONFIG.enabled(feature) || !hasRow(client.gui.screen(), on)) {
+                        throw new AssertionError("Clicking '" + off + "' did not turn it ON");
+                    }
+                });
+        clickRow(context, "Reset other-server cosmetics to OFF");
         context.waitTicks(5);
         context.runOnClient(
                 client -> {
@@ -145,32 +157,40 @@ public final class GridlinesClientGameTest implements FabricClientGameTest {
                         throw new AssertionError("After Reset the list has " + rows.size()
                                 + " rows, expected 12");
                     }
-                });
-        clickRow(context, button -> true);
-        context.runOnClient(
-                client -> {
-                    Button first = listButtons(client.gui.screen()).getFirst();
-                    if (first.getMessage().getString().endsWith(": ON")) {
-                        throw new AssertionError("Toggling '" + first.getMessage().getString()
-                                + "' left its label unchanged");
+                    if (CombatCompanion.CONFIG.enabled(feature) || !hasRow(client.gui.screen(), off)) {
+                        throw new AssertionError("After Reset '" + feature.label + "' is still ON");
                     }
                 });
-        // The step toggled a setting, so put the config back for the rest of the run.
-        context.runOnClient(client -> CombatCompanion.CONFIG.reset());
     }
 
-    /** Clicks the first list row matching the filter, through the input path a player uses. */
-    private static void clickRow(ClientGameTestContext context, java.util.function.Predicate<Button> match) {
-        int[] centre = context.computeOnClient(
+    private static boolean hasRow(ContainerEventHandler screen, String label) {
+        return listButtons(screen).stream().anyMatch(row -> row.getMessage().getString().equals(label));
+    }
+
+    /** Scrolls the list row with this label into view and left-clicks it, through the input path a player uses. */
+    private static void clickRow(ClientGameTestContext context, String label) {
+        double[] centre = context.computeOnClient(
                 client -> {
+                    ContainerObjectSelectionList<?> list =
+                            (ContainerObjectSelectionList<?>) container(client.gui.screen());
                     Button row = listButtons(client.gui.screen()).stream()
-                            .filter(match)
+                            .filter(button -> button.getMessage().getString().equals(label))
                             .findFirst()
-                            .orElseThrow(() -> new AssertionError("No matching row"));
-                    return new int[] {row.getX() + row.getWidth() / 2, row.getY() + row.getHeight() / 2};
+                            .orElseThrow(() -> new AssertionError("No row reads '" + label + "'"));
+                    list.setScrollAmount(list.scrollAmount() + row.getY() - list.getY());
+                    if (row.getY() < list.getY() || row.getBottom() > list.getBottom()) {
+                        throw new AssertionError("'" + label + "' cannot be scrolled into view");
+                    }
+                    // TestInput.setCursorPos takes window pixels, and MouseHandler scales them to GUI units.
+                    var window = client.getWindow();
+                    double scale = (double) window.getScreenWidth() / window.getGuiScaledWidth();
+                    return new double[] {
+                        (row.getX() + row.getWidth() / 2.0) * scale, (row.getY() + row.getHeight() / 2.0) * scale
+                    };
                 });
         context.getInput().setCursorPos(centre[0], centre[1]);
-        context.getInput().pressMouse(0);
+        // 26.3 numbers the left button 1 (InputConstants.java:145), and pressMouse presses and releases it.
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
         context.waitTicks(2);
     }
 
