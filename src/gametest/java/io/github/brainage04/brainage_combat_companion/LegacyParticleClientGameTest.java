@@ -8,10 +8,14 @@ import java.io.PrintWriter;
 import java.io.UncheckedIOException;
 import java.lang.reflect.Field;
 import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.events.ContainerEventHandler;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -231,11 +235,13 @@ public final class LegacyParticleClientGameTest implements FabricClientGameTest 
                         client.resizeGui();
                         var screen = new CompanionScreen(null);
                         client.gui.setScreen(screen);
+                        // The buttons live inside the scroll container, not on the screen itself.
+                        List<AbstractWidget> widgets = new ArrayList<>();
+                        collectWidgets(screen, widgets);
                         int previousBottom = 70;
-                        for (var child : screen.children()) {
-                            if (!(child instanceof AbstractWidget widget)) continue;
+                        for (AbstractWidget widget : widgets) {
+                            if (!(widget instanceof Button)) continue;
                             if (widget.getY() < previousBottom
-                                    || widget.getY() + widget.getHeight() > screen.height - 8
                                     || widget.getX() < 0
                                     || widget.getX() + widget.getWidth() > screen.width
                                     || widget.getHeight() < client.font.lineHeight + 2
@@ -299,5 +305,17 @@ public final class LegacyParticleClientGameTest implements FabricClientGameTest 
             }
         }
         throw new AssertionError("Particle field is absent: " + name);
+    }
+
+    /** Every widget on the screen, including the ones inside a scroll container. */
+    private static void collectWidgets(ContainerEventHandler parent, List<AbstractWidget> out) {
+        for (var listener : parent.children()) {
+            if (listener instanceof AbstractWidget widget) {
+                out.add(widget);
+                if (widget instanceof ContainerEventHandler nested) {
+                    collectWidgets(nested, out);
+                }
+            }
+        }
     }
 }

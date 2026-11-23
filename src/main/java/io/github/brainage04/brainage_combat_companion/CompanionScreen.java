@@ -19,7 +19,7 @@ public final class CompanionScreen extends Screen {
             Component.literal("These switches never change input, reach or hit timing");
 
     private static final int BUTTON_WIDTH = 360;
-    private static final int BUTTON_HEIGHT = 20;
+    // Tighter than Button.DEFAULT_SPACING (8): 13 rows at 8 px would need 364 px of gaps alone.
     private static final int BUTTON_GAP = 4;
     private static final int CONTENT_TOP = 70;
     private static final int CONTENT_BOTTOM_MARGIN = 8;
@@ -68,7 +68,6 @@ public final class CompanionScreen extends Screen {
 
         int contentHeight = this.height - CONTENT_TOP - CONTENT_BOTTOM_MARGIN;
         ScrollableLayout scroll = new ScrollableLayout(this.minecraft, column, contentHeight);
-        scroll.setMinWidth(width);
         scroll.arrangeElements();
         scroll.setPosition((this.width - scroll.getWidth()) / 2, CONTENT_TOP);
         scroll.visitWidgets(this::addRenderableWidget);

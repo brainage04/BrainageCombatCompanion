@@ -49,6 +49,7 @@ Additional client profiles use the same heavy wrapper and composite BM checkout:
 - `-PwithRodTests=true`: actual fishing-renderer line endpoints; writes `build/run/rodline/legacy-rodline.jsonl`.
 - `-PwithParticleTests=true`: actual-provider particle movement/colour/collision/expiry; writes `build/run/particles/legacy-particles.jsonl`.
 - `-PwithParticleSpriteTests=true`: actual stitched sprites and provider-selected UV bounds; writes `build/run/particle-sprites/legacy-particle-sprites.jsonl`.
+- `-PwithGridlinesTests=true`: the settings screen's column, at GUI scales 2 and 4, with the last button scrolled into view and reached by Tab; writes `build/gridlines/geometry.json` and a screenshot when `COMPANION_GRIDLINES_DIR` names a directory.
 
 These are scoped component/transition tests, not a claim of complete historical combat parity. Fail-on-base controls use the same fixtures against their corresponding earlier production source or server jar. The parity report retains separate real historical-client traces and source hashes.
 

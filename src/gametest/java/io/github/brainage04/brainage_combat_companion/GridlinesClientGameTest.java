@@ -1,6 +1,7 @@
 package io.github.brainage04.brainage_combat_companion;
 
 import com.google.gson.GsonBuilder;
+import com.mojang.blaze3d.platform.InputConstants;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
@@ -18,16 +19,17 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.events.ContainerEventHandler;
 
 /**
- * Checks that the settings screen's buttons sit on one column: one width, one left edge, one gap between
- * neighbours, and every container inside the screen. When {@value #DIRECTORY_ENV} names a directory, it also
- * writes the widget geometry and a screenshot there, so a guide-line overlay can be drawn from the layout the
- * game computed rather than from guessed pixels.
+ * Pins the settings screen's column: one width, one left edge, one gap, and every button reachable at two GUI
+ * scales. When {@value #DIRECTORY_ENV} names a directory, it also writes the geometry and a screenshot there, so a
+ * guide-line overlay can be drawn from the layout the game computed.
  */
 @SuppressWarnings("UnstableApiUsage")
 public final class GridlinesClientGameTest implements FabricClientGameTest {
     public static final String DIRECTORY_ENV = "COMPANION_GRIDLINES_DIR";
 
     private static final int CONTROL_GAP = 4;
+    private static final int CONTENT_TOP = 70;
+    private static final int CONTENT_BOTTOM_MARGIN = 8;
 
     @Override
     public void runTest(ClientGameTestContext context) {
@@ -40,41 +42,50 @@ public final class GridlinesClientGameTest implements FabricClientGameTest {
                 "Brainage Combat Companion gridlines GameTest",
                 server -> {
                     ClientGameTestServers.assertClientWorldAndPlayerAvailable(context);
-                    context.runOnClient(client -> client.gui.setScreen(new CompanionScreen(null)));
-                    context.waitForScreen(CompanionScreen.class);
-                    context.waitTicks(20);
-                    if (output != null) {
-                        try {
-                            Files.createDirectories(output);
-                            Files.writeString(
-                                    output.resolve("geometry.json"),
-                                    geometry(context),
-                                    StandardCharsets.UTF_8);
-                        } catch (IOException exception) {
-                            throw new AssertionError("Could not write the gridlines geometry", exception);
+                    int originalScale = context.computeOnClient(
+                            client -> client.options.guiScale().get());
+                    for (int scale : new int[] {2, 4}) {
+                        setGuiScale(context, scale);
+                        context.runOnClient(client -> client.gui.setScreen(new CompanionScreen(null)));
+                        context.waitForScreen(CompanionScreen.class);
+                        context.waitTicks(10);
+                        if (output != null && scale == 2) {
+                            capture(context, output);
                         }
-                        context.takeScreenshot(
-                                TestScreenshotOptions.of("companion-settings-screen")
-                                        .disableCounterPrefix()
-                                        .withDestinationDir(output));
+                        assertButtonsShareOneColumn(context);
+                        assertTheListOverflows(context);
+                        assertTabReachesTheLastButton(context);
                     }
-                    assertButtonsShareOneColumn(context);
+                    setGuiScale(context, originalScale);
                 });
     }
 
-    /**
-     * The screen's own layout rules, read off the buttons the game placed: every button is the same width and
-     * starts at the same x, neighbours are one gap apart, and every container ends inside the screen.
-     */
+    private static void setGuiScale(ClientGameTestContext context, int scale) {
+        context.runOnClient(client -> {
+            client.options.guiScale().set(scale);
+            client.resizeGui();
+        });
+        context.waitTicks(5);
+    }
+
+    private static void capture(ClientGameTestContext context, Path output) {
+        try {
+            Files.createDirectories(output);
+            Files.writeString(
+                    output.resolve("geometry.json"), geometry(context), StandardCharsets.UTF_8);
+        } catch (IOException exception) {
+            throw new AssertionError("Could not write the gridlines geometry", exception);
+        }
+        context.takeScreenshot(
+                TestScreenshotOptions.of("companion-settings-screen")
+                        .disableCounterPrefix()
+                        .withDestinationDir(output));
+    }
+
     private static void assertButtonsShareOneColumn(ClientGameTestContext context) {
         context.runOnClient(
                 client -> {
-                    List<AbstractWidget> widgets = new ArrayList<>();
-                    collect(client.gui.screen(), widgets);
-                    List<Button> buttons = widgets.stream()
-                            .filter(Button.class::isInstance)
-                            .map(Button.class::cast)
-                            .toList();
+                    List<Button> buttons = buttons(client.gui.screen());
                     if (buttons.isEmpty()) {
                         throw new AssertionError("The settings screen placed no buttons");
                     }
@@ -98,17 +109,76 @@ public final class GridlinesClientGameTest implements FabricClientGameTest {
                                     + gap + " px, expected " + CONTROL_GAP);
                         }
                     }
-                    for (AbstractWidget widget : widgets) {
-                        if (widget instanceof Button) {
-                            continue;
-                        }
-                        int bottom = widget.getY() + widget.getHeight();
-                        if (bottom > client.gui.screen().height) {
-                            throw new AssertionError("A container ends at " + bottom
-                                    + " px, past the screen's " + client.gui.screen().height);
-                        }
+                    AbstractWidget container = container(client.gui.screen());
+                    int containerBottom = container.getY() + container.getHeight();
+                    int limit = client.gui.screen().height - CONTENT_BOTTOM_MARGIN;
+                    if (containerBottom > limit) {
+                        throw new AssertionError("The scroll container ends at " + containerBottom
+                                + " px, past " + limit);
+                    }
+                    if (container.getX() < 0
+                            || container.getX() + container.getWidth() > client.gui.screen().width) {
+                        throw new AssertionError("The scroll container spans " + container.getX() + " to "
+                                + (container.getX() + container.getWidth()) + " px, the screen is "
+                                + client.gui.screen().width + " wide");
                     }
                 });
+    }
+
+    /** The last button starts below the container, so the scroll step below proves something. */
+    private static void assertTheListOverflows(ClientGameTestContext context) {
+        context.runOnClient(
+                client -> {
+                    AbstractWidget container = container(client.gui.screen());
+                    Button last = buttons(client.gui.screen()).getLast();
+                    int lastBottom = last.getY() + last.getHeight();
+                    int containerBottom = container.getY() + container.getHeight();
+                    if (lastBottom <= containerBottom) {
+                        throw new AssertionError("The last button already fits; the scroll step proves nothing");
+                    }
+                    if (last.getY() < container.getY()) {
+                        throw new AssertionError("The last button starts above the container");
+                    }
+                });
+    }
+
+    /** Tab from the first button reaches the last, and the container scrolls to keep it visible. */
+    private static void assertTabReachesTheLastButton(ClientGameTestContext context) {
+        context.runOnClient(client -> buttons(client.gui.screen()).getFirst().setFocused(true));
+        context.waitTicks(2);
+        int count = context.computeOnClient(client -> buttons(client.gui.screen()).size());
+        for (int step = 1; step < count; step++) {
+            context.getInput().pressKey(InputConstants.KEY_TAB);
+            context.waitTicks(1);
+        }
+        context.runOnClient(
+                client -> {
+                    Button last = buttons(client.gui.screen()).getLast();
+                    if (!last.isFocused()) {
+                        throw new AssertionError("Tab did not reach the last button");
+                    }
+                    AbstractWidget container = container(client.gui.screen());
+                    int lastBottom = last.getY() + last.getHeight();
+                    int containerBottom = container.getY() + container.getHeight();
+                    if (lastBottom > containerBottom) {
+                        throw new AssertionError("Tab reached the last button but did not scroll it into view");
+                    }
+                });
+    }
+
+    private static AbstractWidget container(ContainerEventHandler screen) {
+        for (var listener : screen.children()) {
+            if (listener instanceof AbstractWidget widget && !(widget instanceof Button)) {
+                return widget;
+            }
+        }
+        throw new AssertionError("The settings screen has no scroll container");
+    }
+
+    private static List<Button> buttons(ContainerEventHandler parent) {
+        List<AbstractWidget> widgets = new ArrayList<>();
+        collect(parent, widgets);
+        return widgets.stream().filter(Button.class::isInstance).map(Button.class::cast).toList();
     }
 
     private static void collect(ContainerEventHandler parent, List<AbstractWidget> out) {

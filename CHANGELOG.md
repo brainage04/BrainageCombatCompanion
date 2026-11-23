@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Put the settings screen's buttons on one column: a fixed 20 px height in a scroll container, one 360 px width and one 4 px gap. At a 427x240 GUI screen the 13 buttons were 12 px tall with no gap between them, because the screen divided the leftover height by the row count.
+
 ## 1.1.0
 
 - Follow modern combat's new name, `26.3` (Skyport Minigames names its modern mode by the Minecraft version it plays). The combat state payload carries `26.3` (shared protocol 1.7.0), and the legacy rules now key on the modes named `1.8` and `1.7` instead of on "anything that is not modern", so a name the Companion has not been taught can never be treated as legacy. A server still sending the old `26.2` name has its payload refused, exactly as any unsupported mode is.
