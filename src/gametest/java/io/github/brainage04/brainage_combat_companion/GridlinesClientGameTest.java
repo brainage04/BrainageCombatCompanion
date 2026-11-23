@@ -54,6 +54,7 @@ public final class GridlinesClientGameTest implements FabricClientGameTest {
                         }
                         assertHeaderKeepsItsColours(context);
                         assertButtonsShareOneColumn(context);
+                        assertResetRebuildsOneScreen(context);
                         assertTheListOverflows(context);
                         assertTabReachesTheLastButton(context);
                     }
@@ -81,6 +82,55 @@ public final class GridlinesClientGameTest implements FabricClientGameTest {
                 TestScreenshotOptions.of("companion-settings-screen")
                         .disableCounterPrefix()
                         .withDestinationDir(output));
+    }
+
+    /**
+     * Reset rebuilds the screen without duplicating it: one header, one list, one Done. A row's label follows its
+     * setting, so a toggle is visible.
+     */
+    private static void assertResetRebuildsOneScreen(ClientGameTestContext context) {
+        context.runOnClient(
+                client -> {
+                    Button reset = listButtons(client.gui.screen()).stream()
+                            .filter(button -> button.getMessage().getString().startsWith("Reset"))
+                            .findFirst()
+                            .orElseThrow(() -> new AssertionError("No Reset row"));
+                    reset.onPress(new net.minecraft.client.input.MouseButtonEvent(
+                            0, 0, new net.minecraft.client.input.MouseButtonInfo(0, 0)));
+                });
+        context.waitTicks(5);
+        context.runOnClient(
+                client -> {
+                    int headers = 0;
+                    int lists = 0;
+                    int dones = 0;
+                    for (var listener : client.gui.screen().children()) {
+                        if (listener instanceof StringWidget) {
+                            headers++;
+                        } else if (listener instanceof ContainerObjectSelectionList<?>) {
+                            lists++;
+                        } else if (listener instanceof Button button
+                                && button.getMessage().getString().equals("Done")) {
+                            dones++;
+                        }
+                    }
+                    if (headers != 4 || lists != 1 || dones != 1) {
+                        throw new AssertionError("After Reset the screen has " + headers + " header lines, "
+                                + lists + " lists and " + dones + " Done buttons");
+                    }
+                    List<Button> rows = listButtons(client.gui.screen());
+                    if (rows.size() != 12) {
+                        throw new AssertionError("After Reset the list has " + rows.size()
+                                + " rows, expected 12");
+                    }
+                    Button first = rows.getFirst();
+                    String before = first.getMessage().getString();
+                    first.onPress(new net.minecraft.client.input.MouseButtonEvent(
+                            0, 0, new net.minecraft.client.input.MouseButtonInfo(0, 0)));
+                    if (first.getMessage().getString().equals(before)) {
+                        throw new AssertionError("Toggling '" + before + "' left its label unchanged");
+                    }
+                });
     }
 
     /** The header lines keep the colours the screen drew them in: status yellow, both notes grey. */

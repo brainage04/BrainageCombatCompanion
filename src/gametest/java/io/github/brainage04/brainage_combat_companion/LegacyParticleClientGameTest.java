@@ -15,6 +15,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.ContainerObjectSelectionList;
 import net.minecraft.client.gui.components.events.ContainerEventHandler;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.core.BlockPos;
@@ -235,12 +236,13 @@ public final class LegacyParticleClientGameTest implements FabricClientGameTest 
                         client.resizeGui();
                         var screen = new CompanionScreen(null);
                         client.gui.setScreen(screen);
-                        // The buttons live inside the scroll container, not on the screen itself.
                         List<AbstractWidget> widgets = new ArrayList<>();
                         collectWidgets(screen, widgets);
                         int previousBottom = 70;
+                        int checked = 0;
                         for (AbstractWidget widget : widgets) {
                             if (!(widget instanceof Button)) continue;
+                            checked++;
                             if (widget.getY() < previousBottom
                                     || widget.getX() < 0
                                     || widget.getX() + widget.getWidth() > screen.width
@@ -255,6 +257,11 @@ public final class LegacyParticleClientGameTest implements FabricClientGameTest 
                                                 + ": "
                                                 + widget.getMessage().getString());
                             previousBottom = widget.getY() + widget.getHeight();
+                        }
+                        // 12 settings plus Done. A walk that reaches fewer has gone vacuous.
+                        if (checked != 13) {
+                            throw new AssertionError("The fit guard checked " + checked
+                                    + " buttons, expected 13");
                         }
                     });
             context.waitTicks(2);
@@ -307,12 +314,20 @@ public final class LegacyParticleClientGameTest implements FabricClientGameTest 
         throw new AssertionError("Particle field is absent: " + name);
     }
 
-    /** Every widget on the screen, including the ones inside a scroll container. */
+    /** Every widget on the screen, including the buttons inside the list's entries. */
     private static void collectWidgets(ContainerEventHandler parent, List<AbstractWidget> out) {
         for (var listener : parent.children()) {
             if (listener instanceof AbstractWidget widget) {
                 out.add(widget);
-                if (widget instanceof ContainerEventHandler nested) {
+                if (widget instanceof ContainerObjectSelectionList<?> list) {
+                    for (var entry : list.children()) {
+                        for (var child : entry.children()) {
+                            if (child instanceof AbstractWidget nested) {
+                                out.add(nested);
+                            }
+                        }
+                    }
+                } else if (widget instanceof ContainerEventHandler nested) {
                     collectWidgets(nested, out);
                 }
             }

@@ -31,13 +31,11 @@ public final class CompanionScreen extends Screen {
             Component.literal("These switches never change input, reach or hit timing");
 
     private static final int BUTTON_WIDTH = 360;
-    // Tighter than Button.DEFAULT_SPACING (8), so the 13 rows read as one list rather than 13 separate buttons.
-    private static final int BUTTON_GAP = 4;
-    // The colours the screen drew its header lines in before the layout moved to HeaderAndFooterLayout.
+    // Status line yellow, both notes grey.
     private static final Style STATUS_STYLE = Style.EMPTY.withColor(0xFFFF55);
     private static final Style NOTE_STYLE = Style.EMPTY.withColor(0xBBBBBB);
     private static final int HEADER_HEIGHT = 70;
-    private static final int FOOTER_HEIGHT = 33;
+    private static final int FOOTER_HEIGHT = HeaderAndFooterLayout.DEFAULT_HEADER_AND_FOOTER_HEIGHT;
 
     private final Screen parent;
     private final HeaderAndFooterLayout layout = new HeaderAndFooterLayout(this, HEADER_HEIGHT, FOOTER_HEIGHT);
@@ -69,19 +67,16 @@ public final class CompanionScreen extends Screen {
     }
 
     private void addRows() {
-        int rowWidth = Math.min(BUTTON_WIDTH, width - 24);
         list.addRow(Button.builder(styleLabel(), button -> {
                     CombatCompanion.CONFIG.toggleStyle();
                     button.setMessage(styleLabel());
                 })
-                .width(rowWidth)
                 .build());
         for (Cosmetic feature : Cosmetic.values()) {
             list.addRow(Button.builder(label(feature), button -> {
                         CombatCompanion.CONFIG.toggle(feature);
                         button.setMessage(label(feature));
                     })
-                    .width(rowWidth)
                     .build());
         }
         list.addRow(Button.builder(downloadLabel(), button -> {
@@ -89,13 +84,13 @@ public final class CompanionScreen extends Screen {
                             !CombatCompanion.CONFIG.downloadLegacySounds());
                     button.setMessage(downloadLabel());
                 })
-                .width(rowWidth)
                 .build());
         list.addRow(Button.builder(RESET, button -> {
                     CombatCompanion.CONFIG.reset();
+                    // rebuildWidgets() clears only the screen's widget lists, so the layout keeps its frames.
+                    layout.removeChildren();
                     rebuildWidgets();
                 })
-                .width(rowWidth)
                 .build());
     }
 
@@ -156,7 +151,8 @@ public final class CompanionScreen extends Screen {
 
     /** One button per row, one width, one gap, the way vanilla's options list stacks its own rows. */
     private static final class OptionList extends ContainerObjectSelectionList<OptionList.Row> {
-        private static final int ROW_HEIGHT = 24;
+        // 4 px between rows, so the 13 rows read as one list rather than 13 separate buttons.
+        private static final int ROW_HEIGHT = Button.DEFAULT_HEIGHT + 4;
 
         private OptionList(Minecraft minecraft, int width, int height, int y) {
             super(minecraft, width, height, y, ROW_HEIGHT);
@@ -203,8 +199,9 @@ public final class CompanionScreen extends Screen {
                 place();
             }
 
-            /** The list repositions entries on every scroll, so the button follows its row rather than the draw. */
+            /** The list repositions entries on every scroll and resize, so the button follows its row. */
             private void place() {
+                button.setWidth(getContentWidth());
                 button.setPosition(getContentXMiddle() - button.getWidth() / 2, getContentY());
             }
 
