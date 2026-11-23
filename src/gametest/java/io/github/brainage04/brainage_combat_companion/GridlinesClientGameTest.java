@@ -55,6 +55,7 @@ public final class GridlinesClientGameTest implements FabricClientGameTest {
                         assertHeaderKeepsItsColours(context);
                         assertButtonsShareOneColumn(context);
                         assertResetRebuildsOneScreen(context);
+                        assertRowsFollowANarrowerScreen(context);
                         assertTheListOverflows(context);
                         assertTabReachesTheLastButton(context);
                     }
@@ -82,6 +83,29 @@ public final class GridlinesClientGameTest implements FabricClientGameTest {
                 TestScreenshotOptions.of("companion-settings-screen")
                         .disableCounterPrefix()
                         .withDestinationDir(output));
+    }
+
+    /** A narrower screen narrows the rows with it, so no row is clipped by the list. */
+    private static void assertRowsFollowANarrowerScreen(ClientGameTestContext context) {
+        int[] original = context.computeOnClient(
+                client -> new int[] {client.getWindow().getWidth(), client.getWindow().getHeight()});
+        context.getInput().resizeWindow(400, 300);
+        context.waitTicks(5);
+        context.runOnClient(
+                client -> {
+                    AbstractWidget list = container(client.gui.screen());
+                    for (Button row : listButtons(client.gui.screen())) {
+                        if (row.getX() < list.getX()
+                                || row.getX() + row.getWidth() > list.getX() + list.getWidth()) {
+                            throw new AssertionError("'" + row.getMessage().getString() + "' spans "
+                                    + row.getX() + " to " + (row.getX() + row.getWidth())
+                                    + " px, the list " + list.getX() + " to "
+                                    + (list.getX() + list.getWidth()));
+                        }
+                    }
+                });
+        context.getInput().resizeWindow(original[0], original[1]);
+        context.waitTicks(5);
     }
 
     /**
