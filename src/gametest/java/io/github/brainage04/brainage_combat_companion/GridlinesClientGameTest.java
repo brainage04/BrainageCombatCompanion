@@ -54,8 +54,8 @@ public final class GridlinesClientGameTest implements FabricClientGameTest {
                         }
                         assertHeaderKeepsItsColours(context);
                         assertButtonsShareOneColumn(context);
-                        assertResetRebuildsOneScreen(context);
                         assertRowsFollowANarrowerScreen(context);
+                        assertResetRebuildsOneScreen(context);
                         assertTheListOverflows(context);
                         assertTabReachesTheLastButton(context);
                     }
@@ -89,18 +89,23 @@ public final class GridlinesClientGameTest implements FabricClientGameTest {
     private static void assertRowsFollowANarrowerScreen(ClientGameTestContext context) {
         int[] original = context.computeOnClient(
                 client -> new int[] {client.getWindow().getWidth(), client.getWindow().getHeight()});
-        context.getInput().resizeWindow(400, 300);
+        context.getInput().resizeWindow(320, 240);
         context.waitTicks(5);
         context.runOnClient(
                 client -> {
-                    AbstractWidget list = container(client.gui.screen());
+                    // The list spans the whole screen, so its bounds cannot catch a row wider than its own row.
+                    ContainerObjectSelectionList<?> list =
+                            (ContainerObjectSelectionList<?>) container(client.gui.screen());
+                    int rowWidth = list.getRowWidth();
+                    // The narrow case only proves anything if the row really narrowed.
+                    if (rowWidth >= 360) {
+                        throw new AssertionError("The row is " + rowWidth + " px wide at a "
+                                + client.gui.screen().width + "-unit GUI, so it did not narrow");
+                    }
                     for (Button row : listButtons(client.gui.screen())) {
-                        if (row.getX() < list.getX()
-                                || row.getX() + row.getWidth() > list.getX() + list.getWidth()) {
-                            throw new AssertionError("'" + row.getMessage().getString() + "' spans "
-                                    + row.getX() + " to " + (row.getX() + row.getWidth())
-                                    + " px, the list " + list.getX() + " to "
-                                    + (list.getX() + list.getWidth()));
+                        if (row.getWidth() > rowWidth) {
+                            throw new AssertionError("'" + row.getMessage().getString() + "' is "
+                                    + row.getWidth() + " px wide in a " + rowWidth + " px row");
                         }
                     }
                 });
