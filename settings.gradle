@@ -1,6 +1,9 @@
 pluginManagement {
     repositories {
-        maven { url = uri('../MinecraftModConventions/build/local-repo') }
+        if (providers.gradleProperty('useLocalConventions').map { it.toBoolean() }.getOrElse(false)
+                && !providers.gradleProperty('fabricTestLane').isPresent()) {
+            maven { url = uri('../MinecraftModConventions/build/local-repo') }
+        }
         maven { url = 'https://maven.fabricmc.net/' }
         maven { url = 'https://maven.architectury.dev/' }
         mavenCentral()
