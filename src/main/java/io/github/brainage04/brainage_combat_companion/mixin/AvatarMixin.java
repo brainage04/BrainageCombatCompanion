@@ -2,7 +2,6 @@ package io.github.brainage04.brainage_combat_companion.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import io.github.brainage04.brainage_combat.protocol.LegacyPlayerShape;
-import io.github.brainage04.brainage_combat_companion.CombatCompanion;
 import io.github.brainage04.brainage_combat_companion.LegacySneakShape;
 import net.minecraft.world.entity.Avatar;
 import net.minecraft.world.entity.Entity;
@@ -17,12 +16,6 @@ abstract class AvatarMixin {
     private EntityDimensions companion$legacyShape(
             final EntityDimensions original, final Pose pose) {
         final Entity entity = (Entity) (Object) this;
-        // Standing box for Pose.SWIMMING also blocks crawl fallback (Player.java:346-355).
-        if (pose == Pose.SWIMMING
-                && entity.level().isClientSide()
-                && CombatCompanion.POLICY.legacySwimming()) {
-            return LegacyPlayerShape.SWIMMING;
-        }
         return pose == Pose.CROUCHING && LegacySneakShape.enabled(entity)
                 ? LegacyPlayerShape.CROUCHING
                 : original;

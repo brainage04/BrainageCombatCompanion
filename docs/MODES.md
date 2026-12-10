@@ -73,9 +73,7 @@ Native position resynchronization also cancels any unfinished legacy interpolati
 
 ## Swimming
 
-1.7.10 has no swimming pose: the player keeps the 0.6 x 1.8 box and the 1.62 eye height in water, and sprinting changes nothing there (drag 0.8, acceleration 0.02, `motionY = motionY * 0.8 - 0.02`). 26.3 sets the swimming flag when a player sprints with the head under water and moves the player into the `SWIMMING` pose: a 0.6 x 0.6 box, a 0.4 eye height and sprint drag 0.9 without any sinking.
-
-In an agreed 1.7 match the companion therefore never sets the swimming flag on any client-side player (they recompute it from sprint and water every tick), maps the `SWIMMING` pose to the standing box with the 1.62 eye height (which also stops the crawl fallback of `Player.updatePlayerPose`), and gives the local player the 1.7 water drag and sink rate. The match's `legacy_modern_swimming` setting reaches the client in the separate `skyport_minigames:client_swim` payload sent after each combat state. With it on, in 26.3 matches and without an agreement all of this is off and 26.3 swimming is unchanged. A server that never sends the payload leaves the ban on in legacy matches. The server applies the same pose and box rule to every member of the match, with or without this mod.
+Swimming and crawling use 26.3 behaviour in both 26.3 and 1.7 matches. Sprinting with the head under water enters the `SWIMMING` pose (0.6 × 0.6 box, 0.4 eye height and 26.3 sprint-swim drag) on both client and server.
 
 ## Physical-shape agreement
 

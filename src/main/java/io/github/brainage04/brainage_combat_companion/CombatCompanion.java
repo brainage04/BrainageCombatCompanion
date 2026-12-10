@@ -4,7 +4,6 @@ import io.github.brainage04.brainage_combat.protocol.BoatDropSpeedPayload;
 import io.github.brainage04.brainage_combat.protocol.CombatProtocol;
 import io.github.brainage04.brainage_combat.protocol.CombatShapePayload;
 import io.github.brainage04.brainage_combat.protocol.CombatStatePayload;
-import io.github.brainage04.brainage_combat.protocol.CombatSwimPayload;
 import io.github.brainage04.brainage_combat.protocol.CombatTrackingPayload;
 import io.github.brainage04.brainage_combat.protocol.CombatVelocityPayload;
 import net.fabricmc.api.ClientModInitializer;
@@ -52,8 +51,6 @@ public final class CombatCompanion implements ClientModInitializer {
                         LegacySneakShape.reset();
                     }
                 });
-        ClientPlayNetworking.registerGlobalReceiver(
-                CombatSwimPayload.TYPE, (payload, context) -> POLICY.receive(payload));
         ClientPlayNetworking.registerGlobalReceiver(
                 CombatShapePayload.TYPE, (payload, context) -> LegacySneakShape.receive(payload));
         ClientPlayNetworking.registerGlobalReceiver(

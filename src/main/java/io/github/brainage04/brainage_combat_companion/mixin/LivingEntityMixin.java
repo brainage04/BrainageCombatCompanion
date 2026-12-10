@@ -1,12 +1,9 @@
 package io.github.brainage04.brainage_combat_companion.mixin;
 
-import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import io.github.brainage04.brainage_combat_companion.CombatCompanion;
 import io.github.brainage04.brainage_combat_companion.LegacyMovement;
-import io.github.brainage04.brainage_combat_companion.LegacyWater;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -15,7 +12,6 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.Slice;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(LivingEntity.class)
 abstract class LivingEntityMixin {
@@ -32,28 +28,6 @@ abstract class LivingEntityMixin {
                         && player.onGround()
                 ? LegacyMovement.groundSpeed(player, friction)
                 : ((LivingMovementAccessMixin) entity).companion$nativeFrictionSpeed(friction);
-    }
-
-    @ModifyExpressionValue(
-            method = "travelInWater",
-            at =
-                    @At(
-                            value = "INVOKE",
-                            target = "Lnet/minecraft/world/entity/LivingEntity;isSprinting()Z"))
-    private boolean companion$legacyWaterSprint(final boolean sprinting) {
-        return sprinting && !LegacyWater.applies((LivingEntity) (Object) this);
-    }
-
-    @Inject(method = "getFluidFallingAdjustedMovement", at = @At("HEAD"), cancellable = true)
-    private void companion$legacySink(
-            final double baseGravity,
-            final boolean isFalling,
-            final Vec3 movement,
-            final CallbackInfoReturnable<Vec3> callback) {
-        final LivingEntity entity = (LivingEntity) (Object) this;
-        if (baseGravity != 0.0 && entity.isInWater() && LegacyWater.applies(entity)) {
-            callback.setReturnValue(LegacyWater.sink(movement));
-        }
     }
 
     @Inject(method = "jumpFromGround", at = @At("HEAD"), cancellable = true)

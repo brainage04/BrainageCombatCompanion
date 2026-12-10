@@ -34,15 +34,6 @@ abstract class PlayerMixin {
         }
     }
 
-    @Inject(method = "updateSwimming", at = @At("HEAD"), cancellable = true)
-    private void companion$noLegacySwimming(final CallbackInfo callback) {
-        final Player player = (Player) (Object) this;
-        if (player.level().isClientSide() && CombatCompanion.POLICY.legacySwimming()) {
-            player.setSwimming(false);
-            callback.cancel();
-        }
-    }
-
     @Unique
     private boolean brainage_combat_companion$localLegacy() {
         return (Object) this == Minecraft.getInstance().player && CombatCompanion.POLICY.legacy();

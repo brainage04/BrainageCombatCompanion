@@ -1,28 +1,18 @@
 package io.github.brainage04.brainage_combat_companion;
 
-import io.github.brainage04.brainage_combat.protocol.CombatProtocol;
 import io.github.brainage04.brainage_combat.protocol.CombatStatePayload;
-import io.github.brainage04.brainage_combat.protocol.CombatSwimPayload;
 
 public final class CombatPolicy {
     private static final String LEGACY_MODE = "1.7";
 
     private CombatStatePayload server;
-    private boolean modernSwimming;
 
     public void receive(final CombatStatePayload state) {
         this.server = state.supported() ? state : null;
-        this.modernSwimming = false;
-    }
-
-    public void receive(final CombatSwimPayload swim) {
-        this.modernSwimming =
-                swim.version() == CombatProtocol.VERSION && this.legacy() && swim.modernSwimming();
     }
 
     public void reset() {
         this.server = null;
-        this.modernSwimming = false;
     }
 
     public boolean agreed() {
@@ -39,14 +29,6 @@ public final class CombatPolicy {
 
     static boolean legacyMode(final String mode) {
         return LEGACY_MODE.equals(mode);
-    }
-
-    public boolean modernSwimming() {
-        return this.legacy() && this.modernSwimming;
-    }
-
-    public boolean legacySwimming() {
-        return this.legacy() && !this.modernSwimming;
     }
 
     public boolean noAttackCooldown() {
