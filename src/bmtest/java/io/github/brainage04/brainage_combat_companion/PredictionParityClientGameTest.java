@@ -40,15 +40,15 @@ public final class PredictionParityClientGameTest implements FabricClientGameTes
     };
 
     @Override
-    public void runTest(ClientGameTestContext context) {
-        var fixture = new BmClientGameTest();
+    public void runTest(final ClientGameTestContext context) {
+        final var fixture = new BmClientGameTest();
         ClientGameTestServers.withDedicatedServer(
                 context,
                 CosmeticOnlyClientGameTest.localServerProperties(),
                 "Legacy attack prediction",
                 server -> {
                     server.runOnServer(fixture::openMatch);
-                    var evidence =
+                    final var evidence =
                             context.computeOnClient(
                                     client ->
                                             client.gameDirectory
@@ -57,7 +57,7 @@ public final class PredictionParityClientGameTest implements FabricClientGameTes
                     try (var trace =
                             new PrintWriter(java.nio.file.Files.newBufferedWriter(evidence))) {
                         for (int mode : new int[] {1, 2, 0, -1}) {
-                            String name =
+                            final String name =
                                     mode == 1
                                             ? "1.8"
                                             : mode == 2 ? "1.7" : mode == 0 ? "26.3" : "unknown";
@@ -69,7 +69,7 @@ public final class PredictionParityClientGameTest implements FabricClientGameTes
                                 context.runOnClient(client -> CombatCompanion.POLICY.reset());
                             }
                             // Every mode runs in its own match, so the opponent is a new entity.
-                            int targetId =
+                            final int targetId =
                                     server.computeOnServer(
                                             mc ->
                                                     mc.getPlayerList().getPlayers().stream()
@@ -103,45 +103,49 @@ public final class PredictionParityClientGameTest implements FabricClientGameTes
     }
 
     private static void observe(
-            ClientGameTestContext context,
-            TestDedicatedServerContext server,
-            PrintWriter trace,
-            String mode,
-            boolean legacy,
-            int targetId,
-            Scenario scenario) {
-        ItemStack weapon =
+            final ClientGameTestContext context,
+            final TestDedicatedServerContext server,
+            final PrintWriter trace,
+            final String mode,
+            final boolean legacy,
+            final int targetId,
+            final Scenario scenario) {
+        final ItemStack weapon =
                 server.computeOnServer(
                         mc -> {
-                            var sword = new ItemStack(Items.DIAMOND_SWORD);
-                            var registry =
+                            final var sword = new ItemStack(Items.DIAMOND_SWORD);
+                            final var registry =
                                     mc.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
-                            if (scenario.knockback > 0)
+                            if (scenario.knockback > 0) {
                                 sword.enchant(
                                         registry.getOrThrow(Enchantments.KNOCKBACK),
                                         scenario.knockback);
-                            if (scenario.sharpness > 0)
+                            }
+                            if (scenario.sharpness > 0) {
                                 sword.enchant(
                                         registry.getOrThrow(Enchantments.SHARPNESS),
                                         scenario.sharpness);
+                            }
                             for (var player : mc.getPlayerList().getPlayers()) {
                                 player.setHealth(20.0F);
                                 player.damageCooldownTime = 0;
-                                if (player.getId() != targetId)
+                                if (player.getId() != targetId) {
                                     player.setItemInHand(InteractionHand.MAIN_HAND, sword.copy());
+                                }
                             }
                             return sword;
                         });
         context.runOnClient(
                 client -> client.player.setItemInHand(InteractionHand.MAIN_HAND, weapon.copy()));
         context.waitFor(client -> client.player.getAttackStrengthScale(0.5F) > 0.9F);
-        var row =
+        final var row =
                 context.computeOnClient(
                         client -> {
-                            var player = client.player;
-                            Entity target = client.level.getEntity(targetId);
-                            Vec3 own = scenario.stationary ? Vec3.ZERO : new Vec3(0.3, 0.0, 0.4);
-                            Vec3 victim = new Vec3(0.1, 0.2, 0.3);
+                            final var player = client.player;
+                            final Entity target = client.level.getEntity(targetId);
+                            final Vec3 own =
+                                    scenario.stationary ? Vec3.ZERO : new Vec3(0.3, 0.0, 0.4);
+                            final Vec3 victim = new Vec3(0.1, 0.2, 0.3);
                             player.setDeltaMovement(own);
                             player.setSpeed(0.1F);
                             player.setYRot(0.0F);
@@ -152,7 +156,7 @@ public final class PredictionParityClientGameTest implements FabricClientGameTes
                             target.setOnGround(false);
                             PredictionCapture.reset();
                             client.gameMode.attack(player, target);
-                            var observation = new JsonObject();
+                            final var observation = new JsonObject();
                             observation.addProperty("mode", mode);
                             observation.addProperty("case", scenario.name);
                             observation.add("attackerBefore", vector(own));
@@ -163,10 +167,10 @@ public final class PredictionParityClientGameTest implements FabricClientGameTes
                             observation.addProperty("critical", PredictionCapture.critical);
                             observation.addProperty("enchanted", PredictionCapture.enchanted);
                             observation.addProperty("sweep", PredictionCapture.sweep);
-                            int bonus = scenario.knockback + (scenario.sprint ? 1 : 0);
-                            boolean reset = legacy ? bonus > 0 : scenario.sprint;
-                            Vec3 expectedOwn = reset ? own.multiply(0.6, 1.0, 0.6) : own;
-                            Vec3 expectedVictim =
+                            final int bonus = scenario.knockback + (scenario.sprint ? 1 : 0);
+                            final boolean reset = legacy ? bonus > 0 : scenario.sprint;
+                            final Vec3 expectedOwn = reset ? own.multiply(0.6, 1.0, 0.6) : own;
+                            final Vec3 expectedVictim =
                                     legacy && reset
                                             ? victim.add(0.0, 0.1, bonus * 0.5F)
                                             : !legacy && reset
@@ -177,11 +181,11 @@ public final class PredictionParityClientGameTest implements FabricClientGameTes
                                                     : victim;
                             observation.add("expectedAttacker", vector(expectedOwn));
                             observation.add("expectedTarget", vector(expectedVictim));
-                            boolean expectedSprint = scenario.sprint && !reset;
-                            int expectedCritical = legacy && scenario.airborne ? 1 : 0;
-                            int expectedEnchanted = legacy && scenario.sharpness > 0 ? 1 : 0;
-                            boolean expectedSweep = !legacy && scenario.stationary;
-                            boolean matches =
+                            final boolean expectedSprint = scenario.sprint && !reset;
+                            final int expectedCritical = legacy && scenario.airborne ? 1 : 0;
+                            final int expectedEnchanted = legacy && scenario.sharpness > 0 ? 1 : 0;
+                            final boolean expectedSweep = !legacy && scenario.stationary;
+                            final boolean matches =
                                     expectedOwn.equals(player.getDeltaMovement())
                                             && expectedVictim.equals(target.getDeltaMovement())
                                             && player.isSprinting() == expectedSprint
@@ -198,8 +202,8 @@ public final class PredictionParityClientGameTest implements FabricClientGameTes
         }
     }
 
-    private static JsonArray vector(Vec3 movement) {
-        var result = new JsonArray();
+    private static JsonArray vector(final Vec3 movement) {
+        final var result = new JsonArray();
         result.add(movement.x);
         result.add(movement.y);
         result.add(movement.z);

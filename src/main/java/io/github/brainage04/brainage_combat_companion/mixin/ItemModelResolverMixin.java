@@ -26,8 +26,8 @@ abstract class ItemModelResolverMixin {
             final ItemStackRenderState output,
             final ItemStack item,
             final ItemDisplayContext context,
-            @Nullable final Level level,
-            @Nullable final ItemOwner owner,
+            final @Nullable Level level,
+            final @Nullable ItemOwner owner,
             final int seed,
             final CallbackInfo ci) {
         if (!(owner instanceof AbstractClientPlayer player)) {

@@ -41,59 +41,78 @@ public final class UnmoddedShapePeer implements FabricClientGameTest {
             Set.of("brainage_combat_companion", "skyport_minigames", "sparringbots");
     private static final String TEST_MOD = "brainage_combat_companion-gametest";
 
-    static Client start(ClientGameTestContext context, TestDedicatedServerContext server, Path root)
+    static Client start(
+            final ClientGameTestContext context,
+            final TestDedicatedServerContext server,
+            final Path root)
             throws IOException {
-        Path game = root.resolve("unmodded-peer-game");
+        final Path game = root.resolve("unmodded-peer-game");
         Files.createDirectories(game.resolve("mods"));
         boolean fixture = false;
         for (var mod : FabricLoader.getInstance().getAllMods()) {
-            String id = mod.getMetadata().getId();
-            if (OMIT.contains(id) || mod.getOrigin().getKind() != ModOrigin.Kind.PATH) continue;
+            final String id = mod.getMetadata().getId();
+            if (OMIT.contains(id) || mod.getOrigin().getKind() != ModOrigin.Kind.PATH) {
+                continue;
+            }
             for (Path source : mod.getOrigin().getPaths()) {
-                if (!Files.isRegularFile(source) || !source.toString().endsWith(".jar")) continue;
-                Path target = game.resolve("mods").resolve(source.getFileName());
+                if (!Files.isRegularFile(source) || !source.toString().endsWith(".jar")) {
+                    continue;
+                }
+                final Path target = game.resolve("mods").resolve(source.getFileName());
                 if (TEST_MOD.equals(id)) {
                     fixture = true;
                     peerFixture(source, target);
-                } else Files.copy(source, target, StandardCopyOption.REPLACE_EXISTING);
+                } else {
+                    Files.copy(source, target, StandardCopyOption.REPLACE_EXISTING);
+                }
             }
         }
-        if (!fixture) throw new IOException("Production test fixture jar missing");
+        if (!fixture) {
+            throw new IOException("Production test fixture jar missing");
+        }
         try (ServerSocket control = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
             control.setSoTimeout(120000);
-            var command = new ArrayList<String>();
+            final var command = new ArrayList<String>();
             command.add(ProcessHandle.current().info().command().orElseThrow());
             command.add("-Xmx2G");
             for (String option : ManagementFactory.getRuntimeMXBean().getInputArguments()) {
                 if ((option.startsWith("-Dfabric.") && !option.startsWith("-Dfabric.addMods="))
-                        || option.startsWith("-Djava.library.path=")) command.add(option);
+                        || option.startsWith("-Djava.library.path=")) {
+                    command.add(option);
+                }
             }
             command.add("-Dcp55.unmodded.control=" + control.getLocalPort());
             command.add("-cp");
-            var classpath = new ArrayList<String>();
+            final var classpath = new ArrayList<String>();
             for (String entry :
                     System.getProperty("java.class.path")
                             .split(Pattern.quote(System.getProperty("path.separator")))) {
-                Path path = Path.of(entry);
-                String id = Files.isRegularFile(path) && entry.endsWith(".jar") ? modId(path) : "";
-                if (!OMIT.contains(id) && !TEST_MOD.equals(id)) classpath.add(entry);
+                final Path path = Path.of(entry);
+                final String id =
+                        Files.isRegularFile(path) && entry.endsWith(".jar") ? modId(path) : "";
+                if (!OMIT.contains(id) && !TEST_MOD.equals(id)) {
+                    classpath.add(entry);
+                }
             }
             command.add(String.join(System.getProperty("path.separator"), classpath));
             command.add("net.fabricmc.loader.impl.launch.knot.KnotClient");
-            var assets =
+            final var assets =
                     Pattern.compile(
                                     "(?:^|\\s)(--assetsDir|--assetIndex|--version|--versionType)\\s+(\"[^\"]*\"|\\S+)")
                             .matcher(System.getProperty("sun.java.command", ""));
-            Set<String> copied = new HashSet<>();
+            final Set<String> copied = new HashSet<>();
             while (assets.find()) {
                 String value = assets.group(2);
-                if (value.startsWith("\"")) value = value.substring(1, value.length() - 1);
+                if (value.startsWith("\"")) {
+                    value = value.substring(1, value.length() - 1);
+                }
                 command.add(assets.group(1));
                 command.add(value);
                 copied.add(assets.group(1));
             }
-            if (!copied.containsAll(Set.of("--assetsDir", "--assetIndex")))
+            if (!copied.containsAll(Set.of("--assetsDir", "--assetIndex"))) {
                 throw new IOException("Public asset arguments missing");
+            }
             command.addAll(
                     List.of(
                             "--gameDir",
@@ -108,22 +127,24 @@ public final class UnmoddedShapePeer implements FabricClientGameTest {
                             "960",
                             "--height",
                             "540"));
-            Process child =
+            final Process child =
                     new ProcessBuilder(command)
                             .directory(game.toFile())
                             .redirectErrorStream(true)
                             .redirectOutput(root.resolve("unmodded-peer.log").toFile())
                             .start();
             try {
-                Client peer = new Client(child, control.accept());
-                if (!"NO_COMPANION".equals(peer.input.readLine()))
+                final Client peer = new Client(child, control.accept());
+                if (!"NO_COMPANION".equals(peer.input.readLine())) {
                     throw new IOException("Peer still loads a gameplay mod");
+                }
                 peer.output.println("127.0.0.1:" + server.computeOnServer(mc -> mc.getPort()));
                 server.waitFor(
                         mc -> mc.getPlayerList().getPlayerByName("BotShape55Native") != null, 1200);
                 context.waitTicks(20);
-                if (!"READY".equals(peer.input.readLine()))
+                if (!"READY".equals(peer.input.readLine())) {
                     throw new IOException("Unmodded peer did not connect");
+                }
                 return peer;
             } catch (Throwable failure) {
                 child.destroy();
@@ -132,10 +153,12 @@ public final class UnmoddedShapePeer implements FabricClientGameTest {
         }
     }
 
-    private static String modId(Path path) throws IOException {
+    private static String modId(final Path path) throws IOException {
         try (var archive = new ZipFile(path.toFile())) {
-            ZipEntry metadata = archive.getEntry("fabric.mod.json");
-            if (metadata == null) return "";
+            final ZipEntry metadata = archive.getEntry("fabric.mod.json");
+            if (metadata == null) {
+                return "";
+            }
             try (var input = archive.getInputStream(metadata)) {
                 return JsonParser.parseString(
                                 new String(
@@ -148,15 +171,15 @@ public final class UnmoddedShapePeer implements FabricClientGameTest {
         }
     }
 
-    private static void peerFixture(Path source, Path target) throws IOException {
+    private static void peerFixture(final Path source, final Path target) throws IOException {
         try (var input = new ZipFile(source.toFile());
                 var output = new ZipOutputStream(Files.newOutputStream(target))) {
-            var entries = input.entries();
+            final var entries = input.entries();
             while (entries.hasMoreElements()) {
-                ZipEntry entry = entries.nextElement();
+                final ZipEntry entry = entries.nextElement();
                 output.putNextEntry(new ZipEntry(entry.getName()));
                 if (entry.getName().equals("fabric.mod.json")) {
-                    JsonObject metadata;
+                    final JsonObject metadata;
                     try (var stream = input.getInputStream(entry)) {
                         metadata =
                                 JsonParser.parseString(
@@ -183,10 +206,11 @@ public final class UnmoddedShapePeer implements FabricClientGameTest {
     }
 
     @Override
-    public void runTest(ClientGameTestContext context) {
+    public void runTest(final ClientGameTestContext context) {
         if (FabricLoader.getInstance().getEnvironmentType() != EnvType.CLIENT
-                || OMIT.stream().anyMatch(FabricLoader.getInstance()::isModLoaded))
+                || OMIT.stream().anyMatch(FabricLoader.getInstance()::isModLoaded)) {
             throw new AssertionError("Fallback peer contains gameplay mods");
+        }
         try (var socket =
                         new Socket(
                                 InetAddress.getLoopbackAddress(),
@@ -195,7 +219,7 @@ public final class UnmoddedShapePeer implements FabricClientGameTest {
                 var output = new PrintWriter(socket.getOutputStream(), true)) {
             socket.setSoTimeout(300000);
             output.println("NO_COMPANION");
-            String address = input.readLine();
+            final String address = input.readLine();
             context.runOnClient(
                     client ->
                             ConnectScreen.startConnecting(
@@ -218,8 +242,9 @@ public final class UnmoddedShapePeer implements FabricClientGameTest {
             output.println("READY");
             String request;
             while ((request = input.readLine()) != null && !request.equals("END")) {
-                if (!request.equals("SNEAK"))
+                if (!request.equals("SNEAK")) {
                     throw new IOException("Unexpected fallback-peer command");
+                }
                 context.waitFor(client -> client.player != null && client.gui.screen() == null);
                 context.getInput().releaseKey(options -> options.keyShift);
                 context.waitTick();
@@ -243,10 +268,10 @@ public final class UnmoddedShapePeer implements FabricClientGameTest {
                                                             + client.options.keyShift.isDown()),
                             failure);
                 }
-                JsonObject observed =
+                final JsonObject observed =
                         context.computeOnClient(
                                 client -> {
-                                    var shape = new JsonObject();
+                                    final var shape = new JsonObject();
                                     shape.addProperty("pose", client.player.getPose().name());
                                     shape.addProperty("height", client.player.getBbHeight());
                                     shape.addProperty("eye", client.player.getEyeHeight());
@@ -274,38 +299,40 @@ public final class UnmoddedShapePeer implements FabricClientGameTest {
         private final BufferedReader input;
         private final PrintWriter output;
 
-        private Client(Process process, Socket socket) throws IOException {
+        private Client(final Process process, final Socket socket) throws IOException {
             this.process = process;
             this.socket = socket;
             socket.setSoTimeout(120000);
-            input = new BufferedReader(new InputStreamReader(socket.getInputStream()));
-            output = new PrintWriter(socket.getOutputStream(), true);
+            this.input = new BufferedReader(new InputStreamReader(socket.getInputStream()));
+            this.output = new PrintWriter(socket.getOutputStream(), true);
         }
 
-        JsonObject crouch(ClientGameTestContext context) throws IOException {
-            output.println("SNEAK");
+        JsonObject crouch(final ClientGameTestContext context) throws IOException {
+            this.output.println("SNEAK");
             context.waitTicks(20);
-            String response = input.readLine();
-            if (response == null)
+            final String response = this.input.readLine();
+            if (response == null) {
                 throw new IOException("Native peer stopped before crouch observation");
+            }
             return JsonParser.parseString(response).getAsJsonObject();
         }
 
         @Override
         public void close() throws IOException {
-            output.println("END");
+            this.output.println("END");
             try {
-                if (!process.waitFor(20, TimeUnit.SECONDS)) {
-                    process.destroy();
+                if (!this.process.waitFor(20, TimeUnit.SECONDS)) {
+                    this.process.destroy();
                     throw new IOException("Native peer did not finish");
                 }
-                if (process.exitValue() != 0)
+                if (this.process.exitValue() != 0) {
                     throw new IOException("Native peer failed during cleanup");
+                }
             } catch (InterruptedException exception) {
                 Thread.currentThread().interrupt();
-                process.destroy();
+                this.process.destroy();
             } finally {
-                socket.close();
+                this.socket.close();
             }
         }
     }

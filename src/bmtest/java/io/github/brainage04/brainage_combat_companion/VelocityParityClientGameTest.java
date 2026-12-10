@@ -27,19 +27,19 @@ public final class VelocityParityClientGameTest implements FabricClientGameTest 
     };
 
     @Override
-    public void runTest(ClientGameTestContext context) {
-        var fixture = new BmClientGameTest();
-        var properties = CosmeticOnlyClientGameTest.localServerProperties();
+    public void runTest(final ClientGameTestContext context) {
+        final var fixture = new BmClientGameTest();
+        final var properties = CosmeticOnlyClientGameTest.localServerProperties();
         ClientGameTestServers.withDedicatedServer(
                 context,
                 properties,
                 "Legacy velocity transport",
                 server -> {
                     server.runOnServer(fixture::openMatch);
-                    Vec3 origin =
+                    final Vec3 origin =
                             server.computeOnServer(
                                     mc -> mc.getPlayerList().getPlayers().getFirst().position());
-                    var evidence =
+                    final var evidence =
                             context.computeOnClient(
                                     client ->
                                             client.gameDirectory
@@ -49,24 +49,26 @@ public final class VelocityParityClientGameTest implements FabricClientGameTest 
                             new PrintWriter(java.nio.file.Files.newBufferedWriter(evidence))) {
                         for (int mode : new int[] {1, 2, 0}) {
                             server.runOnServer(mc -> fixture.reopenForMode(mc, mode));
-                            String name = mode == 1 ? "1.8" : mode == 2 ? "1.7" : "26.3";
+                            final String name = mode == 1 ? "1.8" : mode == 2 ? "1.7" : "26.3";
                             context.waitFor(client -> CombatCompanion.POLICY.mode().equals(name));
                             for (Vec3 input : INPUTS) {
                                 reset(context, server, origin);
                                 context.runOnClient(client -> VelocityMotionCapture.arm());
                                 server.runOnServer(
                                         mc -> {
-                                            var player = mc.getPlayerList().getPlayers().getFirst();
+                                            final var player =
+                                                    mc.getPlayerList().getPlayers().getFirst();
                                             player.connection.send(
                                                     new ClientboundSetEntityMotionPacket(
                                                             player.getId(), input));
                                         });
                                 context.waitFor(client -> VelocityMotionCapture.movement != null);
-                                Vec3 observed =
+                                final Vec3 observed =
                                         context.computeOnClient(
                                                 client -> VelocityMotionCapture.movement);
-                                Vec3 expected = mode == 0 ? nativeCodec(input) : historical(input);
-                                var row = new JsonObject();
+                                final Vec3 expected =
+                                        mode == 0 ? nativeCodec(input) : historical(input);
+                                final var row = new JsonObject();
                                 row.addProperty("mode", name);
                                 row.add("input", vector(input));
                                 row.add("expected", vector(expected));
@@ -83,7 +85,8 @@ public final class VelocityParityClientGameTest implements FabricClientGameTest 
                             context.runOnClient(client -> VelocityMotionCapture.arm());
                             server.runOnServer(
                                     mc -> {
-                                        var player = mc.getPlayerList().getPlayers().getFirst();
+                                        final var player =
+                                                mc.getPlayerList().getPlayers().getFirst();
                                         player.connection.send(
                                                 new ClientboundCustomPayloadPacket(
                                                         new CombatVelocityPayload(
@@ -112,10 +115,12 @@ public final class VelocityParityClientGameTest implements FabricClientGameTest 
     }
 
     private static void reset(
-            ClientGameTestContext context, TestDedicatedServerContext server, Vec3 origin) {
+            final ClientGameTestContext context,
+            final TestDedicatedServerContext server,
+            final Vec3 origin) {
         server.runOnServer(
                 mc -> {
-                    var player = mc.getPlayerList().getPlayers().getFirst();
+                    final var player = mc.getPlayerList().getPlayers().getFirst();
                     player.teleportTo(origin.x, origin.y, origin.z);
                     player.setDeltaMovement(Vec3.ZERO);
                     player.connection.send(
@@ -124,8 +129,8 @@ public final class VelocityParityClientGameTest implements FabricClientGameTest 
         context.waitTicks(4);
     }
 
-    private static Vec3 nativeCodec(Vec3 movement) {
-        var buffer = Unpooled.buffer();
+    private static Vec3 nativeCodec(final Vec3 movement) {
+        final var buffer = Unpooled.buffer();
         try {
             ClientboundSetEntityMotionPacket.STREAM_CODEC.encode(
                     buffer, new ClientboundSetEntityMotionPacket(1, movement));
@@ -135,23 +140,25 @@ public final class VelocityParityClientGameTest implements FabricClientGameTest 
         }
     }
 
-    private static Vec3 historical(Vec3 movement) {
+    private static Vec3 historical(final Vec3 movement) {
         return new Vec3(shortValue(movement.x), shortValue(movement.y), shortValue(movement.z));
     }
 
-    private static double shortValue(double value) {
+    private static double shortValue(final double value) {
         return (int) (Math.clamp(value, -3.9, 3.9) * 8000.0) / 8000.0;
     }
 
-    private static JsonArray vector(Vec3 movement) {
-        var values = new JsonArray();
+    private static JsonArray vector(final Vec3 movement) {
+        final var values = new JsonArray();
         values.add(movement.x);
         values.add(movement.y);
         values.add(movement.z);
         return values;
     }
 
-    private static void check(boolean condition, String message) {
-        if (!condition) throw new AssertionError(message);
+    private static void check(final boolean condition, final String message) {
+        if (!condition) {
+            throw new AssertionError(message);
+        }
     }
 }

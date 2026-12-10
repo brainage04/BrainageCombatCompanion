@@ -39,7 +39,7 @@ public final class BmClientGameTest implements FabricClientGameTest {
     private EmbeddedChannel channel;
 
     @Override
-    public void runTest(ClientGameTestContext context) {
+    public void runTest(final ClientGameTestContext context) {
         check(
                 FabricLoader.getInstance().isModLoaded("skyport_minigames"),
                 "BM integration run did not load BM");
@@ -64,27 +64,28 @@ public final class BmClientGameTest implements FabricClientGameTest {
                         server.runOnServer(this::openMatch);
                         context.waitTicks(4);
                         for (int value : new int[] {0, 1, 2, 0}) {
-                            server.runOnServer(mc -> reopenForMode(mc, value));
+                            server.runOnServer(mc -> this.reopenForMode(mc, value));
                             // The match starts on the next ticks (kit, spawn) before its mode is
                             // visible; the original single-match flow waited the same four ticks.
                             context.waitTicks(4);
-                            String mode = value == 0 ? "26.3" : value == 1 ? "1.8" : "1.7";
+                            final String mode = value == 0 ? "26.3" : value == 1 ? "1.8" : "1.7";
                             context.waitFor(client -> CombatCompanion.POLICY.mode().equals(mode));
                             checkMode(context, mode, value != 0);
                             CosmeticOnlyClientGameTest.verifySoundMapping(context, value != 0);
-                            attackDuringUse(context, server, value != 0);
+                            this.attackDuringUse(context, server, value != 0);
                             server.runOnServer(
                                     mc -> {
-                                        opponent.setPermanentlyInvulnerable(true);
-                                        opponent.teleportTo(4.5, 100, 4.5);
+                                        this.opponent.setPermanentlyInvulnerable(true);
+                                        this.opponent.teleportTo(4.5, 100, 4.5);
                                     });
-                            if (value != 0 || !RenderEvidence.hasModern())
+                            if (value != 0 || !RenderEvidence.hasModern()) {
                                 RenderEvidence.capture(context, server, mode);
+                            }
                             server.runOnServer(
                                     mc -> {
-                                        channel.flushOutbound();
+                                        this.channel.flushOutbound();
                                         check(
-                                                channel.outboundMessages().stream()
+                                                this.channel.outboundMessages().stream()
                                                         .noneMatch(
                                                                 packet ->
                                                                         packet
@@ -113,10 +114,10 @@ public final class BmClientGameTest implements FabricClientGameTest {
                         checkMode(context, "26.3", false);
                         server.runOnServer(
                                 mc -> {
-                                    MatchManager.stop(match);
-                                    mc.getPlayerList().remove(opponent);
-                                    channel.finishAndReleaseAll();
-                                    openMatch(mc);
+                                    MatchManager.stop(this.match);
+                                    mc.getPlayerList().remove(this.opponent);
+                                    this.channel.finishAndReleaseAll();
+                                    this.openMatch(mc);
                                 });
                         context.waitFor(client -> CombatCompanion.POLICY.mode().equals("1.7"));
                         server.runOnServer(
@@ -134,7 +135,7 @@ public final class BmClientGameTest implements FabricClientGameTest {
                                                 .getFirst()
                                                 .setGameMode(GameType.SURVIVAL));
                         context.waitFor(client -> CombatCompanion.POLICY.mode().equals("1.7"));
-                        server.runOnServer(mc -> MatchManager.stop(match));
+                        server.runOnServer(mc -> MatchManager.stop(this.match));
                         context.waitFor(client -> CombatCompanion.POLICY.mode().equals("26.3"));
                         checkMode(context, "26.3", false);
                     } finally {
@@ -149,27 +150,31 @@ public final class BmClientGameTest implements FabricClientGameTest {
     }
 
     void attackDuringUse(
-            ClientGameTestContext context, TestDedicatedServerContext server, boolean legacy) {
+            final ClientGameTestContext context,
+            final TestDedicatedServerContext server,
+            final boolean legacy) {
         for (var item :
                 new net.minecraft.world.item.Item[] {
                     net.minecraft.world.item.Items.BOW,
                     net.minecraft.world.item.Items.APPLE,
                     net.minecraft.world.item.Items.DIAMOND_SWORD
                 }) {
-            if (!legacy && item == net.minecraft.world.item.Items.DIAMOND_SWORD) continue;
-            heldUseDiscardsAttack(context, server, item, legacy);
+            if (!legacy && item == net.minecraft.world.item.Items.DIAMOND_SWORD) {
+                continue;
+            }
+            this.heldUseDiscardsAttack(context, server, item, legacy);
         }
-        ordinaryAttack(context, server, legacy);
+        this.ordinaryAttack(context, server, legacy);
     }
 
     private void heldUseDiscardsAttack(
-            ClientGameTestContext context,
-            TestDedicatedServerContext server,
-            net.minecraft.world.item.Item item,
-            boolean legacy) {
+            final ClientGameTestContext context,
+            final TestDedicatedServerContext server,
+            final net.minecraft.world.item.Item item,
+            final boolean legacy) {
         server.runOnServer(
                 mc -> {
-                    var player = mc.getPlayerList().getPlayers().getFirst();
+                    final var player = mc.getPlayerList().getPlayers().getFirst();
                     player.stopUsingItem();
                     player.getInventory().setSelectedSlot(0);
                     player.getInventory().clearContent();
@@ -185,16 +190,17 @@ public final class BmClientGameTest implements FabricClientGameTest {
                     player.teleportTo(0.5, 100, 0.5);
                     player.setYRot(0);
                     player.setXRot(0);
-                    opponent.teleportTo(0.5, 100, 2.5);
+                    this.opponent.teleportTo(0.5, 100, 2.5);
                     // The previous item's own release (a fired bow) may have hit the opponent;
                     // this check is about the discarded click.
-                    opponent.setHealth(20);
-                    opponent.damageCooldownTime = 0;
-                    opponent.getInventory().clearContent();
-                    opponent.setPermanentlyInvulnerable(false);
-                    opponent.setHealth(20);
-                    opponent.damageCooldownTime = 0;
-                    for (var pos : net.minecraft.core.BlockPos.betweenClosed(-3, 99, -3, 3, 101, 4))
+                    this.opponent.setHealth(20);
+                    this.opponent.damageCooldownTime = 0;
+                    this.opponent.getInventory().clearContent();
+                    this.opponent.setPermanentlyInvulnerable(false);
+                    this.opponent.setHealth(20);
+                    this.opponent.damageCooldownTime = 0;
+                    for (var pos :
+                            net.minecraft.core.BlockPos.betweenClosed(-3, 99, -3, 3, 101, 4)) {
                         player.level()
                                 .setBlock(
                                         pos,
@@ -202,6 +208,7 @@ public final class BmClientGameTest implements FabricClientGameTest {
                                                 ? Blocks.SMOOTH_STONE.defaultBlockState()
                                                 : Blocks.AIR.defaultBlockState(),
                                         3);
+                    }
                 });
         context.waitTicks(8);
         context.runOnClient(
@@ -219,7 +226,7 @@ public final class BmClientGameTest implements FabricClientGameTest {
                                                 .getProjectile(client.player.getMainHandItem())
                                                 .isEmpty())
                                 && client.player.getFoodData().getFoodLevel() == 18
-                                && hit.getEntity().getUUID().equals(opponent.getUUID()));
+                                && hit.getEntity().getUUID().equals(this.opponent.getUUID()));
         context.runOnClient(
                 client -> {
                     client.options.keyUp.setDown(true);
@@ -233,12 +240,12 @@ public final class BmClientGameTest implements FabricClientGameTest {
             // sides hold it, retrying across a bounded number of client ticks.
             context.getInput().releaseKey(options -> options.keyUse);
             context.waitFor(client -> !client.player.isUsingItem());
-            var localId = context.computeOnClient(client -> client.player.getUUID());
+            final var localId = context.computeOnClient(client -> client.player.getUUID());
             // The server's use state can trail the client's release, and a server that still thinks
             // the player is using an item will not accept the sprint packet.
             server.waitFor(
                     mc -> {
-                        var player = mc.getPlayerList().getPlayer(localId);
+                        final var player = mc.getPlayerList().getPlayer(localId);
                         return player != null && !player.isUsingItem();
                     });
             boolean sprintHeld = false;
@@ -251,12 +258,12 @@ public final class BmClientGameTest implements FabricClientGameTest {
                             client.options.keySprint.setDown(true);
                         });
                 context.waitTick();
-                boolean clientSprinting =
+                final boolean clientSprinting =
                         context.computeOnClient(client -> client.player.isSprinting());
-                boolean serverSprinting =
+                final boolean serverSprinting =
                         server.computeOnServer(
                                 mc -> {
-                                    var player = mc.getPlayerList().getPlayer(localId);
+                                    final var player = mc.getPlayerList().getPlayer(localId);
                                     return player != null && player.isSprinting();
                                 });
                 sprintHeld = clientSprinting && serverSprinting;
@@ -275,19 +282,21 @@ public final class BmClientGameTest implements FabricClientGameTest {
         // settles.
         boolean sprintSettled = false;
         for (int tick = 0; tick < 2 && !sprintSettled; tick++) {
-            int attempt = tick;
-            if (tick > 0) context.waitTick();
+            final int attempt = tick;
+            if (tick > 0) {
+                context.waitTick();
+            }
             sprintSettled =
                     context.computeOnClient(
                             client -> {
-                                boolean allowsSprint =
+                                final boolean allowsSprint =
                                         client.player
                                                 .getUseItem()
                                                 .getOrDefault(
                                                         DataComponents.USE_EFFECTS,
                                                         UseEffects.DEFAULT)
                                                 .canSprint();
-                                boolean expected = !legacy;
+                                final boolean expected = !legacy;
                                 System.err.println(
                                         "SPRINT_CASE item="
                                                 + item
@@ -311,8 +320,8 @@ public final class BmClientGameTest implements FabricClientGameTest {
         // full health so it measures only the discarded click.
         server.runOnServer(
                 mc -> {
-                    opponent.setHealth(20);
-                    opponent.damageCooldownTime = 0;
+                    this.opponent.setHealth(20);
+                    this.opponent.damageCooldownTime = 0;
                 });
         // 26.3 sets the using-item flags on the server and syncs them back, so the client state
         // arrives a round trip after the click rather than being predicted.
@@ -365,7 +374,7 @@ public final class BmClientGameTest implements FabricClientGameTest {
         server.runOnServer(
                 mc ->
                         check(
-                                opponent.getHealth() == 20,
+                                this.opponent.getHealth() == 20,
                                 "Discarded active-use click damaged the opponent"));
         context.getInput().releaseKey(options -> options.keyUse);
         context.runOnClient(
@@ -378,17 +387,19 @@ public final class BmClientGameTest implements FabricClientGameTest {
     }
 
     private void ordinaryAttack(
-            ClientGameTestContext context, TestDedicatedServerContext server, boolean legacy) {
+            final ClientGameTestContext context,
+            final TestDedicatedServerContext server,
+            final boolean legacy) {
         server.runOnServer(
                 mc -> {
-                    var player = mc.getPlayerList().getPlayers().getFirst();
+                    final var player = mc.getPlayerList().getPlayers().getFirst();
                     player.setItemInHand(
                             net.minecraft.world.InteractionHand.MAIN_HAND,
                             new net.minecraft.world.item.ItemStack(
                                     net.minecraft.world.item.Items.DIAMOND_SWORD));
-                    opponent.teleportTo(0.5, 100, 2.5);
-                    opponent.setHealth(20);
-                    opponent.damageCooldownTime = 0;
+                    this.opponent.teleportTo(0.5, 100, 2.5);
+                    this.opponent.setHealth(20);
+                    this.opponent.damageCooldownTime = 0;
                 });
         context.waitTicks(8);
         context.waitFor(
@@ -427,45 +438,47 @@ public final class BmClientGameTest implements FabricClientGameTest {
         context.waitTicks(3);
     }
 
-    void openMatch(MinecraftServer server) {
-        ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
-        var cookie =
+    void openMatch(final MinecraftServer server) {
+        final ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
+        final var cookie =
                 CommonListenerCookie.createInitial(
                         new GameProfile(UUID.randomUUID(), "cc_opponent"), false);
-        opponent =
+        this.opponent =
                 new ServerPlayer(
                         server,
                         server.overworld(),
                         cookie.gameProfile(),
                         cookie.clientInformation());
-        var connection = new Connection(PacketFlow.SERVERBOUND);
-        channel =
+        final var connection = new Connection(PacketFlow.SERVERBOUND);
+        this.channel =
                 new EmbeddedChannel(
                         new io.netty.channel.ChannelOutboundHandlerAdapter() {
                             @Override
                             public void write(
-                                    io.netty.channel.ChannelHandlerContext context,
-                                    Object packet,
-                                    io.netty.channel.ChannelPromise promise)
+                                    final io.netty.channel.ChannelHandlerContext context,
+                                    final Object packet,
+                                    final io.netty.channel.ChannelPromise promise)
                                     throws Exception {
                                 super.write(context, packet, promise);
                                 if (packet
                                         instanceof
                                         net.minecraft.network.protocol.common
                                                         .ClientboundKeepAlivePacket
-                                                keepAlive)
-                                    opponent.connection.handleKeepAlive(
+                                                keepAlive) {
+                                    BmClientGameTest.this.opponent.connection.handleKeepAlive(
                                             new net.minecraft.network.protocol.common
                                                     .ServerboundKeepAlivePacket(keepAlive.getId()));
+                                }
                             }
                         },
                         connection);
-        server.getPlayerList().placeNewPlayer(connection, opponent, cookie);
-        opponent.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
-        var countdown = Minigames.CLASSIC.setting(GameSetting.COUNTDOWN_SECONDS).orElseThrow();
+        server.getPlayerList().placeNewPlayer(connection, this.opponent, cookie);
+        this.opponent.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
+        final var countdown =
+                Minigames.CLASSIC.setting(GameSetting.COUNTDOWN_SECONDS).orElseThrow();
         SettingsStorage.set(server, Minigames.CLASSIC, countdown, 0);
         try {
-            match =
+            this.match =
                     MatchManager.open(
                             server,
                             Minigames.CLASSIC,
@@ -476,8 +489,8 @@ public final class BmClientGameTest implements FabricClientGameTest {
                                             server.overworld(),
                                             21,
                                             Blocks.SMOOTH_STONE.defaultBlockState()));
-            MatchManager.join(player, match, 1);
-            MatchManager.join(opponent, match, 2);
+            MatchManager.join(player, this.match, 1);
+            MatchManager.join(this.opponent, this.match, 2);
         } catch (MatchException exception) {
             throw new AssertionError(exception);
         } finally {
@@ -485,17 +498,18 @@ public final class BmClientGameTest implements FabricClientGameTest {
         }
     }
 
-    void checkVanillaMotion(Vec3 movement) {
+    void checkVanillaMotion(final Vec3 movement) {
         Object previous;
-        while ((previous = channel.readOutbound()) != null) {
+        while ((previous = this.channel.readOutbound()) != null) {
             io.netty.util.ReferenceCountUtil.release(previous);
         }
-        opponent.connection.send(new ClientboundSetEntityMotionPacket(opponent.getId(), movement));
-        channel.runPendingTasks();
-        Object packet = channel.readOutbound();
+        this.opponent.connection.send(
+                new ClientboundSetEntityMotionPacket(this.opponent.getId(), movement));
+        this.channel.runPendingTasks();
+        final Object packet = this.channel.readOutbound();
         check(
                 packet instanceof ClientboundSetEntityMotionPacket motion
-                        && motion.id() == opponent.getId()
+                        && motion.id() == this.opponent.getId()
                         && motion.movement().equals(movement),
                 "A client without velocity support did not retain its native motion packet");
     }
@@ -505,29 +519,36 @@ public final class BmClientGameTest implements FabricClientGameTest {
      * 26.2 freeze) and the live server applies a rule change to the next match, so a different
      * combat mode needs a fresh match: stop the open one, set the rule, open a new one.
      */
-    void reopenForMode(MinecraftServer server, int value) {
-        closeMatch(server);
+    void reopenForMode(final MinecraftServer server, final int value) {
+        this.closeMatch(server);
         server.getCommands()
                 .performPrefixedCommand(
                         server.createCommandSourceStack(),
                         "gamerule skyport_minigames:combat_mode " + value);
-        openMatch(server);
+        this.openMatch(server);
     }
 
-    void closeMatch(MinecraftServer server) {
-        if (match != null) MatchManager.stop(match);
-        if (opponent != null) server.getPlayerList().remove(opponent);
-        if (channel != null) channel.finishAndReleaseAll();
+    void closeMatch(final MinecraftServer server) {
+        if (this.match != null) {
+            MatchManager.stop(this.match);
+        }
+        if (this.opponent != null) {
+            server.getPlayerList().remove(this.opponent);
+        }
+        if (this.channel != null) {
+            this.channel.finishAndReleaseAll();
+        }
     }
 
-    private static void checkMode(ClientGameTestContext context, String mode, boolean legacy) {
+    private static void checkMode(
+            final ClientGameTestContext context, final String mode, final boolean legacy) {
         context.runOnClient(
                 client -> {
                     check(CombatCompanion.POLICY.mode().equals(mode), "Wrong synchronized mode");
                     check(
                             CombatCompanion.POLICY.noAttackCooldown() == legacy,
                             "Wrong no-cooldown permission");
-                    var chargeProbe =
+                    final var chargeProbe =
                             new net.minecraft.world.item.ItemStack(
                                     net.minecraft.world.item.Items.DIAMOND_SWORD);
                     chargeProbe.set(
@@ -537,14 +558,17 @@ public final class BmClientGameTest implements FabricClientGameTest {
                     check(
                             client.player.cannotAttackWithItem(chargeProbe, 0) != legacy,
                             "The real client minimum-charge gate ignored server permission");
-                    for (EnumCosmetic feature : EnumCosmetic.values())
+                    for (EnumCosmetic feature : EnumCosmetic.values()) {
                         check(
                                 CombatCompanion.enabled(feature) == legacy,
                                 "Preset did not follow BM mode");
+                    }
                 });
     }
 
-    private static void check(boolean condition, String message) {
-        if (!condition) throw new AssertionError(message);
+    private static void check(final boolean condition, final String message) {
+        if (!condition) {
+            throw new AssertionError(message);
+        }
     }
 }

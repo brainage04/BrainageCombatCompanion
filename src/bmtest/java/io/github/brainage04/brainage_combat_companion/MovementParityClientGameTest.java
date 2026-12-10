@@ -23,15 +23,15 @@ public final class MovementParityClientGameTest implements FabricClientGameTest 
     };
 
     @Override
-    public void runTest(ClientGameTestContext context) {
-        var fixture = new BmClientGameTest();
+    public void runTest(final ClientGameTestContext context) {
+        final var fixture = new BmClientGameTest();
         ClientGameTestServers.withDedicatedServer(
                 context,
                 CosmeticOnlyClientGameTest.localServerProperties(),
                 "Legacy motion cutoff",
                 server -> {
                     server.runOnServer(fixture::openMatch);
-                    var evidence =
+                    final var evidence =
                             context.computeOnClient(
                                     client ->
                                             client.gameDirectory
@@ -39,9 +39,9 @@ public final class MovementParityClientGameTest implements FabricClientGameTest 
                                                     .resolve("legacy-motion-cutoff.jsonl"));
                     try (var trace =
                             new PrintWriter(java.nio.file.Files.newBufferedWriter(evidence))) {
-                        String selected = System.getProperty("cp55.movement.case", "all");
+                        final String selected = System.getProperty("cp55.movement.case", "all");
                         for (int mode : new int[] {1, 2, 0, -1}) {
-                            String name =
+                            final String name =
                                     mode == 1
                                             ? "1.8"
                                             : mode == 2 ? "1.7" : mode == 0 ? "26.3" : "unknown";
@@ -55,7 +55,9 @@ public final class MovementParityClientGameTest implements FabricClientGameTest 
                             if (!selected.equals("cutoff")) {
                                 observeSneakOnset(context, trace, name, mode == 1 || mode == 2);
                             }
-                            if (selected.equals("sneak")) continue;
+                            if (selected.equals("sneak")) {
+                                continue;
+                            }
                             for (Vec3 input : INPUTS) {
                                 context.runOnClient(
                                         client -> {
@@ -64,11 +66,11 @@ public final class MovementParityClientGameTest implements FabricClientGameTest 
                                             MotionCutoffCapture.armed = true;
                                         });
                                 context.waitTick();
-                                Vec3 observed =
+                                final Vec3 observed =
                                         context.computeOnClient(
                                                 client -> MotionCutoffCapture.movement);
-                                Vec3 expected = expected(input, mode == 1 || mode == 2);
-                                var row = new JsonObject();
+                                final Vec3 expected = expected(input, mode == 1 || mode == 2);
+                                final var row = new JsonObject();
                                 row.addProperty("mode", name);
                                 row.add("input", vector(input));
                                 row.add("expected", vector(expected));
@@ -93,7 +95,10 @@ public final class MovementParityClientGameTest implements FabricClientGameTest 
 
     /** Observes the first real entity movement tick, not an earlier loading-screen client tick. */
     private static void observeSneakOnset(
-            ClientGameTestContext context, PrintWriter trace, String mode, boolean legacy) {
+            final ClientGameTestContext context,
+            final PrintWriter trace,
+            final String mode,
+            final boolean legacy) {
         context.runOnClient(
                 client -> {
                     client.player.closeContainer();
@@ -114,11 +119,11 @@ public final class MovementParityClientGameTest implements FabricClientGameTest 
         context.getInput().holdKey(options -> options.keyUp);
         context.getInput().holdKey(options -> options.keyShift);
         context.waitFor(client -> MotionCutoffCapture.sneakForward != null);
-        float observed = context.computeOnClient(client -> MotionCutoffCapture.sneakForward);
-        float expected = legacy ? 0.98F * 0.3F : 0.98F;
+        final float observed = context.computeOnClient(client -> MotionCutoffCapture.sneakForward);
+        final float expected = legacy ? 0.98F * 0.3F : 0.98F;
         context.getInput().releaseKey(options -> options.keyUp);
         context.getInput().releaseKey(options -> options.keyShift);
-        var row = new JsonObject();
+        final var row = new JsonObject();
         row.addProperty("event", "sneak_onset");
         row.addProperty("mode", mode);
         row.addProperty("expected", expected);
@@ -131,22 +136,22 @@ public final class MovementParityClientGameTest implements FabricClientGameTest 
         context.waitTicks(2);
     }
 
-    private static Vec3 expected(Vec3 input, boolean legacy) {
+    private static Vec3 expected(final Vec3 input, final boolean legacy) {
         if (legacy) {
             return new Vec3(
                     Math.abs(input.x) < 0.005 ? 0 : input.x,
                     Math.abs(input.y) < 0.005 ? 0 : input.y,
                     Math.abs(input.z) < 0.005 ? 0 : input.z);
         }
-        boolean horizontal = input.horizontalDistanceSqr() < 9.0E-6;
+        final boolean horizontal = input.horizontalDistanceSqr() < 9.0E-6;
         return new Vec3(
                 horizontal ? 0 : input.x,
                 Math.abs(input.y) < 0.003 ? 0 : input.y,
                 horizontal ? 0 : input.z);
     }
 
-    private static JsonArray vector(Vec3 vector) {
-        var values = new JsonArray();
+    private static JsonArray vector(final Vec3 vector) {
+        final var values = new JsonArray();
         values.add(vector.x);
         values.add(vector.y);
         values.add(vector.z);

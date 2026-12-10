@@ -36,20 +36,22 @@ final class ShapePeer implements AutoCloseable {
     private final BufferedReader input;
     private final PrintWriter output;
 
-    private ShapePeer(Process process, Socket socket) throws IOException {
+    private ShapePeer(final Process process, final Socket socket) throws IOException {
         this.process = process;
         this.socket = socket;
         socket.setSoTimeout(30000);
-        input = new BufferedReader(new InputStreamReader(socket.getInputStream()));
-        output = new PrintWriter(socket.getOutputStream(), true);
+        this.input = new BufferedReader(new InputStreamReader(socket.getInputStream()));
+        this.output = new PrintWriter(socket.getOutputStream(), true);
     }
 
     static ShapePeer start(
-            ClientGameTestContext context, TestDedicatedServerContext server, Path root)
+            final ClientGameTestContext context,
+            final TestDedicatedServerContext server,
+            final Path root)
             throws IOException {
-        Path game = root.resolve("shape-peer-game");
+        final Path game = root.resolve("shape-peer-game");
         Files.createDirectories(game.resolve("mods"));
-        Path primary = context.computeOnClient(client -> client.gameDirectory.toPath());
+        final Path primary = context.computeOnClient(client -> client.gameDirectory.toPath());
         try (var files = Files.list(primary.resolve("mods"))) {
             for (Path file : files.filter(path -> path.toString().endsWith(".jar")).toList()) {
                 Files.copy(
@@ -60,12 +62,13 @@ final class ShapePeer implements AutoCloseable {
         }
         try (ServerSocket control = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
             control.setSoTimeout(120000);
-            var command = new ArrayList<String>();
+            final var command = new ArrayList<String>();
             command.add(ProcessHandle.current().info().command().orElseThrow());
             command.add("-Xmx2G");
             for (String option : ManagementFactory.getRuntimeMXBean().getInputArguments()) {
-                if (option.startsWith("-Dfabric.") || option.startsWith("-Djava.library.path="))
+                if (option.startsWith("-Dfabric.") || option.startsWith("-Djava.library.path=")) {
                     command.add(option);
+                }
             }
             command.add("-Dcp55.shape.role=B");
             command.add("-Dcp55.shape.control=" + control.getLocalPort());
@@ -73,20 +76,23 @@ final class ShapePeer implements AutoCloseable {
             command.add(System.getProperty("java.class.path"));
             command.add("net.fabricmc.loader.impl.launch.knot.KnotClient");
             // These public launch arguments never include account data or launcher metadata.
-            var assets =
+            final var assets =
                     Pattern.compile(
                                     "(?:^|\\s)(--assetsDir|--assetIndex|--version|--versionType)\\s+(\"[^\"]*\"|\\S+)")
                             .matcher(System.getProperty("sun.java.command", ""));
-            Set<String> copied = new HashSet<>();
+            final Set<String> copied = new HashSet<>();
             while (assets.find()) {
                 String value = assets.group(2);
-                if (value.startsWith("\"")) value = value.substring(1, value.length() - 1);
+                if (value.startsWith("\"")) {
+                    value = value.substring(1, value.length() - 1);
+                }
                 command.add(assets.group(1));
                 command.add(value);
                 copied.add(assets.group(1));
             }
-            if (!copied.containsAll(Set.of("--assetsDir", "--assetIndex")))
+            if (!copied.containsAll(Set.of("--assetsDir", "--assetIndex"))) {
                 throw new IOException("Public asset arguments missing");
+            }
             command.addAll(
                     List.of(
                             "--gameDir",
@@ -101,16 +107,17 @@ final class ShapePeer implements AutoCloseable {
                             "960",
                             "--height",
                             "540"));
-            Process child =
+            final Process child =
                     new ProcessBuilder(command)
                             .directory(game.toFile())
                             .redirectErrorStream(true)
                             .redirectOutput(root.resolve("shape-peer.log").toFile())
                             .start();
             try {
-                ShapePeer peer = new ShapePeer(child, control.accept());
-                if (!"HELLO".equals(peer.input.readLine()))
+                final ShapePeer peer = new ShapePeer(child, control.accept());
+                if (!"HELLO".equals(peer.input.readLine())) {
                     throw new IOException("Shape peer handshake failed");
+                }
                 peer.output.println("127.0.0.1:" + server.computeOnServer(mc -> mc.getPort()));
                 server.waitFor(
                         mc ->
@@ -122,8 +129,9 @@ final class ShapePeer implements AutoCloseable {
                                                                 .equals("Shape55B")),
                         1200);
                 context.waitTicks(20);
-                if (!"READY".equals(peer.input.readLine()))
+                if (!"READY".equals(peer.input.readLine())) {
                     throw new IOException("Shape peer did not connect");
+                }
                 return peer;
             } catch (Throwable failure) {
                 child.destroy();
@@ -132,18 +140,21 @@ final class ShapePeer implements AutoCloseable {
         }
     }
 
-    JsonObject observe(int watchId, boolean legacy, float selfStep, float remoteStep) {
-        output.println(watchId + " " + legacy + " " + selfStep + " " + remoteStep);
+    JsonObject observe(
+            final int watchId, final boolean legacy, final float selfStep, final float remoteStep) {
+        this.output.println(watchId + " " + legacy + " " + selfStep + " " + remoteStep);
         try {
-            String state = input.readLine();
-            if (state == null) throw new IOException("Shape peer stopped before its observation");
+            final String state = this.input.readLine();
+            if (state == null) {
+                throw new IOException("Shape peer stopped before its observation");
+            }
             return JsonParser.parseString(state).getAsJsonObject();
         } catch (IOException exception) {
             throw new UncheckedIOException(exception);
         }
     }
 
-    static boolean crouched(Entity entity, boolean legacy, float step) {
+    static boolean crouched(final Entity entity, final boolean legacy, final float step) {
         return entity != null
                 && entity.getPose() == Pose.CROUCHING
                 && entity.getBbHeight() == (legacy ? 1.8F : 1.5F)
@@ -151,7 +162,7 @@ final class ShapePeer implements AutoCloseable {
                 && entity.maxUpStep() == step;
     }
 
-    static void run(ClientGameTestContext context) {
+    static void run(final ClientGameTestContext context) {
         try (Socket socket =
                         new Socket(
                                 InetAddress.getLoopbackAddress(),
@@ -160,7 +171,7 @@ final class ShapePeer implements AutoCloseable {
                 var output = new PrintWriter(socket.getOutputStream(), true)) {
             socket.setSoTimeout(120000);
             output.println("HELLO");
-            String address = input.readLine();
+            final String address = input.readLine();
             context.runOnClient(
                     client ->
                             ConnectScreen.startConnecting(
@@ -180,11 +191,11 @@ final class ShapePeer implements AutoCloseable {
             output.println("READY");
             String line;
             while ((line = input.readLine()) != null && !line.equals("END")) {
-                String[] request = line.split(" ");
-                int watchId = Integer.parseInt(request[0]);
-                boolean legacy = Boolean.parseBoolean(request[1]);
-                float selfStep = Float.parseFloat(request[2]);
-                float remoteStep = Float.parseFloat(request[3]);
+                final String[] request = line.split(" ");
+                final int watchId = Integer.parseInt(request[0]);
+                final boolean legacy = Boolean.parseBoolean(request[1]);
+                final float selfStep = Float.parseFloat(request[2]);
+                final float remoteStep = Float.parseFloat(request[3]);
                 // Press after match admission, which may reset the server player's input flags.
                 context.getInput().releaseKey(options -> options.keyShift);
                 context.waitTicks(1);
@@ -219,10 +230,10 @@ final class ShapePeer implements AutoCloseable {
                                                                                                     watchId)))),
                             failure);
                 }
-                JsonObject observation =
+                final JsonObject observation =
                         context.computeOnClient(
                                 client -> {
-                                    var state = new JsonObject();
+                                    final var state = new JsonObject();
                                     state.add(
                                             "self", ShapeParityClientGameTest.shape(client.player));
                                     state.add(
@@ -236,8 +247,9 @@ final class ShapePeer implements AutoCloseable {
             context.getInput().releaseKey(options -> options.keyShift);
             context.runOnClient(
                     client -> {
-                        if (client.level != null)
+                        if (client.level != null) {
                             client.level.disconnect(Component.literal("Shape peer complete"));
+                        }
                         client.disconnectWithSavingScreen();
                     });
             context.waitFor(client -> client.level == null);
@@ -248,14 +260,18 @@ final class ShapePeer implements AutoCloseable {
 
     @Override
     public void close() {
-        output.println("END");
+        this.output.println("END");
         try {
-            if (!process.waitFor(30, TimeUnit.SECONDS)) process.destroy();
-            if (!process.waitFor(5, TimeUnit.SECONDS)) process.destroyForcibly();
-            socket.close();
+            if (!this.process.waitFor(30, TimeUnit.SECONDS)) {
+                this.process.destroy();
+            }
+            if (!this.process.waitFor(5, TimeUnit.SECONDS)) {
+                this.process.destroyForcibly();
+            }
+            this.socket.close();
         } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
-            process.destroyForcibly();
+            this.process.destroyForcibly();
         } catch (IOException exception) {
             throw new UncheckedIOException(exception);
         }

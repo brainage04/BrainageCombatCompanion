@@ -40,7 +40,7 @@ public final class RaceBoatCollision {
     }
 
     /** Whether both teams are teams of the same match. */
-    private static boolean sameMatch(final Team own, @Nullable final Team other) {
+    private static boolean sameMatch(final Team own, final @Nullable Team other) {
         if (other == null) {
             return false;
         }

@@ -167,7 +167,7 @@ public final class CompanionScreen extends Screen {
     @Override
     public void onClose() {
         CombatCompanion.CONFIG.save();
-        minecraft.gui.setScreen(this.parent);
+        this.minecraft.gui.setScreen(this.parent);
     }
 
     /**

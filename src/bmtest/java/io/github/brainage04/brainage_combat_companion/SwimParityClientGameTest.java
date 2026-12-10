@@ -39,14 +39,14 @@ public final class SwimParityClientGameTest implements FabricClientGameTest {
             double vertical) {}
 
     @Override
-    public void runTest(ClientGameTestContext context) {
-        var fixture = new BmClientGameTest();
+    public void runTest(final ClientGameTestContext context) {
+        final var fixture = new BmClientGameTest();
         ClientGameTestServers.withDedicatedServer(
                 context,
                 CosmeticOnlyClientGameTest.localServerProperties(),
                 "Legacy swimming",
                 server -> {
-                    var evidence =
+                    final var evidence =
                             context.computeOnClient(
                                     client ->
                                             client.gameDirectory
@@ -78,16 +78,16 @@ public final class SwimParityClientGameTest implements FabricClientGameTest {
     }
 
     private static void scenario(
-            ClientGameTestContext context,
-            TestDedicatedServerContext server,
-            BmClientGameTest fixture,
-            PrintWriter trace,
-            int mode,
-            boolean modernSwimmingRule) {
-        String name = mode == 1 ? "1.8" : mode == 2 ? "1.7" : "26.3";
-        boolean legacy = mode != 0;
-        boolean swims = !legacy || modernSwimmingRule;
-        String label = name + (modernSwimmingRule ? " + legacy_modern_swimming" : "");
+            final ClientGameTestContext context,
+            final TestDedicatedServerContext server,
+            final BmClientGameTest fixture,
+            final PrintWriter trace,
+            final int mode,
+            final boolean modernSwimmingRule) {
+        final String name = mode == 1 ? "1.8" : mode == 2 ? "1.7" : "26.3";
+        final boolean legacy = mode != 0;
+        final boolean swims = !legacy || modernSwimmingRule;
+        final String label = name + (modernSwimmingRule ? " + legacy_modern_swimming" : "");
         server.runOnServer(
                 mc -> {
                     command(
@@ -114,8 +114,8 @@ public final class SwimParityClientGameTest implements FabricClientGameTest {
         context.getInput().holdKey(options -> options.keyUp);
         context.getInput().holdKey(options -> options.keySprint);
         context.waitTicks(40);
-        Sample client = sampleClient(context);
-        Sample serverSide = server.computeOnServer(SwimParityClientGameTest::sampleServer);
+        final Sample client = sampleClient(context);
+        final Sample serverSide = server.computeOnServer(SwimParityClientGameTest::sampleServer);
         context.getInput().releaseKey(options -> options.keyUp);
         context.getInput().releaseKey(options -> options.keySprint);
 
@@ -123,9 +123,9 @@ public final class SwimParityClientGameTest implements FabricClientGameTest {
         context.waitTicks(3);
         server.runOnServer(mc -> pool(mc, 3));
         context.waitTicks(10);
-        Sample sink = sampleClient(context);
+        final Sample sink = sampleClient(context);
 
-        var row = new JsonObject();
+        final var row = new JsonObject();
         row.addProperty("scenario", label);
         row.addProperty("client_swimming", client.swimming());
         row.addProperty("client_pose", client.pose());
@@ -141,11 +141,11 @@ public final class SwimParityClientGameTest implements FabricClientGameTest {
         trace.println(row);
         trace.flush();
 
-        String expectedPose = swims ? "SWIMMING" : "STANDING";
-        float expectedEye = swims ? 0.4F : 1.62F;
-        float expectedHeight = swims ? 0.6F : 1.8F;
+        final String expectedPose = swims ? "SWIMMING" : "STANDING";
+        final float expectedEye = swims ? 0.4F : 1.62F;
+        final float expectedHeight = swims ? 0.6F : 1.8F;
         for (Sample side : new Sample[] {client, serverSide}) {
-            String who = side == client ? "client" : "server";
+            final String who = side == client ? "client" : "server";
             check(side.swimming() == swims, label + ": " + who + " swimming flag: " + row);
             check(side.pose().equals(expectedPose), label + ": " + who + " pose: " + row);
             check(Math.abs(side.eye() - expectedEye) < 1.0E-4, label + ": " + who + " eye: " + row);
@@ -179,25 +179,30 @@ public final class SwimParityClientGameTest implements FabricClientGameTest {
     }
 
     /** A 13 x 13 pool five deep around the player, put {@code lift} blocks above its floor. */
-    private static void pool(MinecraftServer server, int lift) {
-        ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
-        var level = player.level();
-        if (lift == 0) poolBase = BlockPos.containing(player.position());
-        BlockPos base = poolBase;
-        for (int x = -6; x <= 6; x++)
-            for (int z = -6; z <= 6; z++)
-                for (int y = 0; y < 5; y++)
+    private static void pool(final MinecraftServer server, final int lift) {
+        final ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
+        final var level = player.level();
+        if (lift == 0) {
+            poolBase = BlockPos.containing(player.position());
+        }
+        final BlockPos base = poolBase;
+        for (int x = -6; x <= 6; x++) {
+            for (int z = -6; z <= 6; z++) {
+                for (int y = 0; y < 5; y++) {
                     level.setBlockAndUpdate(base.offset(x, y, z), Blocks.WATER.defaultBlockState());
+                }
+            }
+        }
         player.getFoodData().setFoodLevel(20);
         player.connection.teleport(
                 base.getX() + 0.5, base.getY() + lift, base.getZ() + 0.5, player.getYRot(), 0.0F);
     }
 
-    private static Sample sampleClient(ClientGameTestContext context) {
+    private static Sample sampleClient(final ClientGameTestContext context) {
         return context.computeOnClient(
                 client -> {
-                    var player = client.player;
-                    var movement = player.getDeltaMovement();
+                    final var player = client.player;
+                    final var movement = player.getDeltaMovement();
                     return new Sample(
                             player.isSwimming(),
                             player.getPose().name(),
@@ -209,8 +214,8 @@ public final class SwimParityClientGameTest implements FabricClientGameTest {
                 });
     }
 
-    private static Sample sampleServer(MinecraftServer server) {
-        ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
+    private static Sample sampleServer(final MinecraftServer server) {
+        final ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
         return new Sample(
                 player.isSwimming(),
                 player.getPose().name(),
@@ -221,11 +226,13 @@ public final class SwimParityClientGameTest implements FabricClientGameTest {
                 0);
     }
 
-    private static void command(MinecraftServer server, String command) {
+    private static void command(final MinecraftServer server, final String command) {
         server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), command);
     }
 
-    private static void check(boolean condition, String message) {
-        if (!condition) throw new AssertionError(message);
+    private static void check(final boolean condition, final String message) {
+        if (!condition) {
+            throw new AssertionError(message);
+        }
     }
 }

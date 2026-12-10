@@ -16,13 +16,15 @@ abstract class BotShapeSimulationMixin {
     @Shadow private SparringBot inputForTick;
 
     @Inject(method = "aiStep", at = @At("HEAD"))
-    private void companion$scriptSneak(CallbackInfo callback) {
+    private void companion$scriptSneak(final CallbackInfo callback) {
         if (((ServerPlayer) (Object) this).getId() == BotShapeSimulation.entityId
-                && inputForTick != null) inputForTick.input().sneak = true;
+                && this.inputForTick != null) {
+            this.inputForTick.input().sneak = true;
+        }
     }
 
     @Inject(method = "aiStep", at = @At("TAIL"))
-    private void companion$observePhysics(CallbackInfo callback) {
+    private void companion$observePhysics(final CallbackInfo callback) {
         BotShapeSimulation.observe((ServerPlayer) (Object) this);
     }
 }

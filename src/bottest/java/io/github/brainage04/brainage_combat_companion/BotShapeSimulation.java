@@ -11,8 +11,10 @@ public final class BotShapeSimulation {
 
     private BotShapeSimulation() {}
 
-    public static void observe(ServerPlayer player) {
-        if (player.getId() != entityId) return;
+    public static void observe(final ServerPlayer player) {
+        if (player.getId() != entityId) {
+            return;
+        }
         latest = ShapeParityClientGameTest.shape(player);
         latest.addProperty("collisionHeight", player.getBoundingBox().getYsize());
         ticks++;

@@ -15,7 +15,7 @@ abstract class ItemStackRenderStateMixin implements LegacyItemDisplay.StateExten
 
     @Override
     public void brainage_combat_companion$display(
-            final ItemTransform transform, @Nullable final Matrix4fc localTransform) {
+            final ItemTransform transform, final @Nullable Matrix4fc localTransform) {
         for (int i = 0; i < this.activeLayerCount; i++) {
             this.layers[i].setItemTransform(transform);
             if (localTransform != null) {

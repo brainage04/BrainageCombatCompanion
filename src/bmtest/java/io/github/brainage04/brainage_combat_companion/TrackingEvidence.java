@@ -18,12 +18,16 @@ import net.minecraft.world.phys.Vec3;
 final class TrackingEvidence {
     private TrackingEvidence() {}
 
-    static int check(ClientGameTestContext context, PrintWriter trace, int id, boolean legacy) {
+    static int check(
+            final ClientGameTestContext context,
+            final PrintWriter trace,
+            final int id,
+            final boolean legacy) {
         return context.computeOnClient(
                 client -> {
-                    RemotePlayer player = (RemotePlayer) client.level.getEntity(id);
-                    Vec3 original = player.position();
-                    int mode = CombatCompanion.POLICY.mode().equals("1.7") ? 2 : 1;
+                    final RemotePlayer player = (RemotePlayer) client.level.getEntity(id);
+                    final Vec3 original = player.position();
+                    final int mode = CombatCompanion.POLICY.mode().equals("1.7") ? 2 : 1;
                     if (!legacy) {
                         receive(
                                 CombatProtocol.VERSION,
@@ -36,12 +40,12 @@ final class TrackingEvidence {
                         return observe(
                                 trace, mode, "unagreed-rejected", player.position(), original);
                     }
-                    Vec3 velocity = player.getDeltaMovement();
-                    float yaw = player.getYRot(), pitch = player.getXRot();
-                    float head = player.getYHeadRot(), body = player.yBodyRot;
-                    int x = Mth.floor(original.x * 32.0);
-                    int y = Mth.floor(original.y * 32.0);
-                    int z = Mth.floor(original.z * 32.0);
+                    final Vec3 velocity = player.getDeltaMovement();
+                    final float yaw = player.getYRot(), pitch = player.getXRot();
+                    final float head = player.getYHeadRot(), body = player.yBodyRot;
+                    final int x = Mth.floor(original.x * 32.0);
+                    final int y = Mth.floor(original.y * 32.0);
+                    final int z = Mth.floor(original.z * 32.0);
                     int failures = 0;
                     try {
                         receive(
@@ -113,7 +117,7 @@ final class TrackingEvidence {
                                         "absent-entity-rejected",
                                         player.position(),
                                         original);
-                        Vec3 local = client.player.position();
+                        final Vec3 local = client.player.position();
                         receive(
                                 CombatProtocol.VERSION,
                                 client.player.getId(),
@@ -138,7 +142,7 @@ final class TrackingEvidence {
                                 x,
                                 y,
                                 z);
-                        Vec3 base = new Vec3(x / 32.0, y / 32.0, z / 32.0);
+                        final Vec3 base = new Vec3(x / 32.0, y / 32.0, z / 32.0);
                         receive(
                                 CombatProtocol.VERSION,
                                 id,
@@ -194,7 +198,9 @@ final class TrackingEvidence {
                                 x,
                                 y,
                                 z);
-                        for (int step = 0; step < 3; step++) player.aiStep();
+                        for (int step = 0; step < 3; step++) {
+                            player.aiStep();
+                        }
                         failures +=
                                 observe(
                                         trace,
@@ -212,7 +218,9 @@ final class TrackingEvidence {
                                 x + 128,
                                 y,
                                 z);
-                        for (int step = 0; step < 3; step++) player.aiStep();
+                        for (int step = 0; step < 3; step++) {
+                            player.aiStep();
+                        }
                         failures +=
                                 observe(
                                         trace,
@@ -264,7 +272,7 @@ final class TrackingEvidence {
                         // 26.3 advances a native interpolation in Entity.commonTick (from the
                         // level's tick), not in aiStep, which only drives the legacy tracker.
                         player.commonTick();
-                        Vec3 observedResume = player.position();
+                        final Vec3 observedResume = player.position();
                         failures +=
                                 observe(
                                         trace,
@@ -275,7 +283,9 @@ final class TrackingEvidence {
                         client.player.connection.handleEntityPositionSync(
                                 new ClientboundEntityPositionSyncPacket(
                                         id, PositionPath.of(original), yaw, pitch, true));
-                        for (int step = 0; step < 3; step++) player.commonTick();
+                        for (int step = 0; step < 3; step++) {
+                            player.commonTick();
+                        }
                         return failures;
                     } finally {
                         receive(
@@ -296,16 +306,27 @@ final class TrackingEvidence {
                 });
     }
 
-    private static void receive(int version, int id, int mode, int kind, int x, int y, int z) {
+    private static void receive(
+            final int version,
+            final int id,
+            final int mode,
+            final int kind,
+            final int x,
+            final int y,
+            final int z) {
         LegacyRemoteTracking.receive(
                 new CombatTrackingPayload(
                         version, id, mode, kind, x, y, z, (byte) 0, (byte) 0, false));
     }
 
     private static int observe(
-            PrintWriter trace, int mode, String name, Vec3 observed, Vec3 expected) {
-        boolean matches = observed.distanceToSqr(expected) < 1.0E-20;
-        var row = new JsonObject();
+            final PrintWriter trace,
+            final int mode,
+            final String name,
+            final Vec3 observed,
+            final Vec3 expected) {
+        final boolean matches = observed.distanceToSqr(expected) < 1.0E-20;
+        final var row = new JsonObject();
         row.addProperty("kind", "tracking-application");
         row.addProperty("mode", mode);
         row.addProperty("case", name);
@@ -325,19 +346,19 @@ final class TrackingEvidence {
      * put back afterwards.
      */
     private static Vec3 vanillaNativeResume(
-            RemotePlayer player, Vec3 base, float yaw, float pitch) {
+            final RemotePlayer player, final Vec3 base, final float yaw, final float pitch) {
         player.setPos(base);
-        InterpolationHandler reference = SteppedInterpolationHandler.create(player);
+        final InterpolationHandler reference = SteppedInterpolationHandler.create(player);
         reference.interpolateTo(PositionPath.of(base.add(6, 0, 0)), yaw, pitch, true);
         reference.interpolate();
-        Vec3 expected = player.position();
+        final Vec3 expected = player.position();
         reference.cancel();
         player.setPos(base);
         return expected;
     }
 
-    private static JsonArray vector(Vec3 value) {
-        var array = new JsonArray();
+    private static JsonArray vector(final Vec3 value) {
+        final var array = new JsonArray();
         array.add(value.x);
         array.add(value.y);
         array.add(value.z);

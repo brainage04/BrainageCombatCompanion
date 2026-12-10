@@ -41,7 +41,7 @@ abstract class GuiMixin {
     @Unique private boolean brainage_combat_companion$releasedWhileGrabbed;
 
     @Inject(method = "setScreen", at = @At("HEAD"))
-    private void companion$rememberCursor(@Nullable final Screen next, final CallbackInfo ci) {
+    private void companion$rememberCursor(final @Nullable Screen next, final CallbackInfo ci) {
         if (this.screen != null && next == null) {
             final MouseHandler mouse = this.minecraft.mouseHandler;
             this.brainage_combat_companion$closedX = mouse.xpos();
@@ -59,7 +59,7 @@ abstract class GuiMixin {
                     @At(
                             value = "INVOKE",
                             target = "Lnet/minecraft/client/MouseHandler;releaseMouse()V"))
-    private void companion$noteGrab(@Nullable final Screen next, final CallbackInfo ci) {
+    private void companion$noteGrab(final @Nullable Screen next, final CallbackInfo ci) {
         this.brainage_combat_companion$releasedWhileGrabbed =
                 this.minecraft.mouseHandler.isMouseGrabbed();
     }
@@ -70,7 +70,7 @@ abstract class GuiMixin {
      * end.
      */
     @Inject(method = "setScreen", at = @At("TAIL"))
-    private void companion$restoreCursor(@Nullable final Screen next, final CallbackInfo ci) {
+    private void companion$restoreCursor(final @Nullable Screen next, final CallbackInfo ci) {
         // Closing a screen grabs the mouse, and MouseHandler.grabMouse calls setScreen(null) again;
         // that nested call must not consume the position recorded for the next screen.
         if (!this.brainage_combat_companion$releasedWhileGrabbed) {
