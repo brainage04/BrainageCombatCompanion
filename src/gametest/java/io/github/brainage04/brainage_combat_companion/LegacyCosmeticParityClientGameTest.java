@@ -73,19 +73,6 @@ public final class LegacyCosmeticParityClientGameTest implements FabricClientGam
                                             new float[] {255},
                                             observations,
                                             failures);
-                                    final String fragment = LegacyHurtShader.applied();
-                                    compare(
-                                            mode + "-entity-overlay-float-compositor",
-                                            new float[] {
-                                                fragment != null
-                                                                && fragment.contains(
-                                                                        "companionOverlayAlpha = 0.7")
-                                                        ? 1
-                                                        : 0
-                                            },
-                                            new float[] {1},
-                                            observations,
-                                            failures);
                                     compare(
                                             mode + "-post-equipment-red-pass-colour",
                                             postEquipmentRedPass(client),
@@ -126,7 +113,7 @@ public final class LegacyCosmeticParityClientGameTest implements FabricClientGam
                                     }
                                     client.options.keyUse.setDown(false);
                                     for (boolean crouch : new boolean[] {false, true}) {
-                                        final var state = new AvatarRenderState();
+                                        final AvatarRenderState state = new AvatarRenderState();
                                         state.mainArm = HumanoidArm.RIGHT;
                                         state.currentSwing =
                                                 new LivingEntity.SwingDescription(
@@ -143,15 +130,14 @@ public final class LegacyCosmeticParityClientGameTest implements FabricClientGam
                                         state.speedValue = 1;
                                         state.ageInTicks = 12;
                                         state.isCrouching = crouch;
-                                        final var mesh =
+                                        final LayerDefinition mesh =
                                                 LayerDefinition.create(
                                                         HumanoidModel.createMesh(
                                                                 CubeDeformation.NONE, 0),
                                                         64,
                                                         64);
-                                        final var model =
-                                                new HumanoidModel<AvatarRenderState>(
-                                                        mesh.bakeRoot());
+                                        final HumanoidModel<AvatarRenderState> model =
+                                                new HumanoidModel<>(mesh.bakeRoot());
                                         model.setupAnim(state);
                                         final float[] actual = {
                                             model.rightArm.xRot,

@@ -187,9 +187,13 @@ public final class GridlinesClientGameTest implements FabricClientGameTest {
                                         + " Done buttons");
                     }
                     final List<Button> rows = listButtons(client.gui.screen());
-                    if (rows.size() != 12) {
+                    final int expectedRows = EnumCosmetic.values().length + 2;
+                    if (rows.size() != expectedRows) {
                         throw new AssertionError(
-                                "After Reset the list has " + rows.size() + " rows, expected 12");
+                                "After Reset the list has "
+                                        + rows.size()
+                                        + " rows, expected "
+                                        + expectedRows);
                     }
                     if (CombatCompanion.CONFIG.enabled(feature)
                             || !hasRow(client.gui.screen(), off)) {

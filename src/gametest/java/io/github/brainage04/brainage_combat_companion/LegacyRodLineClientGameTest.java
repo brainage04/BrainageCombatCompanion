@@ -18,6 +18,7 @@ import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.RemotePlayer;
 import net.minecraft.client.renderer.entity.FishingHookRenderer;
+import net.minecraft.client.renderer.entity.state.FishingHookRenderState;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
@@ -78,8 +79,8 @@ public final class LegacyRodLineClientGameTest implements FabricClientGameTest {
                 owner.setXRot(30);
                 owner.yBodyRotO = -10;
                 owner.yBodyRot = 50;
-                final var hook = new FishingHook(owner, client.level, 0, 0);
-                final var renderer =
+                final FishingHook hook = new FishingHook(owner, client.level, 0, 0);
+                final FishingHookRenderer renderer =
                         (FishingHookRenderer) client.getEntityRenderDispatcher().getRenderer(hook);
                 for (boolean crouched : new boolean[] {false, true}) {
                     owner.setShiftKeyDown(crouched);
@@ -89,13 +90,13 @@ public final class LegacyRodLineClientGameTest implements FabricClientGameTest {
                                 first ? CameraType.FIRST_PERSON : CameraType.THIRD_PERSON_BACK);
                         for (float partial : new float[] {0, 0.5F, 1}) {
                             for (float progress : new float[] {0, 0.5F}) {
-                                final var fields =
+                                final SwingFieldsAccessMixin fields =
                                         (SwingFieldsAccessMixin)
                                                 ((SwingStateAccessMixin) owner)
                                                         .companion$swingState();
                                 fields.companion$oldAnimation(progress);
                                 fields.companion$animation(progress);
-                                final var state = renderer.createRenderState();
+                                final FishingHookRenderState state = renderer.createRenderState();
                                 renderer.extractRenderState(hook, state, partial);
                                 final Vec3 actual =
                                         state.lineOriginOffset
@@ -108,7 +109,7 @@ public final class LegacyRodLineClientGameTest implements FabricClientGameTest {
                                                 progress,
                                                 first && owner == local,
                                                 owner == local);
-                                final var row = new JsonObject();
+                                final JsonObject row = new JsonObject();
                                 row.addProperty("mode", "1.7");
                                 row.addProperty("owner", owner == local ? "local" : "remote");
                                 row.addProperty("firstPerson", first);

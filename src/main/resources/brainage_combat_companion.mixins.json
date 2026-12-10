@@ -28,7 +28,6 @@
     "LivingEntityRendererMixin",
     "RenderTypeAccessMixin",
     "OverlayTextureMixin",
-    "ShaderManagerMixin",
     "GameRendererMixin",
     "CameraMixin",
     "CameraRenderStateMixin",

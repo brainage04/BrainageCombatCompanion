@@ -419,17 +419,13 @@ public final class BotShapeClientGameTest implements FabricClientGameTest {
                 }
 
                 @Override
-                public int dropInCapacity(final Match match) {
+                public int dropInCapacity(final GameSettings settings) {
                     return 4;
                 }
 
                 @Override
-                public int dropInBots(final Match match) {
-                    return 1
-                            + (int)
-                                    match.alivePlayers().stream()
-                                            .filter(player -> !match.isBot(player.getUUID()))
-                                            .count();
+                public int dropInBots(final GameSettings settings) {
+                    return 3;
                 }
 
                 @Override
