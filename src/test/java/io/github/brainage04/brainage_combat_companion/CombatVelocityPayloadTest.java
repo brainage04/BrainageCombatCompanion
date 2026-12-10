@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 class CombatVelocityPayloadTest {
     @Test
     void historicalMotionIsNotRequantizedByNativeLpVector() {
-        var payload = CombatVelocityPayload.fromMovement(7, new Vec3(0.0, 0.4, 0.5));
+        final var payload = CombatVelocityPayload.fromMovement(7, new Vec3(0.0, 0.4, 0.5));
         assertEquals(CombatProtocol.VERSION, payload.version());
         assertEquals(7, payload.entityId());
         assertEquals(new Vec3(0.0, 0.4, 0.5), payload.movement());
@@ -21,7 +21,7 @@ class CombatVelocityPayloadTest {
 
     @Test
     void signedShortUsesTruncationTowardZero() {
-        var payload =
+        final var payload =
                 CombatVelocityPayload.fromMovement(1, new Vec3(-0.0001249, 0.000125, -0.000125));
         assertEquals((short) 0, payload.x());
         assertEquals((short) 1, payload.y());
@@ -31,7 +31,7 @@ class CombatVelocityPayloadTest {
 
     @Test
     void historicalClampPrecedesShortConversion() {
-        var payload = CombatVelocityPayload.fromMovement(1, new Vec3(-4.0, 4.0, 3.900125));
+        final var payload = CombatVelocityPayload.fromMovement(1, new Vec3(-4.0, 4.0, 3.900125));
         assertEquals((short) -31200, payload.x());
         assertEquals((short) 31200, payload.y());
         assertEquals((short) 31200, payload.z());
@@ -40,10 +40,10 @@ class CombatVelocityPayloadTest {
 
     @Test
     void wireRoundTripPreservesSignedComponentsAndEntityIdentity() {
-        var payload =
+        final var payload =
                 CombatVelocityPayload.fromMovement(
                         300, new Vec3(0.123456789, -0.987654321, 0.999999999));
-        var buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), RegistryAccess.EMPTY);
+        final var buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), RegistryAccess.EMPTY);
         try {
             CombatVelocityPayload.CODEC.encode(buffer, payload);
             assertEquals(payload, CombatVelocityPayload.CODEC.decode(buffer));

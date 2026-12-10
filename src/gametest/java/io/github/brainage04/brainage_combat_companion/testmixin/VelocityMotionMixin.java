@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(Entity.class)
 abstract class VelocityMotionMixin {
     @Inject(method = "lerpMotion", at = @At("RETURN"))
-    private void companionTest$motion(Vec3 movement, CallbackInfo callback) {
+    private void companionTest$motion(final Vec3 movement, final CallbackInfo callback) {
         VelocityMotionCapture.received((Entity) (Object) this, movement);
     }
 }

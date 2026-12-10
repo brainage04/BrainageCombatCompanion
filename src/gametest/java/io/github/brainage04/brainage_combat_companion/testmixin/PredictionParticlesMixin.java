@@ -11,12 +11,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(LocalPlayer.class)
 abstract class PredictionParticlesMixin {
     @Inject(method = "crit", at = @At("HEAD"))
-    private void companion$observeCritical(Entity target, CallbackInfo callback) {
+    private void companion$observeCritical(final Entity target, final CallbackInfo callback) {
         PredictionCapture.critical++;
     }
 
     @Inject(method = "magicCrit", at = @At("HEAD"))
-    private void companion$observeEnchanted(Entity target, CallbackInfo callback) {
+    private void companion$observeEnchanted(final Entity target, final CallbackInfo callback) {
         PredictionCapture.enchanted++;
     }
 }

@@ -8,6 +8,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
@@ -26,12 +27,12 @@ abstract class LivingEntityMixin {
                             value = "INVOKE",
                             target =
                                     "Lnet/minecraft/world/entity/LivingEntity;getFrictionInfluencedSpeed(F)F"))
-    private float companion$legacyGroundSpeed(LivingEntity entity, float friction) {
+    private float companion$legacyGroundSpeed(final LivingEntity entity, final float friction) {
         return entity instanceof LocalPlayer player
                         && CombatCompanion.POLICY.legacy()
                         && player.onGround()
                 ? LegacyMovement.groundSpeed(player, friction)
-                : ((LivingMovementAccess) entity).companion$nativeFrictionSpeed(friction);
+                : ((LivingMovementAccessMixin) entity).companion$nativeFrictionSpeed(friction);
     }
 
     // 1.7 and 1.8 never read the sprint flag in water: drag 0.8 whether sprinting or not.
@@ -41,24 +42,25 @@ abstract class LivingEntityMixin {
                     @At(
                             value = "INVOKE",
                             target = "Lnet/minecraft/world/entity/LivingEntity;isSprinting()Z"))
-    private boolean companion$legacyWaterSprint(boolean sprinting) {
+    private boolean companion$legacyWaterSprint(final boolean sprinting) {
         return sprinting && !LegacyWater.applies((LivingEntity) (Object) this);
     }
 
     // 1.7 and 1.8 sink by 0.02 per tick after the 0.8 vertical drag, sprinting or not.
     @Inject(method = "getFluidFallingAdjustedMovement", at = @At("HEAD"), cancellable = true)
     private void companion$legacySink(
-            double baseGravity,
-            boolean isFalling,
-            Vec3 movement,
-            CallbackInfoReturnable<Vec3> callback) {
-        LivingEntity entity = (LivingEntity) (Object) this;
-        if (baseGravity != 0.0 && entity.isInWater() && LegacyWater.applies(entity))
+            final double baseGravity,
+            final boolean isFalling,
+            final Vec3 movement,
+            final CallbackInfoReturnable<Vec3> callback) {
+        final LivingEntity entity = (LivingEntity) (Object) this;
+        if (baseGravity != 0.0 && entity.isInWater() && LegacyWater.applies(entity)) {
             callback.setReturnValue(LegacyWater.sink(movement));
+        }
     }
 
     @Inject(method = "jumpFromGround", at = @At("HEAD"), cancellable = true)
-    private void companion$legacyJump(CallbackInfo callback) {
+    private void companion$legacyJump(final CallbackInfo callback) {
         if ((Object) this instanceof LocalPlayer player && CombatCompanion.POLICY.legacy()) {
             LegacyMovement.jump(player);
             callback.cancel();
@@ -83,8 +85,8 @@ abstract class LivingEntityMixin {
                                             value = "INVOKE",
                                             target =
                                                     "Lnet/minecraft/world/entity/LivingEntity;setDeltaMovement(DDD)V")))
-    private double companion$legacyMotionX(double component) {
-        return companion$cutoff(component);
+    private double companion$legacyMotionX(final double component) {
+        return this.brainage_combat_companion$cutoff(component);
     }
 
     @ModifyVariable(
@@ -103,8 +105,8 @@ abstract class LivingEntityMixin {
                                             value = "INVOKE",
                                             target =
                                                     "Lnet/minecraft/world/entity/LivingEntity;setDeltaMovement(DDD)V")))
-    private double companion$legacyMotionY(double component) {
-        return companion$cutoff(component);
+    private double companion$legacyMotionY(final double component) {
+        return this.brainage_combat_companion$cutoff(component);
     }
 
     @ModifyVariable(
@@ -123,11 +125,12 @@ abstract class LivingEntityMixin {
                                             value = "INVOKE",
                                             target =
                                                     "Lnet/minecraft/world/entity/LivingEntity;setDeltaMovement(DDD)V")))
-    private double companion$legacyMotionZ(double component) {
-        return companion$cutoff(component);
+    private double companion$legacyMotionZ(final double component) {
+        return this.brainage_combat_companion$cutoff(component);
     }
 
-    private double companion$cutoff(double component) {
+    @Unique
+    private double brainage_combat_companion$cutoff(final double component) {
         return (Object) this instanceof LocalPlayer && CombatCompanion.POLICY.legacy()
                 ? LegacyMovement.cutoff(component)
                 : component;

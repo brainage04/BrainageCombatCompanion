@@ -2,7 +2,7 @@ package io.github.brainage04.brainage_combat_companion;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
-import io.github.brainage04.brainage_combat_companion.testmixin.LivingPushAccess;
+import io.github.brainage04.brainage_combat_companion.testmixin.LivingPushAccessMixin;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
 import java.io.IOException;
 import java.io.PrintWriter;
@@ -272,7 +272,7 @@ public final class PhysicsParityClientGameTest implements FabricClientGameTest {
                                                                 player.getY(),
                                                                 player.getZ() + 0.3);
                                                         other.setDeltaMovement(Vec3.ZERO);
-                                                        ((LivingPushAccess)
+                                                        ((LivingPushAccessMixin)
                                                                         (incoming ? other : player))
                                                                 .companion$pushEntities();
                                                         return observation(

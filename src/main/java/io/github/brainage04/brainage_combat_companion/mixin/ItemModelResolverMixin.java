@@ -13,7 +13,7 @@ import net.minecraft.world.entity.ItemOwner;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -23,19 +23,21 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class ItemModelResolverMixin {
     @Inject(method = "updateForTopItem", at = @At("RETURN"))
     private void companion$heldItemDisplay(
-            ItemStackRenderState output,
-            ItemStack item,
-            ItemDisplayContext context,
-            @Nullable Level level,
-            @Nullable ItemOwner owner,
-            int seed,
-            CallbackInfo ci) {
-        if (!(owner instanceof AbstractClientPlayer player)) return;
-        boolean firstPerson =
+            final ItemStackRenderState output,
+            final ItemStack item,
+            final ItemDisplayContext context,
+            @Nullable final Level level,
+            @Nullable final ItemOwner owner,
+            final int seed,
+            final CallbackInfo ci) {
+        if (!(owner instanceof AbstractClientPlayer player)) {
+            return;
+        }
+        final boolean firstPerson =
                 player.getMainArm() == HumanoidArm.RIGHT
                         ? context == ItemDisplayContext.FIRST_PERSON_RIGHT_HAND
                         : context == ItemDisplayContext.FIRST_PERSON_LEFT_HAND;
-        boolean thirdPerson =
+        final boolean thirdPerson =
                 CombatCompanion.style17()
                         && CombatCompanion.legacyModelAnimations()
                         && item.is(ItemTags.SWORDS)

@@ -19,7 +19,7 @@ abstract class EntityRenderDispatcherMixin {
                             value = "INVOKE",
                             target =
                                     "Lnet/minecraft/world/entity/player/PlayerSkin;model()Lnet/minecraft/world/entity/player/PlayerModelType;"))
-    private PlayerModelType companion$legacyArmWidth(PlayerModelType original) {
+    private PlayerModelType companion$legacyArmWidth(final PlayerModelType original) {
         return CombatCompanion.style17() && CombatCompanion.legacyModelAnimations()
                 ? PlayerModelType.WIDE
                 : original;

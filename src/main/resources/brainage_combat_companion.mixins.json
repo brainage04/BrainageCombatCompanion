@@ -11,7 +11,7 @@
     "TrackingPacketListenerMixin",
     "AvatarMixin",
     "LivingEntityMixin",
-    "LivingMovementAccess",
+    "LivingMovementAccessMixin",
     "EntityMovementMixin",
     "SneakEyeMixin",
     "MovementPlayerMixin",
@@ -26,7 +26,7 @@
     "HudMixin",
     "EquipmentLayerRendererMixin",
     "LivingEntityRendererMixin",
-    "RenderTypeAccess",
+    "RenderTypeAccessMixin",
     "OverlayTextureMixin",
     "ShaderManagerMixin",
     "GameRendererMixin",
@@ -38,8 +38,8 @@
     "AbstractSoundInstanceMixin",
     "ClientChunkCacheStorageMixin",
     "GuiMixin",
-    "MouseHandlerAccessor",
-    "MultiPlayerGameModeAccessor",
+    "MouseHandlerAccessMixin",
+    "MultiPlayerGameModeAccessMixin",
     "AbstractBoatMixin"
   ],
   "injectors": {"defaultRequire": 1}

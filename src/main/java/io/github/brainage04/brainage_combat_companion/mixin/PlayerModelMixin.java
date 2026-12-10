@@ -22,10 +22,13 @@ abstract class PlayerModelMixin {
     @Inject(
             method = "setupAnim(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;)V",
             at = @At("TAIL"))
-    private void companion$historicalSkinLayers(AvatarRenderState state, CallbackInfo ci) {
-        if (!CombatCompanion.style17() || !CombatCompanion.legacyModelAnimations()) return;
-        leftSleeve.visible = rightSleeve.visible = false;
-        leftPants.visible = rightPants.visible = false;
-        jacket.visible = false;
+    private void companion$historicalSkinLayers(
+            final AvatarRenderState state, final CallbackInfo ci) {
+        if (!CombatCompanion.style17() || !CombatCompanion.legacyModelAnimations()) {
+            return;
+        }
+        this.leftSleeve.visible = this.rightSleeve.visible = false;
+        this.leftPants.visible = this.rightPants.visible = false;
+        this.jacket.visible = false;
     }
 }

@@ -25,12 +25,14 @@ abstract class ClientChunkCacheStorageMixin {
     @Shadow private int updatingSetsIndex;
 
     @Inject(method = "onChunkRemoved", at = @At("HEAD"))
-    private void companion$removalCancelsPendingLoad(LevelChunk chunk, CallbackInfo ci) {
-        addedLoadedChunks[updatingSetsIndex].remove(chunk.getPos().pack());
+    private void companion$removalCancelsPendingLoad(
+            final LevelChunk chunk, final CallbackInfo ci) {
+        this.addedLoadedChunks[this.updatingSetsIndex].remove(chunk.getPos().pack());
     }
 
     @Inject(method = "onChunkAdded", at = @At("HEAD"))
-    private void companion$loadCancelsPendingRemoval(LevelChunk chunk, CallbackInfo ci) {
-        removedLoadedChunks[updatingSetsIndex].remove(chunk.getPos().pack());
+    private void companion$loadCancelsPendingRemoval(
+            final LevelChunk chunk, final CallbackInfo ci) {
+        this.removedLoadedChunks[this.updatingSetsIndex].remove(chunk.getPos().pack());
     }
 }

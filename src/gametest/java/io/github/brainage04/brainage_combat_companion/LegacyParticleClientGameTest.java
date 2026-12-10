@@ -26,7 +26,7 @@ import net.minecraft.world.level.block.Blocks;
 @SuppressWarnings("UnstableApiUsage")
 public final class LegacyParticleClientGameTest implements FabricClientGameTest {
     @Override
-    public void runTest(ClientGameTestContext context) {
+    public void runTest(final ClientGameTestContext context) {
         ClientGameTestServers.withDedicatedServer(
                 context,
                 CosmeticOnlyClientGameTest.localServerProperties(),
@@ -34,14 +34,15 @@ public final class LegacyParticleClientGameTest implements FabricClientGameTest 
                 server ->
                         context.runOnClient(
                                 client -> {
-                                    var output =
+                                    final var output =
                                             client.gameDirectory
                                                     .toPath()
                                                     .resolve("legacy-particles.jsonl");
                                     int differences = 0;
                                     try (var trace =
                                             new PrintWriter(Files.newBufferedWriter(output))) {
-                                        BlockPos floor = client.player.blockPosition().below();
+                                        final BlockPos floor =
+                                                client.player.blockPosition().below();
                                         for (int x = -2; x <= 2; x++) {
                                             for (int z = -2; z <= 2; z++) {
                                                 client.level.setBlock(
@@ -53,24 +54,27 @@ public final class LegacyParticleClientGameTest implements FabricClientGameTest 
                                         for (String mode : new String[] {"1.8", "1.7", "26.3"}) {
                                             CombatCompanion.POLICY.reset();
                                             CombatCompanion.CONFIG.reset();
-                                            boolean legacy = !mode.equals("26.3");
-                                            if (legacy)
-                                                for (Cosmetic feature : Cosmetic.values())
+                                            final boolean legacy = !mode.equals("26.3");
+                                            if (legacy) {
+                                                for (EnumCosmetic feature : EnumCosmetic.values()) {
                                                     CombatCompanion.CONFIG.toggle(feature);
-                                            if (mode.equals("1.7"))
+                                                }
+                                            }
+                                            if (mode.equals("1.7")) {
                                                 CombatCompanion.CONFIG.toggleStyle();
+                                            }
                                             for (boolean enchanted : new boolean[] {false, true}) {
                                                 for (boolean ground : new boolean[] {false, true}) {
                                                     double x = floor.getX() + 0.5;
-                                                    double bottom = floor.getY() + 1.0;
-                                                    double yOffset =
+                                                    final double bottom = floor.getY() + 1.0;
+                                                    final double yOffset =
                                                             mode.equals("1.7") ? (double) 0.1F : 0;
                                                     double y =
                                                             bottom
                                                                     + yOffset
                                                                     + (ground ? 0.01 : 2.0);
                                                     double z = floor.getZ() + 0.5;
-                                                    Particle particle =
+                                                    final Particle particle =
                                                             Objects.requireNonNull(
                                                                     client.particleEngine
                                                                             .createParticle(
@@ -85,16 +89,16 @@ public final class LegacyParticleClientGameTest implements FabricClientGameTest 
                                                                                     0,
                                                                                     0,
                                                                                     0));
-                                                    double initialGreenBlueRatio =
+                                                    final double initialGreenBlueRatio =
                                                             number(particle, "gCol")
                                                                     / number(particle, "bCol");
-                                                    double expectedGreenBlueRatio =
+                                                    final double expectedGreenBlueRatio =
                                                             0.96
                                                                     / 0.9
                                                                     * (enchanted
                                                                             ? legacy ? 0.6 : 0.8
                                                                             : 1);
-                                                    boolean initialColorsMatch =
+                                                    final boolean initialColorsMatch =
                                                             Math.abs(
                                                                             initialGreenBlueRatio
                                                                                     - expectedGreenBlueRatio)
@@ -116,14 +120,16 @@ public final class LegacyParticleClientGameTest implements FabricClientGameTest 
                                                     for (int tick = 1; tick <= 7; tick++) {
                                                         if (legacy) {
                                                             x += dx;
-                                                            double wanted = y + dy;
-                                                            boolean landed =
+                                                            final double wanted = y + dy;
+                                                            final boolean landed =
                                                                     wanted < bottom + yOffset;
                                                             y = Math.max(bottom + yOffset, wanted);
                                                             z += dz;
                                                             green = (float) ((double) green * 0.96);
                                                             blue = (float) ((double) blue * 0.9);
-                                                            if (landed) dy = 0;
+                                                            if (landed) {
+                                                                dy = 0;
+                                                            }
                                                             dx *= (double) 0.7F;
                                                             dy *= (double) 0.7F;
                                                             dz *= (double) 0.7F;
@@ -146,7 +152,7 @@ public final class LegacyParticleClientGameTest implements FabricClientGameTest 
                                                             blue *= 0.9F;
                                                         }
                                                         particle.tick();
-                                                        double[] expected = {
+                                                        final double[] expected = {
                                                             x,
                                                             y,
                                                             z,
@@ -157,7 +163,7 @@ public final class LegacyParticleClientGameTest implements FabricClientGameTest 
                                                             blue,
                                                             tick >= 7 ? 1 : 0
                                                         };
-                                                        double[] observed = {
+                                                        final double[] observed = {
                                                             number(particle, "x"),
                                                             number(particle, "y"),
                                                             number(particle, "z"),
@@ -179,9 +185,11 @@ public final class LegacyParticleClientGameTest implements FabricClientGameTest 
                                                                             expected[index]
                                                                                     - observed[
                                                                                             index])
-                                                                    > 1.0E-12) matches = false;
+                                                                    > 1.0E-12) {
+                                                                matches = false;
+                                                            }
                                                         }
-                                                        JsonObject row = new JsonObject();
+                                                        final JsonObject row = new JsonObject();
                                                         row.add(
                                                                 "origin",
                                                                 vector(
@@ -211,7 +219,9 @@ public final class LegacyParticleClientGameTest implements FabricClientGameTest 
                                                         row.add("expected", vector(expected));
                                                         row.add("observed", vector(observed));
                                                         trace.println(row);
-                                                        if (!matches) differences++;
+                                                        if (!matches) {
+                                                            differences++;
+                                                        }
                                                     }
                                                 }
                                             }
@@ -222,15 +232,21 @@ public final class LegacyParticleClientGameTest implements FabricClientGameTest 
                                         CombatCompanion.CONFIG.reset();
                                         CombatCompanion.POLICY.reset();
                                     }
-                                    if (differences != 0)
+                                    if (differences != 0) {
                                         throw new AssertionError(
                                                 "Historical critical particle lifecycle differs: "
                                                         + differences);
+                                    }
                                 }));
         RenderEvidence.prepareCapture(context);
-        int[] originalWindow = context.computeOnClient(
-                client -> new int[] {client.getWindow().getWidth(), client.getWindow().getHeight()});
-        // Window.calculateScale (Window.java:616) caps the scale where the GUI stays at least 320x240, so scale 3
+        final int[] originalWindow =
+                context.computeOnClient(
+                        client ->
+                                new int[] {
+                                    client.getWindow().getWidth(), client.getWindow().getHeight()
+                                });
+        // Window.calculateScale (Window.java:616) caps the scale where the GUI stays at least
+        // 320x240, so scale 3
         // needs a 1280x720 window.
         context.getInput().resizeWindow(1280, 720);
         context.waitTicks(2);
@@ -241,26 +257,34 @@ public final class LegacyParticleClientGameTest implements FabricClientGameTest 
                         client.options.guiScale().set(guiScale);
                         client.resizeGui();
                         if (client.getWindow().getGuiScale() != guiScale) {
-                            throw new AssertionError("Asked for GUI scale " + guiScale + ", got "
-                                    + client.getWindow().getGuiScale());
+                            throw new AssertionError(
+                                    "Asked for GUI scale "
+                                            + guiScale
+                                            + ", got "
+                                            + client.getWindow().getGuiScale());
                         }
-                        var screen = new CompanionScreen(null);
+                        final var screen = new CompanionScreen(null);
                         client.gui.setScreen(screen);
-                        List<AbstractWidget> widgets = new ArrayList<>();
+                        final List<AbstractWidget> widgets = new ArrayList<>();
                         collectWidgets(screen, widgets);
                         int previousBottom = 70;
                         int checked = 0;
                         for (AbstractWidget widget : widgets) {
-                            if (!(widget instanceof Button button)) continue;
-                            // Done sits in the footer, below the list, so it is not part of the rows' order.
-                            if (button.getMessage().getString().equals("Done")) continue;
+                            if (!(widget instanceof Button button)) {
+                                continue;
+                            }
+                            // Done sits in the footer, below the list, so it is not part of the
+                            // rows' order.
+                            if (button.getMessage().getString().equals("Done")) {
+                                continue;
+                            }
                             checked++;
                             if (button.getY() < previousBottom
                                     || button.getX() < 0
                                     || button.getX() + button.getWidth() > screen.width
                                     || button.getHeight() < client.font.lineHeight + 2
                                     || client.font.width(button.getMessage())
-                                            > button.getWidth() - 6)
+                                            > button.getWidth() - 6) {
                                 throw new AssertionError(
                                         "Companion setting does not fit "
                                                 + screen.width
@@ -268,36 +292,64 @@ public final class LegacyParticleClientGameTest implements FabricClientGameTest 
                                                 + screen.height
                                                 + ": "
                                                 + button.getMessage().getString());
+                            }
                             previousBottom = button.getY() + button.getHeight();
                         }
                         // 12 settings. A walk that reaches fewer has gone vacuous.
                         if (checked != 12) {
-                            throw new AssertionError("The fit guard checked " + checked
-                                    + " setting rows, expected 12");
+                            throw new AssertionError(
+                                    "The fit guard checked "
+                                            + checked
+                                            + " setting rows, expected 12");
                         }
-                        Button done = (Button) widgets.stream()
-                                .filter(widget -> widget instanceof Button button
-                                        && button.getMessage().getString().equals("Done"))
-                                .findFirst()
-                                .orElseThrow(() -> new AssertionError("No Done button"));
-                        // The rows scroll, so the last one can sit past the list's bottom; Done is below the list.
-                        ContainerObjectSelectionList<?> list = (ContainerObjectSelectionList<?>)
-                                screen.children().stream()
-                                        .filter(child -> child instanceof ContainerObjectSelectionList<?>)
-                                        .findFirst()
-                                        .orElseThrow(() -> new AssertionError("No settings list"));
+                        final Button done =
+                                (Button)
+                                        widgets.stream()
+                                                .filter(
+                                                        widget ->
+                                                                widget instanceof Button button
+                                                                        && button.getMessage()
+                                                                                .getString()
+                                                                                .equals("Done"))
+                                                .findFirst()
+                                                .orElseThrow(
+                                                        () -> new AssertionError("No Done button"));
+                        // The rows scroll, so the last one can sit past the list's bottom; Done is
+                        // below the list.
+                        final ContainerObjectSelectionList<?> list =
+                                (ContainerObjectSelectionList<?>)
+                                        screen.children().stream()
+                                                .filter(
+                                                        child ->
+                                                                child
+                                                                        instanceof
+                                                                        ContainerObjectSelectionList<
+                                                                                ?>)
+                                                .findFirst()
+                                                .orElseThrow(
+                                                        () ->
+                                                                new AssertionError(
+                                                                        "No settings list"));
                         if (done.getY() < list.getY() + list.getHeight()) {
-                            throw new AssertionError("Done starts at " + done.getY()
-                                    + " px, inside the list that ends at "
-                                    + (list.getY() + list.getHeight()));
+                            throw new AssertionError(
+                                    "Done starts at "
+                                            + done.getY()
+                                            + " px, inside the list that ends at "
+                                            + (list.getY() + list.getHeight()));
                         }
                         if (done.getY() + done.getHeight() > screen.height) {
-                            throw new AssertionError("Done does not fit "
-                                    + screen.width + "x" + screen.height);
+                            throw new AssertionError(
+                                    "Done does not fit " + screen.width + "x" + screen.height);
                         }
                         if (Math.abs(2 * done.getX() + done.getWidth() - screen.width) > 1) {
-                            throw new AssertionError("Done spans " + done.getX() + " to " + done.getRight()
-                                    + " px, not centred on the " + screen.width + " px screen");
+                            throw new AssertionError(
+                                    "Done spans "
+                                            + done.getX()
+                                            + " to "
+                                            + done.getRight()
+                                            + " px, not centred on the "
+                                            + screen.width
+                                            + " px screen");
                         }
                     });
             context.waitTicks(2);
@@ -312,17 +364,19 @@ public final class LegacyParticleClientGameTest implements FabricClientGameTest 
                 });
     }
 
-    private static JsonArray vector(double[] values) {
-        JsonArray result = new JsonArray();
-        for (double value : values) result.add(value);
+    private static JsonArray vector(final double[] values) {
+        final JsonArray result = new JsonArray();
+        for (double value : values) {
+            result.add(value);
+        }
         return result;
     }
 
-    private static double number(Object instance, String name) {
+    private static double number(final Object instance, final String name) {
         return ((Number) get(instance, name)).doubleValue();
     }
 
-    private static Object get(Object instance, String name) {
+    private static Object get(final Object instance, final String name) {
         try {
             return field(instance, name).get(instance);
         } catch (IllegalAccessException exception) {
@@ -330,7 +384,7 @@ public final class LegacyParticleClientGameTest implements FabricClientGameTest 
         }
     }
 
-    private static void set(Object instance, String name, Object value) {
+    private static void set(final Object instance, final String name, final Object value) {
         try {
             field(instance, name).set(instance, value);
         } catch (IllegalAccessException exception) {
@@ -338,10 +392,10 @@ public final class LegacyParticleClientGameTest implements FabricClientGameTest 
         }
     }
 
-    private static Field field(Object instance, String name) {
+    private static Field field(final Object instance, final String name) {
         for (Class<?> type = instance.getClass(); type != null; type = type.getSuperclass()) {
             try {
-                Field result = type.getDeclaredField(name);
+                final Field result = type.getDeclaredField(name);
                 result.setAccessible(true);
                 return result;
             } catch (NoSuchFieldException ignored) {
@@ -352,7 +406,8 @@ public final class LegacyParticleClientGameTest implements FabricClientGameTest 
     }
 
     /** Every widget on the screen, including the buttons inside the list's entries. */
-    private static void collectWidgets(ContainerEventHandler parent, List<AbstractWidget> out) {
+    private static void collectWidgets(
+            final ContainerEventHandler parent, final List<AbstractWidget> out) {
         for (var listener : parent.children()) {
             if (listener instanceof AbstractWidget widget) {
                 out.add(widget);

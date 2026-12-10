@@ -22,7 +22,7 @@ import net.minecraft.server.packs.repository.PackSource;
 import net.minecraft.server.packs.repository.RepositorySource;
 import net.minecraft.server.packs.resources.IoSupplier;
 import net.minecraft.world.flag.FeatureFlagSet;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 import org.slf4j.LoggerFactory;
 
 /** Optional, connection-policy-gated access to a locally verified historical sound bank. */
@@ -40,8 +40,10 @@ public final class LegacySounds {
     private static volatile Pack pack;
     public static final RepositorySource SOURCE =
             consumer -> {
-                Pack available = pack;
-                if (available != null) consumer.accept(available);
+                final Pack available = pack;
+                if (available != null) {
+                    consumer.accept(available);
+                }
             };
     private static volatile boolean ready;
     private static volatile String failure;
@@ -50,8 +52,10 @@ public final class LegacySounds {
 
     private LegacySounds() {}
 
-    public static void tick(Minecraft client) {
-        if (!CombatCompanion.enabled(Cosmetic.SOUNDS)) return;
+    public static void tick(final Minecraft client) {
+        if (!CombatCompanion.enabled(EnumCosmetic.SOUNDS)) {
+            return;
+        }
         if (!started) {
             started = true;
             // A server can make the legacy sounds part of an agreed match, but only this player's
@@ -59,7 +63,7 @@ public final class LegacySounds {
             // used and nothing is fetched.
             // Use the launcher's non-demo MSA identity, never credentials or account tokens.
             // Offline/demo identities may still use an existing verified cache.
-            boolean allowDownload =
+            final boolean allowDownload =
                     LegacyAudioPolicy.canDownload(
                             CombatCompanion.CONFIG.downloadLegacySounds(),
                             client.isDemo(),
@@ -79,7 +83,7 @@ public final class LegacySounds {
         }
     }
 
-    private static void prepare(Minecraft client, boolean allowDownload) {
+    private static void prepare(final Minecraft client, final boolean allowDownload) {
         try {
             if (!LegacySoundAssets.prepare(CACHE, allowDownload)) {
                 fail(
@@ -87,7 +91,7 @@ public final class LegacySounds {
                         null);
                 return;
             }
-            var location =
+            final var location =
                     new PackLocationInfo(
                             PACK_ID,
                             Component.literal("Skyport historical audio"),
@@ -98,13 +102,14 @@ public final class LegacySounds {
                             location,
                             new Pack.ResourcesSupplier() {
                                 @Override
-                                public PackMetadataResources openMetadata(PackLocationInfo info) {
+                                public PackMetadataResources openMetadata(
+                                        final PackLocationInfo info) {
                                     return new AudioResources(info);
                                 }
 
                                 @Override
                                 public Stream<PackResources> openResources(
-                                        PackLocationInfo info, Pack.Metadata metadata) {
+                                        final PackLocationInfo info, final Pack.Metadata metadata) {
                                     return Stream.of(new AudioResources(info));
                                 }
                             },
@@ -123,11 +128,13 @@ public final class LegacySounds {
                         client.reloadResourcePacks()
                                 .whenComplete(
                                         (ignored, exception) -> {
-                                            if (exception == null) ready = true;
-                                            else
+                                            if (exception == null) {
+                                                ready = true;
+                                            } else {
                                                 fail(
                                                         "The historical audio resource reload failed.",
                                                         exception);
+                                            }
                                         });
                     });
         } catch (IOException | RuntimeException exception) {
@@ -135,43 +142,53 @@ public final class LegacySounds {
         }
     }
 
-    private static void fail(String message, Throwable exception) {
+    private static void fail(final String message, final Throwable exception) {
         failure = message;
         LoggerFactory.getLogger("BrainageCombatCompanion").warn(message, exception);
     }
 
     /** The verified cache directory, presented with the pack's own icon. */
     private static final class AudioResources extends PathPackResources {
-        private AudioResources(PackLocationInfo location) {
+        private AudioResources(final PackLocationInfo location) {
             super(location, CACHE);
         }
 
         @Override
-        public @Nullable IoSupplier<InputStream> getRootResource(String... path) {
-            IoSupplier<InputStream> icon = CompanionPacks.icon("legacy_audio", path);
+        public @Nullable IoSupplier<InputStream> getRootResource(final String... path) {
+            final IoSupplier<InputStream> icon = CompanionPacks.icon("legacy_audio", path);
             return icon != null ? icon : super.getRootResource(path);
         }
     }
 
-    public static Identifier resolve(Identifier original) {
-        if (!CombatCompanion.enabled(Cosmetic.SOUNDS)
+    public static Identifier resolve(final Identifier original) {
+        if (!CombatCompanion.enabled(EnumCosmetic.SOUNDS)
                 || !original.getNamespace().equals("minecraft")) {
             return original;
         }
-        String path = original.getPath();
+        final String path = original.getPath();
         if (path.startsWith("entity.player.attack.")
                 || path.equals("entity.fishing_bobber.retrieve")) {
             return SoundManager.INTENTIONALLY_EMPTY_SOUND_LOCATION;
         }
-        if (path.equals("entity.fishing_bobber.throw")) return ready ? THROW : MODERN_THROW;
-        if (!ready) return original;
-        if (path.startsWith("entity.player.hurt")) return HURT;
-        if (path.equals("entity.snowball.throw") || path.equals("entity.egg.throw")) return THROW;
-        if (path.equals("entity.item.pickup")) return PICKUP;
+        if (path.equals("entity.fishing_bobber.throw")) {
+            return ready ? THROW : MODERN_THROW;
+        }
+        if (!ready) {
+            return original;
+        }
+        if (path.startsWith("entity.player.hurt")) {
+            return HURT;
+        }
+        if (path.equals("entity.snowball.throw") || path.equals("entity.egg.throw")) {
+            return THROW;
+        }
+        if (path.equals("entity.item.pickup")) {
+            return PICKUP;
+        }
         return original;
     }
 
-    private static Identifier legacy(String path) {
+    private static Identifier legacy(final String path) {
         return Identifier.fromNamespaceAndPath("brainage_combat_companion", path);
     }
 }

@@ -15,9 +15,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class TrackingPacketListenerMixin {
     @Inject(method = "handleEntityPositionSync", at = @At("TAIL"))
     private void companion$nativeTracking(
-            ClientboundEntityPositionSyncPacket packet, CallbackInfo callback) {
-        var level = Minecraft.getInstance().level;
-        if (level != null && level.getEntity(packet.id()) instanceof RemotePlayer player)
-            ((LegacyRemoteTracking.Access) player).companion$nativeTracking();
+            final ClientboundEntityPositionSyncPacket packet, final CallbackInfo callback) {
+        final var level = Minecraft.getInstance().level;
+        if (level != null && level.getEntity(packet.id()) instanceof RemotePlayer player) {
+            ((LegacyRemoteTracking.TrackingExtension) player)
+                    .brainage_combat_companion$nativeTracking();
+        }
     }
 }

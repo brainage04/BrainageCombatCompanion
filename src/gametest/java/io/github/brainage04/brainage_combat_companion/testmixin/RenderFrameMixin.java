@@ -11,8 +11,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(GameRenderer.class)
 abstract class RenderFrameMixin {
     @Inject(method = "extract", at = @At("HEAD"))
-    private void companion$emptyChargeFrame(CallbackInfo ci) {
-        var player = Minecraft.getInstance().player;
-        if (RenderEvidence.emptyChargeFrame && player != null) player.resetAttackStrengthTicker();
+    private void companion$emptyChargeFrame(final CallbackInfo ci) {
+        final var player = Minecraft.getInstance().player;
+        if (RenderEvidence.emptyChargeFrame && player != null) {
+            player.resetAttackStrengthTicker();
+        }
     }
 }

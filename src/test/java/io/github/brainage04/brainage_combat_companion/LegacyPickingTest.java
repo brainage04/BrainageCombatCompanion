@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 final class LegacyPickingTest {
     @Test
     void includesTheSegmentEndpointAndBoxEdges() {
-        var box = new AABB(0, 0, 3, 1, 2, 4);
+        final var box = new AABB(0, 0, 3, 1, 2, 4);
         assertEquals(
                 new Vec3(0.5, 1, 3),
                 LegacyPicking.clip(box, new Vec3(0.5, 1, 0), new Vec3(0.5, 1, 3)));
@@ -29,7 +29,7 @@ final class LegacyPickingTest {
 
     @Test
     void retainsTheHistoricalNearParallelEpsilon() {
-        var box = new AABB(0.0001, -1, -1, 0.00015, 1, 1);
+        final var box = new AABB(0.0001, -1, -1, 0.00015, 1, 1);
         assertNull(LegacyPicking.clip(box, Vec3.ZERO, new Vec3(0.0002, 0, 0)));
         assertEquals(
                 new Vec3(0.0001, 0, 0), LegacyPicking.clip(box, Vec3.ZERO, new Vec3(0.0004, 0, 0)));
@@ -43,7 +43,7 @@ final class LegacyPickingTest {
 
     @Test
     void requiresStrictlyInteriorOriginCoordinates() {
-        var box = new AABB(0, 0, 0, 1, 1, 1);
+        final var box = new AABB(0, 0, 0, 1, 1, 1);
         assertTrue(LegacyPicking.inside(box, new Vec3(0.5, 0.5, 0.5)));
         assertFalse(LegacyPicking.inside(box, new Vec3(0, 0.5, 0.5)));
         assertFalse(LegacyPicking.inside(box, new Vec3(1, 0.5, 0.5)));

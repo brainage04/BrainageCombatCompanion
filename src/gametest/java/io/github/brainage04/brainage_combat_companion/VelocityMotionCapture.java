@@ -16,8 +16,10 @@ public final class VelocityMotionCapture {
         armed = true;
     }
 
-    public static void received(Entity entity, Vec3 value) {
-        if (!armed || entity != Minecraft.getInstance().player) return;
+    public static void received(final Entity entity, final Vec3 value) {
+        if (!armed || entity != Minecraft.getInstance().player) {
+            return;
+        }
         movement = value;
         armed = false;
     }

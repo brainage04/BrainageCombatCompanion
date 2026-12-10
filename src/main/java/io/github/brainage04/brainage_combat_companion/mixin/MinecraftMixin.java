@@ -26,11 +26,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(Minecraft.class)
 abstract class MinecraftMixin {
-    @Unique private boolean companion$swungBeforeAttack;
+    @Unique private boolean brainage_combat_companion$swungBeforeAttack;
 
     @Inject(method = "startAttack", at = @At("HEAD"))
-    private void companion$beginAttack(CallbackInfoReturnable<Boolean> ci) {
-        companion$swungBeforeAttack = false;
+    private void companion$beginAttack(final CallbackInfoReturnable<Boolean> ci) {
+        this.brainage_combat_companion$swungBeforeAttack = false;
     }
 
     /**
@@ -46,9 +46,12 @@ abstract class MinecraftMixin {
                             target =
                                     "Lnet/minecraft/client/multiplayer/MultiPlayerGameMode;attack(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/entity/Entity;)V"))
     private void companion$swingBeforeAttack(
-            MultiPlayerGameMode gameMode, Player player, Entity target, Operation<Void> original) {
+            final MultiPlayerGameMode gameMode,
+            final Player player,
+            final Entity target,
+            final Operation<Void> original) {
         if (CombatCompanion.POLICY.legacy() && player instanceof LocalPlayer local) {
-            companion$swungBeforeAttack =
+            this.brainage_combat_companion$swungBeforeAttack =
                     local.swing(
                             InteractionHand.MAIN_HAND,
                             local.getMainHandItem().getAttackAnimation(),
@@ -65,12 +68,12 @@ abstract class MinecraftMixin {
                             target =
                                     "Lnet/minecraft/client/player/LocalPlayer;swing(Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/item/component/SwingAnimation;Z)Z"))
     private boolean companion$avoidDuplicateSwing(
-            LocalPlayer player,
-            InteractionHand hand,
-            SwingAnimation animation,
-            boolean sendToSwingingEntity,
-            Operation<Boolean> original) {
-        return companion$swungBeforeAttack
+            final LocalPlayer player,
+            final InteractionHand hand,
+            final SwingAnimation animation,
+            final boolean sendToSwingingEntity,
+            final Operation<Boolean> original) {
+        return this.brainage_combat_companion$swungBeforeAttack
                 ? true
                 : original.call(player, hand, animation, sendToSwingingEntity);
     }
@@ -83,8 +86,8 @@ abstract class MinecraftMixin {
                             target =
                                     "Lnet/minecraft/server/packs/repository/PackRepository;<init>([Lnet/minecraft/server/packs/repository/RepositorySource;)V"),
             index = 0)
-    private RepositorySource[] companion$legacyResources(RepositorySource[] original) {
-        RepositorySource[] sources = Arrays.copyOf(original, original.length + 2);
+    private RepositorySource[] companion$legacyResources(final RepositorySource[] original) {
+        final RepositorySource[] sources = Arrays.copyOf(original, original.length + 2);
         sources[original.length] = LegacySounds.SOURCE;
         sources[original.length + 1] = LegacyParticleSprites.SOURCE;
         return sources;
@@ -104,7 +107,7 @@ abstract class MinecraftMixin {
                             target =
                                     "Lnet/minecraft/client/multiplayer/MultiPlayerGameMode;isDestroying()Z"))
     private boolean companion$useWhileMining(
-            MultiPlayerGameMode gameMode, Operation<Boolean> original) {
+            final MultiPlayerGameMode gameMode, final Operation<Boolean> original) {
         return original.call(gameMode) && !CombatCompanion.POLICY.legacy17();
     }
 
@@ -120,7 +123,8 @@ abstract class MinecraftMixin {
                     @At(
                             value = "INVOKE",
                             target = "Lnet/minecraft/client/player/LocalPlayer;isUsingItem()Z"))
-    private boolean companion$mineWhileUsing(LocalPlayer player, Operation<Boolean> original) {
+    private boolean companion$mineWhileUsing(
+            final LocalPlayer player, final Operation<Boolean> original) {
         return original.call(player) && !CombatCompanion.POLICY.legacy17();
     }
 
@@ -140,23 +144,23 @@ abstract class MinecraftMixin {
                             target =
                                     "Lnet/minecraft/client/multiplayer/MultiPlayerGameMode;continueDestroyBlock(Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;)Z"))
     private boolean companion$startDigDuringUse(
-            MultiPlayerGameMode gameMode,
-            BlockPos pos,
-            Direction direction,
-            Operation<Boolean> original) {
-        LocalPlayer player = ((Minecraft) (Object) this).player;
+            final MultiPlayerGameMode gameMode,
+            final BlockPos pos,
+            final Direction direction,
+            final Operation<Boolean> original) {
+        final LocalPlayer player = ((Minecraft) (Object) this).player;
         if (CombatCompanion.POLICY.legacy17()
                 && player != null
                 && player.isUsingItem()
                 && !gameMode.isDestroying()
-                && ((MultiPlayerGameModeAccessor) gameMode).companion$destroyDelay() == 0) {
+                && ((MultiPlayerGameModeAccessMixin) gameMode).companion$destroyDelay() == 0) {
             return gameMode.startDestroyBlock(pos, direction);
         }
         return original.call(gameMode, pos, direction);
     }
 
     @Inject(method = "setLevel", at = @At("HEAD"))
-    private void companion$worldReplacement(CallbackInfo ci) {
+    private void companion$worldReplacement(final CallbackInfo ci) {
         CombatCompanion.resetConnection();
     }
 }

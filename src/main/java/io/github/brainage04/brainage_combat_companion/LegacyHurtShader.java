@@ -1,7 +1,7 @@
 package io.github.brainage04.brainage_combat_companion;
 
 import java.util.concurrent.atomic.AtomicBoolean;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -37,8 +37,10 @@ public final class LegacyHurtShader {
      * the entity pipelines, so it caches nothing between calls: the result depends only on {@code
      * source}, and a source vanilla found never comes back {@code null}.
      */
-    public static String apply(String source) {
-        if (source == null) return null;
+    public static String apply(final String source) {
+        if (source == null) {
+            return null;
+        }
         if (!source.contains(NATIVE)) {
             if (REPORTED.compareAndSet(false, true)) {
                 LOGGER.warn(

@@ -11,12 +11,12 @@ public final class LegacyWater {
 
     private LegacyWater() {}
 
-    public static boolean applies(LivingEntity entity) {
+    public static boolean applies(final LivingEntity entity) {
         return entity instanceof LocalPlayer && CombatCompanion.POLICY.legacySwimming();
     }
 
     /** {@code motionY -= 0.02}: the vertical drag was already applied by the caller. */
-    public static Vec3 sink(Vec3 movement) {
+    public static Vec3 sink(final Vec3 movement) {
         return new Vec3(movement.x, movement.y - SINK, movement.z);
     }
 }

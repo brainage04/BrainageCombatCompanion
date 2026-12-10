@@ -16,14 +16,16 @@ abstract class EntityMovementMixin {
             method = "push(Lnet/minecraft/world/entity/Entity;)V",
             at = @At("HEAD"),
             cancellable = true)
-    private void companion$legacyClientCollision(Entity other, CallbackInfo callback) {
+    private void companion$legacyClientCollision(final Entity other, final CallbackInfo callback) {
         if (CombatCompanion.POLICY.legacy()
-                && ((Object) this instanceof LocalPlayer || other instanceof LocalPlayer))
+                && ((Object) this instanceof LocalPlayer || other instanceof LocalPlayer)) {
             callback.cancel();
+        }
     }
 
     @Inject(method = "moveRelative", at = @At("HEAD"), cancellable = true)
-    private void companion$legacyRelative(float speed, Vec3 input, CallbackInfo callback) {
+    private void companion$legacyRelative(
+            final float speed, final Vec3 input, final CallbackInfo callback) {
         if ((Object) this instanceof LocalPlayer player
                 && CombatCompanion.POLICY.legacy()
                 && input.y == 0.0) {

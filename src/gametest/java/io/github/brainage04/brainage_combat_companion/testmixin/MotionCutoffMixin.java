@@ -17,7 +17,7 @@ abstract class MotionCutoffMixin {
                             target =
                                     "Lnet/minecraft/world/entity/LivingEntity;setDeltaMovement(DDD)V",
                             shift = At.Shift.AFTER))
-    private void companion$observeCutoff(CallbackInfo callback) {
+    private void companion$observeCutoff(final CallbackInfo callback) {
         MotionCutoffCapture.capture((LivingEntity) (Object) this);
     }
 
@@ -28,7 +28,7 @@ abstract class MotionCutoffMixin {
                             value = "INVOKE",
                             target = "Lnet/minecraft/world/entity/LivingEntity;applyInput()V",
                             shift = At.Shift.AFTER))
-    private void companion$observeInput(CallbackInfo callback) {
+    private void companion$observeInput(final CallbackInfo callback) {
         MotionCutoffCapture.captureInput((LivingEntity) (Object) this);
     }
 }

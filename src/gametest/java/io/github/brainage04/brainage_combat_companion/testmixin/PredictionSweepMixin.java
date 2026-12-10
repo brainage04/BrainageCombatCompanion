@@ -17,12 +17,12 @@ abstract class PredictionSweepMixin {
                             target =
                                     "Lnet/minecraft/world/entity/player/Player;isSweepAttack(ZZZ)Z"))
     private boolean companion$observeSweep(
-            Player player,
-            boolean charged,
-            boolean critical,
-            boolean sprinting,
-            Operation<Boolean> original) {
-        boolean sweep = original.call(player, charged, critical, sprinting);
+            final Player player,
+            final boolean charged,
+            final boolean critical,
+            final boolean sprinting,
+            final Operation<Boolean> original) {
+        final boolean sweep = original.call(player, charged, critical, sprinting);
         PredictionCapture.sweep = sweep;
         return sweep;
     }

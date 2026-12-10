@@ -353,7 +353,7 @@ public final class BmClientGameTest implements FabricClientGameTest {
                     check(PacketAudit.attacks == 0, "Active item use emitted an attack: " + item);
                     check(PacketAudit.swings == 0, "Active item use emitted a swing: " + item);
                     check(
-                            PacketAudit.attackOrder.isEmpty(),
+                            PacketAudit.ATTACK_ORDER.isEmpty(),
                             "Active item use emitted combat packets");
                     check(
                             !SwingProbe.swinging(client.player)
@@ -414,9 +414,9 @@ public final class BmClientGameTest implements FabricClientGameTest {
                     // client could order freely is the local swing, which must already be running
                     // when the attack goes out in a legacy match and must not be in a modern one.
                     check(
-                            PacketAudit.attackOrder.equals(java.util.List.of("attack", "swing")),
+                            PacketAudit.ATTACK_ORDER.equals(java.util.List.of("attack", "swing")),
                             "Wrong ordinary entity-attack packet order: "
-                                    + PacketAudit.attackOrder);
+                                    + PacketAudit.ATTACK_ORDER);
                     check(
                             PacketAudit.swingingWhenAttackSent == legacy,
                             "Local swing at the attack packet did not follow mode: legacy="
@@ -537,7 +537,7 @@ public final class BmClientGameTest implements FabricClientGameTest {
                     check(
                             client.player.cannotAttackWithItem(chargeProbe, 0) != legacy,
                             "The real client minimum-charge gate ignored server permission");
-                    for (Cosmetic feature : Cosmetic.values())
+                    for (EnumCosmetic feature : EnumCosmetic.values())
                         check(
                                 CombatCompanion.enabled(feature) == legacy,
                                 "Preset did not follow BM mode");

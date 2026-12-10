@@ -161,7 +161,9 @@ public final class SwimParityClientGameTest implements FabricClientGameTest {
                 check(
                         client.horizontal() > LEGACY_SPEED + 0.03,
                         label + ": the modern sprint-swim drag changed: " + row);
-                check(sink.vertical() > LEGACY_SINK + 0.05, label + ": modern sink changed: " + row);
+                check(
+                        sink.vertical() > LEGACY_SINK + 0.05,
+                        label + ": modern sink changed: " + row);
             }
         } else {
             check(

@@ -29,12 +29,12 @@ class CombatShapePayloadTest {
         roundTrip(new int[0]);
     }
 
-    private static void roundTrip(int[] ids) {
-        var payload = new CombatShapePayload(CombatProtocol.VERSION, ids);
-        var buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), RegistryAccess.EMPTY);
+    private static void roundTrip(final int[] ids) {
+        final var payload = new CombatShapePayload(CombatProtocol.VERSION, ids);
+        final var buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), RegistryAccess.EMPTY);
         try {
             CombatShapePayload.CODEC.encode(buffer, payload);
-            var decoded = CombatShapePayload.CODEC.decode(buffer);
+            final var decoded = CombatShapePayload.CODEC.decode(buffer);
             assertEquals(payload.version(), decoded.version());
             assertArrayEquals(ids, decoded.entityIds());
             assertEquals(0, buffer.readableBytes());

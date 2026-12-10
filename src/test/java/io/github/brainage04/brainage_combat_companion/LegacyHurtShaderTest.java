@@ -15,9 +15,9 @@ import org.junit.jupiter.api.Test;
 class LegacyHurtShaderTest {
     @Test
     void theHistoricalAlphaReplacesTheQuantizedBlend() {
-        String source =
+        final String source =
                 "void baseline() {\n    color.rgb = mix(overlayColor.rgb, color.rgb, overlayColor.a);\n}\n";
-        String patched = LegacyHurtShader.apply(source);
+        final String patched = LegacyHurtShader.apply(source);
         assertTrue(patched.contains("companionOverlayAlpha = 0.7"));
         assertFalse(patched.contains(LegacyHurtShader.NATIVE));
         assertNotEquals(source, patched);
@@ -26,7 +26,7 @@ class LegacyHurtShaderTest {
 
     @Test
     void aShaderWithoutTheBlendIsLeftAlone() {
-        String source = "void baseline() {\n}\n";
+        final String source = "void baseline() {\n}\n";
         assertEquals(source, LegacyHurtShader.apply(source));
     }
 
@@ -42,7 +42,7 @@ class LegacyHurtShaderTest {
                 LegacyHurtShaderTest.class.getResourceAsStream(
                         "/assets/minecraft/shaders/core/entity.fsh")) {
             assertNotNull(input, "The installed entity fragment shader must be on the classpath");
-            String source = new String(input.readAllBytes(), StandardCharsets.UTF_8);
+            final String source = new String(input.readAllBytes(), StandardCharsets.UTF_8);
             assertTrue(
                     source.contains(LegacyHurtShader.NATIVE),
                     "The 1.8 hurt-tint patch no longer matches the installed entity shader");

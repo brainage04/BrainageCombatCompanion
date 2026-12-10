@@ -3,10 +3,10 @@ package io.github.brainage04.brainage_combat_companion.mixin;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import io.github.brainage04.brainage_combat_companion.CombatCompanion;
-import io.github.brainage04.brainage_combat_companion.Cosmetic;
-import io.github.brainage04.brainage_combat_companion.LegacyCameraMotion;
-import io.github.brainage04.brainage_combat_companion.LegacyCameraState;
-import io.github.brainage04.brainage_combat_companion.LegacySneakEye;
+import io.github.brainage04.brainage_combat_companion.EnumCosmetic;
+import io.github.brainage04.brainage_combat_companion.LegacyCameraMotionExtension;
+import io.github.brainage04.brainage_combat_companion.LegacyCameraStateExtension;
+import io.github.brainage04.brainage_combat_companion.LegacySneakEyeExtension;
 import net.minecraft.client.Camera;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.player.LocalPlayer;
@@ -25,12 +25,12 @@ abstract class CameraMixin {
     @Shadow private float eyeHeightOld;
 
     @Inject(method = "tick", at = @At("TAIL"))
-    private void companion$renderSneak(CallbackInfo ci) {
-        if (entity instanceof LocalPlayer player
-                && CombatCompanion.enabled(Cosmetic.SNEAK)
+    private void companion$renderSneak(final CallbackInfo ci) {
+        if (this.entity instanceof LocalPlayer player
+                && CombatCompanion.enabled(EnumCosmetic.SNEAK)
                 && (player.isCrouching() || player.onGround())) {
-            eyeHeight = player.getEyeHeight();
-            eyeHeightOld = eyeHeight;
+            this.eyeHeight = player.getEyeHeight();
+            this.eyeHeightOld = this.eyeHeight;
         }
     }
 
@@ -38,28 +38,29 @@ abstract class CameraMixin {
             method = "alignWithEntity",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Camera;setPosition(DDD)V"))
     private void companion$historicalEyePosition(
-            Camera camera,
-            double x,
-            double y,
-            double z,
-            Operation<Void> original,
-            float partialTick) {
-        if (LegacySneakEye.enabled(entity)) {
-            y =
-                    entity.yo
-                            + (entity.getY() - entity.yo) * partialTick
-                            + ((LegacySneakEye) entity).companion$eyeHeight(partialTick);
-        }
-        original.call(camera, x, y, z);
+            final Camera camera,
+            final double x,
+            final double y,
+            final double z,
+            final Operation<Void> original,
+            final float partialTick) {
+        final double eyeY =
+                LegacySneakEyeExtension.brainage_combat_companion$enabled(this.entity)
+                        ? this.entity.yo
+                                + (this.entity.getY() - this.entity.yo) * partialTick
+                                + ((LegacySneakEyeExtension) this.entity)
+                                        .brainage_combat_companion$eyeHeight(partialTick)
+                        : y;
+        original.call(camera, x, eyeY, z);
     }
 
     @Inject(method = "extractRenderState", at = @At("TAIL"))
     private void companion$extractLegacyPitch(
-            CameraRenderState state, DeltaTracker deltaTracker, CallbackInfo ci) {
-        ((LegacyCameraState) state)
-                .companion$cameraPitch(
-                        entity instanceof LegacyCameraMotion motion
-                                ? motion.companion$cameraPitch(
+            final CameraRenderState state, final DeltaTracker deltaTracker, final CallbackInfo ci) {
+        ((LegacyCameraStateExtension) state)
+                .brainage_combat_companion$cameraPitch(
+                        this.entity instanceof LegacyCameraMotionExtension motion
+                                ? motion.brainage_combat_companion$cameraPitch(
                                         deltaTracker.getGameTimeDeltaPartialTick(true))
                                 : 0);
     }

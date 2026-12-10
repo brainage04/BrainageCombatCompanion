@@ -4,10 +4,10 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.Entity;
 
 /** The 1.7 local position offset, separate from synchronized physical dimensions. */
-public interface LegacySneakEye {
-    double companion$eyeHeight(float partialTick);
+public interface LegacySneakEyeExtension {
+    double brainage_combat_companion$eyeHeight(float partialTick);
 
-    static boolean enabled(Entity entity) {
+    static boolean brainage_combat_companion$enabled(final Entity entity) {
         return entity instanceof LocalPlayer player
                 && LegacySneakShape.enabled(player)
                 && CombatCompanion.POLICY.mode().equals("1.7")

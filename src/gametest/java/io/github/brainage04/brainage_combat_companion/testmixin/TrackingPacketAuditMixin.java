@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class TrackingPacketAuditMixin {
     @Inject(method = "receive", at = @At("HEAD"))
     private static void companionTest$tracking(
-            CombatTrackingPayload payload, CallbackInfo callback) {
-        PacketAudit.tracking.add(payload);
+            final CombatTrackingPayload payload, final CallbackInfo callback) {
+        PacketAudit.TRACKING.add(payload);
     }
 }

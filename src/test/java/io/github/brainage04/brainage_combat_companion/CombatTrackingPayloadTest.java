@@ -111,13 +111,14 @@ class CombatTrackingPayloadTest {
         assertTrue(payload(CombatProtocol.VERSION, 2, CombatTrackingPayload.VELOCITY).valid());
     }
 
-    private static CombatTrackingPayload payload(int version, int mode, int kind) {
+    private static CombatTrackingPayload payload(
+            final int version, final int mode, final int kind) {
         return new CombatTrackingPayload(
                 version, 300, mode, kind, 0, 0, 0, (byte) 0, (byte) 0, false);
     }
 
-    private static void roundTrip(CombatTrackingPayload payload) {
-        var buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), RegistryAccess.EMPTY);
+    private static void roundTrip(final CombatTrackingPayload payload) {
+        final var buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), RegistryAccess.EMPTY);
         try {
             CombatTrackingPayload.CODEC.encode(buffer, payload);
             assertEquals(payload, CombatTrackingPayload.CODEC.decode(buffer));

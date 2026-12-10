@@ -27,19 +27,20 @@ abstract class AbstractBoatMixin {
     @Shadow private AbstractBoat.Status status;
 
     @Inject(method = "controlBoat", at = @At("TAIL"))
-    private void companion$holdTheSpeedInTheAir(CallbackInfo ci) {
-        BoatDropSpeed.tick((AbstractBoat) (Object) this, status);
+    private void companion$holdTheSpeedInTheAir(final CallbackInfo ci) {
+        BoatDropSpeed.tick((AbstractBoat) (Object) this, this.status);
     }
 
     @Inject(method = "canCollideWith", at = @At("HEAD"), cancellable = true)
-    private void companion$passThroughRace(Entity other, CallbackInfoReturnable<Boolean> cir) {
+    private void companion$passThroughRace(
+            final Entity other, final CallbackInfoReturnable<Boolean> cir) {
         if (RaceBoatCollision.passesThrough((Entity) (Object) this, other)) {
             cir.setReturnValue(false);
         }
     }
 
     @Inject(method = "push", at = @At("HEAD"), cancellable = true)
-    private void companion$doNotPushRace(Entity other, CallbackInfo ci) {
+    private void companion$doNotPushRace(final Entity other, final CallbackInfo ci) {
         if (RaceBoatCollision.passesThrough((Entity) (Object) this, other)) {
             ci.cancel();
         }

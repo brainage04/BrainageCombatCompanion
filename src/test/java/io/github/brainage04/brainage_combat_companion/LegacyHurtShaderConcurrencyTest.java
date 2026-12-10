@@ -27,15 +27,15 @@ class LegacyHurtShaderConcurrencyTest {
 
     @Test
     void concurrentLookupsEachGetThePatchOfTheirOwnSource() throws Exception {
-        String installed = installedEntityShader();
-        ExecutorService pool = Executors.newFixedThreadPool(THREADS);
+        final String installed = installedEntityShader();
+        final ExecutorService pool = Executors.newFixedThreadPool(THREADS);
         try {
-            CyclicBarrier start = new CyclicBarrier(THREADS);
+            final CyclicBarrier start = new CyclicBarrier(THREADS);
             for (int round = 0; round < ROUNDS; round++) {
                 // A new String per round, as each reload reads the resource again.
-                String source = "// reload " + round + "\n" + installed;
-                String expected = LegacyHurtShader.apply(source);
-                List<Future<String>> results = new ArrayList<>();
+                final String source = "// reload " + round + "\n" + installed;
+                final String expected = LegacyHurtShader.apply(source);
+                final List<Future<String>> results = new ArrayList<>();
                 for (int thread = 0; thread < THREADS; thread++) {
                     results.add(
                             pool.submit(
@@ -45,7 +45,7 @@ class LegacyHurtShaderConcurrencyTest {
                                     }));
                 }
                 for (Future<String> result : results) {
-                    String patched = result.get();
+                    final String patched = result.get();
                     assertNotNull(
                             patched, "round " + round + ": a source vanilla found came back null");
                     assertEquals(
@@ -61,7 +61,7 @@ class LegacyHurtShaderConcurrencyTest {
 
     @Test
     void aSourceWithoutTheAnchorIsReturnedAsVanillaLoadedIt() {
-        String source = "void main() {\n    fragColor = vec4(1.0);\n}\n";
+        final String source = "void main() {\n    fragColor = vec4(1.0);\n}\n";
         assertSame(source, LegacyHurtShader.apply(source));
         assertSame(source, LegacyHurtShader.apply(source));
     }

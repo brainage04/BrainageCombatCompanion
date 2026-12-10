@@ -20,7 +20,7 @@ import net.minecraft.core.particles.ParticleTypes;
 @SuppressWarnings("UnstableApiUsage")
 public final class LegacyParticleSpriteClientGameTest implements FabricClientGameTest {
     @Override
-    public void runTest(ClientGameTestContext context) {
+    public void runTest(final ClientGameTestContext context) {
         ClientGameTestServers.withDedicatedServer(
                 context,
                 CosmeticOnlyClientGameTest.localServerProperties(),
@@ -29,7 +29,7 @@ public final class LegacyParticleSpriteClientGameTest implements FabricClientGam
                         context.runOnClient(
                                 client -> {
                                     int differences = 0;
-                                    var output =
+                                    final var output =
                                             client.gameDirectory
                                                     .toPath()
                                                     .resolve("legacy-particle-sprites.jsonl");
@@ -38,13 +38,16 @@ public final class LegacyParticleSpriteClientGameTest implements FabricClientGam
                                         for (String mode : new String[] {"1.8", "1.7", "26.3"}) {
                                             CombatCompanion.POLICY.reset();
                                             CombatCompanion.CONFIG.reset();
-                                            boolean legacy = !mode.equals("26.3");
-                                            if (legacy)
-                                                CombatCompanion.CONFIG.toggle(Cosmetic.PARTICLES);
-                                            if (mode.equals("1.7"))
+                                            final boolean legacy = !mode.equals("26.3");
+                                            if (legacy) {
+                                                CombatCompanion.CONFIG.toggle(
+                                                        EnumCosmetic.PARTICLES);
+                                            }
+                                            if (mode.equals("1.7")) {
                                                 CombatCompanion.CONFIG.toggleStyle();
+                                            }
                                             for (boolean enchanted : new boolean[] {false, true}) {
-                                                Particle particle =
+                                                final Particle particle =
                                                         Objects.requireNonNull(
                                                                 client.particleEngine
                                                                         .createParticle(
@@ -62,35 +65,37 @@ public final class LegacyParticleSpriteClientGameTest implements FabricClientGam
                                                                                 0,
                                                                                 0,
                                                                                 0));
-                                                TextureAtlasSprite sprite = sprite(particle);
+                                                final TextureAtlasSprite sprite = sprite(particle);
                                                 long mask = 0;
                                                 for (int y = 0; y < 8; y++) {
                                                     for (int x = 0; x < 8; x++) {
                                                         if (!sprite.contents()
-                                                                .isTransparent(0, x, y))
+                                                                .isTransparent(0, x, y)) {
                                                             mask |= 1L << (y * 8 + x);
+                                                        }
                                                     }
                                                 }
                                                 long expectedMask =
                                                         enchanted
                                                                 ? 0x49362241223649L
                                                                 : 0x41763e1c3e3641L;
-                                                if (!legacy && !enchanted)
+                                                if (!legacy && !enchanted) {
                                                     expectedMask &= ~(1L << (5 * 8 + 6));
-                                                float uSpan =
+                                                }
+                                                final float uSpan =
                                                         (uv(particle, "getU1")
                                                                         - uv(particle, "getU0"))
                                                                 / (sprite.getU1() - sprite.getU0());
-                                                float vSpan =
+                                                final float vSpan =
                                                         (uv(particle, "getV1")
                                                                         - uv(particle, "getV0"))
                                                                 / (sprite.getV1() - sprite.getV0());
-                                                float expectedSpan =
+                                                final float expectedSpan =
                                                         legacy
                                                                 ? (0.0625F + 0.0624375F - 0.0625F)
                                                                         * 16.0F
                                                                 : 1.0F;
-                                                boolean matches =
+                                                final boolean matches =
                                                         sprite.contents().width() == 8
                                                                 && sprite.contents().height() == 8
                                                                 && mask == expectedMask
@@ -98,7 +103,7 @@ public final class LegacyParticleSpriteClientGameTest implements FabricClientGam
                                                                         < 0.00002F
                                                                 && Math.abs(vSpan - expectedSpan)
                                                                         < 0.00002F;
-                                                JsonObject row = new JsonObject();
+                                                final JsonObject row = new JsonObject();
                                                 row.addProperty("mode", mode);
                                                 row.addProperty(
                                                         "kind",
@@ -115,7 +120,9 @@ public final class LegacyParticleSpriteClientGameTest implements FabricClientGam
                                                 row.addProperty("expectedSpan", expectedSpan);
                                                 row.addProperty("matches", matches);
                                                 trace.println(row);
-                                                if (!matches) differences++;
+                                                if (!matches) {
+                                                    differences++;
+                                                }
                                             }
                                         }
                                     } catch (IOException exception) {
@@ -124,16 +131,17 @@ public final class LegacyParticleSpriteClientGameTest implements FabricClientGam
                                         CombatCompanion.POLICY.reset();
                                         CombatCompanion.CONFIG.reset();
                                     }
-                                    if (differences != 0)
+                                    if (differences != 0) {
                                         throw new AssertionError(
                                                 "Historical particle sprites differ: "
                                                         + differences);
+                                    }
                                 }));
     }
 
-    private static TextureAtlasSprite sprite(Particle particle) {
+    private static TextureAtlasSprite sprite(final Particle particle) {
         try {
-            Field field = SingleQuadParticle.class.getDeclaredField("sprite");
+            final Field field = SingleQuadParticle.class.getDeclaredField("sprite");
             field.setAccessible(true);
             return (TextureAtlasSprite) field.get(particle);
         } catch (ReflectiveOperationException exception) {
@@ -141,9 +149,9 @@ public final class LegacyParticleSpriteClientGameTest implements FabricClientGam
         }
     }
 
-    private static float uv(Particle particle, String name) {
+    private static float uv(final Particle particle, final String name) {
         try {
-            Method method = SingleQuadParticle.class.getDeclaredMethod(name);
+            final Method method = SingleQuadParticle.class.getDeclaredMethod(name);
             method.setAccessible(true);
             return ((Number) method.invoke(particle)).floatValue();
         } catch (ReflectiveOperationException exception) {

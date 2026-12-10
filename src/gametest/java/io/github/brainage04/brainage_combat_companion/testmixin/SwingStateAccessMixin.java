@@ -6,7 +6,7 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 
 /** Test-only access to the swing state, which has no public setter for a fixed progress. */
 @Mixin(LivingEntity.class)
-public interface SwingStateAccessor {
+public interface SwingStateAccessMixin {
     @Accessor("swingState")
     LivingEntity.SwingState companion$swingState();
 }

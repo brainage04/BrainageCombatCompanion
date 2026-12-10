@@ -47,8 +47,8 @@ class ChunkReloadGraphTest {
     static void bootstrap() throws ReflectiveOperationException {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
-        Class<?> unsafeClass = Class.forName("sun.misc.Unsafe");
-        Field theUnsafe = unsafeClass.getDeclaredField("theUnsafe");
+        final Class<?> unsafeClass = Class.forName("sun.misc.Unsafe");
+        final Field theUnsafe = unsafeClass.getDeclaredField("theUnsafe");
         theUnsafe.setAccessible(true);
         unsafe = theUnsafe.get(null);
         allocateInstance = unsafeClass.getMethod("allocateInstance", Class.class);
@@ -66,184 +66,184 @@ class ChunkReloadGraphTest {
     @BeforeEach
     void freshCacheAndGraph() throws ReflectiveOperationException {
         // The Storage constructor only keeps the outer cache; no level is needed for load tracking.
-        cache = allocate(ClientChunkCache.class);
-        Constructor<?> constructor =
+        this.cache = allocate(ClientChunkCache.class);
+        final Constructor<?> constructor =
                 storageClass.getDeclaredConstructor(ClientChunkCache.class, int.class);
         constructor.setAccessible(true);
-        storage = constructor.newInstance(cache, 8);
-        cacheStorage.set(cache, storage);
-        graph = new SectionOcclusionGraph();
+        this.storage = constructor.newInstance(this.cache, 8);
+        cacheStorage.set(this.cache, this.storage);
+        this.graph = new SectionOcclusionGraph();
     }
 
     @Test
     void removeThenReloadInOneBufferKeepsTheChunkInTheGraph() throws ReflectiveOperationException {
-        load(X, Z);
-        extract();
-        assertTrue(graphHas(X, Z));
+        this.load(X, Z);
+        this.extract();
+        assertTrue(this.graphHas(X, Z));
 
-        unload(X, Z);
-        load(X, Z);
-        assertFalse(cache.removedLoadedChunks().contains(ChunkPos.pack(X, Z)));
-        assertTrue(cache.addedLoadedChunks().contains(ChunkPos.pack(X, Z)));
-        extract();
+        this.unload(X, Z);
+        this.load(X, Z);
+        assertFalse(this.cache.removedLoadedChunks().contains(ChunkPos.pack(X, Z)));
+        assertTrue(this.cache.addedLoadedChunks().contains(ChunkPos.pack(X, Z)));
+        this.extract();
 
-        assertTrue(graphHas(X, Z), "a chunk reloaded after its removal must stay loaded");
+        assertTrue(this.graphHas(X, Z), "a chunk reloaded after its removal must stay loaded");
     }
 
     @Test
     void loadThenRemoveInOneBufferLeavesTheChunkAbsent() throws ReflectiveOperationException {
-        load(X, Z);
-        unload(X, Z);
-        assertTrue(cache.removedLoadedChunks().contains(ChunkPos.pack(X, Z)));
-        assertFalse(cache.addedLoadedChunks().contains(ChunkPos.pack(X, Z)));
-        extract();
-        assertFalse(graphHas(X, Z), "a chunk removed after its load must be absent");
+        this.load(X, Z);
+        this.unload(X, Z);
+        assertTrue(this.cache.removedLoadedChunks().contains(ChunkPos.pack(X, Z)));
+        assertFalse(this.cache.addedLoadedChunks().contains(ChunkPos.pack(X, Z)));
+        this.extract();
+        assertFalse(this.graphHas(X, Z), "a chunk removed after its load must be absent");
 
-        load(X, Z);
-        extract();
-        assertTrue(graphHas(X, Z));
-        unload(X, Z);
-        load(X, Z);
-        unload(X, Z);
-        extract();
-        assertFalse(graphHas(X, Z), "the last of remove, load, remove must win");
+        this.load(X, Z);
+        this.extract();
+        assertTrue(this.graphHas(X, Z));
+        this.unload(X, Z);
+        this.load(X, Z);
+        this.unload(X, Z);
+        this.extract();
+        assertFalse(this.graphHas(X, Z), "the last of remove, load, remove must win");
     }
 
     @Test
     void repeatedCyclesInOneBufferFollowTheLastEvent() throws ReflectiveOperationException {
-        load(X, Z);
-        extract();
+        this.load(X, Z);
+        this.extract();
         for (int cycle = 0; cycle < 6; cycle++) {
-            unload(X, Z);
-            load(X, Z);
+            this.unload(X, Z);
+            this.load(X, Z);
         }
-        extract();
-        assertTrue(graphHas(X, Z), "six remove/load cycles end loaded");
+        this.extract();
+        assertTrue(this.graphHas(X, Z), "six remove/load cycles end loaded");
 
         for (int cycle = 0; cycle < 6; cycle++) {
-            unload(X, Z);
-            load(X, Z);
+            this.unload(X, Z);
+            this.load(X, Z);
         }
-        unload(X, Z);
-        extract();
-        assertFalse(graphHas(X, Z), "six remove/load cycles then a removal end absent");
+        this.unload(X, Z);
+        this.extract();
+        assertFalse(this.graphHas(X, Z), "six remove/load cycles then a removal end absent");
     }
 
     @Test
     void anEventIsNeverCancelledAfterItsBufferWasHandedToTheGraph()
             throws ReflectiveOperationException {
-        load(X, Z);
-        extract();
+        this.load(X, Z);
+        this.extract();
 
-        unload(X, Z);
-        LongOpenHashSet handedOffRemovals = cache.removedLoadedChunks();
-        LongOpenHashSet handedOffLoads = cache.addedLoadedChunks();
-        cache.flipUpdateTrackingSets();
-        load(X, Z);
+        this.unload(X, Z);
+        final LongOpenHashSet handedOffRemovals = this.cache.removedLoadedChunks();
+        final LongOpenHashSet handedOffLoads = this.cache.addedLoadedChunks();
+        this.cache.flipUpdateTrackingSets();
+        this.load(X, Z);
 
         assertTrue(
                 handedOffRemovals.contains(ChunkPos.pack(X, Z)),
                 "a later reload must not edit the buffer already handed to the extractor");
         assertFalse(handedOffLoads.contains(ChunkPos.pack(X, Z)));
-        graph.updateLoadedChunks(handedOffLoads, handedOffRemovals);
-        assertFalse(graphHas(X, Z), "the earlier buffer's removal applies on its own");
-        extract();
-        assertTrue(graphHas(X, Z), "the reload in the next buffer wins");
+        this.graph.updateLoadedChunks(handedOffLoads, handedOffRemovals);
+        assertFalse(this.graphHas(X, Z), "the earlier buffer's removal applies on its own");
+        this.extract();
+        assertTrue(this.graphHas(X, Z), "the reload in the next buffer wins");
     }
 
     @Test
     void removalInTheNextBufferWinsOverTheLoadInTheEarlierOne()
             throws ReflectiveOperationException {
-        load(X, Z);
-        extract();
-        assertTrue(graphHas(X, Z));
-        unload(X, Z);
-        extract();
-        assertFalse(graphHas(X, Z));
+        this.load(X, Z);
+        this.extract();
+        assertTrue(this.graphHas(X, Z));
+        this.unload(X, Z);
+        this.extract();
+        assertFalse(this.graphHas(X, Z));
 
-        load(X, Z);
-        LongOpenHashSet handedOffLoads = cache.addedLoadedChunks();
-        LongOpenHashSet handedOffRemovals = cache.removedLoadedChunks();
-        cache.flipUpdateTrackingSets();
-        unload(X, Z);
+        this.load(X, Z);
+        final LongOpenHashSet handedOffLoads = this.cache.addedLoadedChunks();
+        final LongOpenHashSet handedOffRemovals = this.cache.removedLoadedChunks();
+        this.cache.flipUpdateTrackingSets();
+        this.unload(X, Z);
         assertTrue(handedOffLoads.contains(ChunkPos.pack(X, Z)));
-        graph.updateLoadedChunks(handedOffLoads, handedOffRemovals);
-        assertTrue(graphHas(X, Z));
-        extract();
-        assertFalse(graphHas(X, Z), "the removal in the next buffer wins");
+        this.graph.updateLoadedChunks(handedOffLoads, handedOffRemovals);
+        assertTrue(this.graphHas(X, Z));
+        this.extract();
+        assertFalse(this.graphHas(X, Z), "the removal in the next buffer wins");
     }
 
     @Test
     void trackingBuffersAreClearedWhenTheyBecomeActiveAgain() throws ReflectiveOperationException {
-        load(X, Z);
-        unload(X, Z);
-        extract();
-        extract();
-        assertFalse(cache.addedLoadedChunks().contains(ChunkPos.pack(X, Z)));
-        assertFalse(cache.removedLoadedChunks().contains(ChunkPos.pack(X, Z)));
+        this.load(X, Z);
+        this.unload(X, Z);
+        this.extract();
+        this.extract();
+        assertFalse(this.cache.addedLoadedChunks().contains(ChunkPos.pack(X, Z)));
+        assertFalse(this.cache.removedLoadedChunks().contains(ChunkPos.pack(X, Z)));
     }
 
     @Test
     void randomEventSequencesAlwaysMatchTheCacheContents() throws ReflectiveOperationException {
-        Random random = new Random(59L);
-        boolean[] cached = new boolean[8];
+        final Random random = new Random(59L);
+        final boolean[] cached = new boolean[8];
         for (int step = 0; step < 4000; step++) {
-            int index = random.nextInt(cached.length);
+            final int index = random.nextInt(cached.length);
             // Vanilla only reports a removal for a cached chunk and a load for an empty slot.
             if (cached[index]) {
-                unload(index, 0);
+                this.unload(index, 0);
             } else {
-                load(index, 0);
+                this.load(index, 0);
             }
             cached[index] = !cached[index];
             if (random.nextInt(3) == 0) {
-                extract();
+                this.extract();
                 for (int check = 0; check < cached.length; check++) {
                     assertEquals(
                             cached[check],
-                            graphHas(check, 0),
+                            this.graphHas(check, 0),
                             "step " + step + " chunk " + check + " graph and cache disagree");
                 }
             }
         }
     }
 
-    private void load(int x, int z) throws ReflectiveOperationException {
-        onChunkAdded.invoke(storage, chunk(x, z));
+    private void load(final int x, final int z) throws ReflectiveOperationException {
+        onChunkAdded.invoke(this.storage, chunk(x, z));
     }
 
-    private void unload(int x, int z) throws ReflectiveOperationException {
-        onChunkRemoved.invoke(storage, chunk(x, z));
+    private void unload(final int x, final int z) throws ReflectiveOperationException {
+        onChunkRemoved.invoke(this.storage, chunk(x, z));
     }
 
     /** What LevelExtractor does: read the active buffer, flip, then the graph applies the sets. */
     private void extract() {
-        LongOpenHashSet added = cache.addedLoadedChunks();
-        LongOpenHashSet removed = cache.removedLoadedChunks();
-        cache.flipUpdateTrackingSets();
-        graph.updateLoadedChunks(added, removed);
+        final LongOpenHashSet added = this.cache.addedLoadedChunks();
+        final LongOpenHashSet removed = this.cache.removedLoadedChunks();
+        this.cache.flipUpdateTrackingSets();
+        this.graph.updateLoadedChunks(added, removed);
     }
 
-    private boolean graphHas(int x, int z) throws ReflectiveOperationException {
-        return ((LongOpenHashSet) graphLoadedChunks.get(graph)).contains(ChunkPos.pack(x, z));
+    private boolean graphHas(final int x, final int z) throws ReflectiveOperationException {
+        return ((LongOpenHashSet) graphLoadedChunks.get(this.graph)).contains(ChunkPos.pack(x, z));
     }
 
     /** A chunk with no sections; Storage only reads its position and section layout. */
-    private static LevelChunk chunk(int x, int z) throws ReflectiveOperationException {
-        LevelChunk chunk = allocate(LevelChunk.class);
+    private static LevelChunk chunk(final int x, final int z) throws ReflectiveOperationException {
+        final LevelChunk chunk = allocate(LevelChunk.class);
         set(chunk, "chunkPos", new ChunkPos(x, z));
         set(chunk, "levelHeightAccessor", LevelHeightAccessor.create(0, 0));
         set(chunk, "sections", new LevelChunkSection[0]);
         return chunk;
     }
 
-    private static <T> T allocate(Class<T> type) throws ReflectiveOperationException {
+    private static <T> T allocate(final Class<T> type) throws ReflectiveOperationException {
         return type.cast(allocateInstance.invoke(unsafe, type));
     }
 
-    private static void set(LevelChunk chunk, String name, Object value)
+    private static void set(final LevelChunk chunk, final String name, final Object value)
             throws ReflectiveOperationException {
-        Field field = LevelChunk.class.getSuperclass().getDeclaredField(name);
+        final Field field = LevelChunk.class.getSuperclass().getDeclaredField(name);
         field.setAccessible(true);
         field.set(chunk, value);
     }

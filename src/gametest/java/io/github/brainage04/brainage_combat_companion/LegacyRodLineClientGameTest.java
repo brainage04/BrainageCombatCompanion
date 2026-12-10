@@ -3,8 +3,8 @@ package io.github.brainage04.brainage_combat_companion;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.mojang.authlib.GameProfile;
-import io.github.brainage04.brainage_combat_companion.testmixin.SwingFields;
-import io.github.brainage04.brainage_combat_companion.testmixin.SwingStateAccessor;
+import io.github.brainage04.brainage_combat_companion.testmixin.SwingFieldsAccessMixin;
+import io.github.brainage04.brainage_combat_companion.testmixin.SwingStateAccessMixin;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
 import java.io.IOException;
 import java.io.PrintWriter;
@@ -29,7 +29,7 @@ import net.minecraft.world.phys.Vec3;
 @SuppressWarnings("UnstableApiUsage")
 public final class LegacyRodLineClientGameTest implements FabricClientGameTest {
     @Override
-    public void runTest(ClientGameTestContext context) {
+    public void runTest(final ClientGameTestContext context) {
         ClientGameTestServers.withDedicatedServer(
                 context,
                 CosmeticOnlyClientGameTest.localServerProperties(),
@@ -40,23 +40,24 @@ public final class LegacyRodLineClientGameTest implements FabricClientGameTest {
                 });
     }
 
-    private void observe(Minecraft client) {
-        var path = client.gameDirectory.toPath().resolve("legacy-rodline.jsonl");
-        var originalView = client.options.getCameraType();
-        var local = client.player;
-        var originalPosition = local.position();
-        double originalX = local.xo, originalY = local.yo, originalZ = local.zo;
-        float yaw = local.getYRot(), oldYaw = local.yRotO;
-        float pitch = local.getXRot(), oldPitch = local.xRotO;
-        float body = local.yBodyRot, oldBody = local.yBodyRotO;
-        var localSwing = (SwingFields) ((SwingStateAccessor) local).companion$swingState();
-        float swing = localSwing.companion$current();
-        var held = local.getMainHandItem();
-        var originalPose = local.getPose();
-        boolean originalShift = local.isShiftKeyDown();
+    private void observe(final Minecraft client) {
+        final var path = client.gameDirectory.toPath().resolve("legacy-rodline.jsonl");
+        final var originalView = client.options.getCameraType();
+        final var local = client.player;
+        final var originalPosition = local.position();
+        final double originalX = local.xo, originalY = local.yo, originalZ = local.zo;
+        final float yaw = local.getYRot(), oldYaw = local.yRotO;
+        final float pitch = local.getXRot(), oldPitch = local.xRotO;
+        final float body = local.yBodyRot, oldBody = local.yBodyRotO;
+        final var localSwing =
+                (SwingFieldsAccessMixin) ((SwingStateAccessMixin) local).companion$swingState();
+        final float swing = localSwing.companion$current();
+        final var held = local.getMainHandItem();
+        final var originalPose = local.getPose();
+        final boolean originalShift = local.isShiftKeyDown();
         int differences = 0;
         try (var trace = new PrintWriter(Files.newBufferedWriter(path))) {
-            var remote =
+            final var remote =
                     new RemotePlayer(
                             client.level,
                             new GameProfile(
@@ -65,8 +66,10 @@ public final class LegacyRodLineClientGameTest implements FabricClientGameTest {
             for (boolean old : new boolean[] {false, true}) {
                 CombatCompanion.POLICY.reset();
                 CombatCompanion.CONFIG.reset();
-                CombatCompanion.CONFIG.toggle(Cosmetic.BOW_ROD_EAT);
-                if (old) CombatCompanion.CONFIG.toggleStyle();
+                CombatCompanion.CONFIG.toggle(EnumCosmetic.BOW_ROD_EAT);
+                if (old) {
+                    CombatCompanion.CONFIG.toggleStyle();
+                }
                 for (Player owner : new Player[] {local, remote}) {
                     owner.setItemInHand(
                             InteractionHand.MAIN_HAND, new ItemStack(Items.FISHING_ROD));
@@ -80,8 +83,8 @@ public final class LegacyRodLineClientGameTest implements FabricClientGameTest {
                     owner.setXRot(30);
                     owner.yBodyRotO = -10;
                     owner.yBodyRot = 50;
-                    var hook = new FishingHook(owner, client.level, 0, 0);
-                    var renderer =
+                    final var hook = new FishingHook(owner, client.level, 0, 0);
+                    final var renderer =
                             (FishingHookRenderer)
                                     client.getEntityRenderDispatcher().getRenderer(hook);
                     for (boolean crouched : new boolean[] {false, true}) {
@@ -92,19 +95,19 @@ public final class LegacyRodLineClientGameTest implements FabricClientGameTest {
                                     first ? CameraType.FIRST_PERSON : CameraType.THIRD_PERSON_BACK);
                             for (float partial : new float[] {0, 0.5F, 1}) {
                                 for (float progress : new float[] {0, 0.5F}) {
-                                    var fields =
-                                            (SwingFields)
-                                                    ((SwingStateAccessor) owner)
+                                    final var fields =
+                                            (SwingFieldsAccessMixin)
+                                                    ((SwingStateAccessMixin) owner)
                                                             .companion$swingState();
                                     fields.companion$oldAnimation(progress);
                                     fields.companion$animation(progress);
-                                    var state = renderer.createRenderState();
+                                    final var state = renderer.createRenderState();
                                     renderer.extractRenderState(hook, state, partial);
-                                    Vec3 actual =
+                                    final Vec3 actual =
                                             state.lineOriginOffset
                                                     .add(hook.getPosition(partial))
                                                     .add(0, 0.25, 0);
-                                    Vec3 expected =
+                                    final Vec3 expected =
                                             reference(
                                                     owner,
                                                     partial,
@@ -112,7 +115,7 @@ public final class LegacyRodLineClientGameTest implements FabricClientGameTest {
                                                     old,
                                                     first && owner == local,
                                                     owner == local);
-                                    var row = new JsonObject();
+                                    final var row = new JsonObject();
                                     row.addProperty("mode", old ? "1.7" : "1.8");
                                     row.addProperty("owner", owner == local ? "local" : "remote");
                                     row.addProperty("firstPerson", first);
@@ -121,9 +124,12 @@ public final class LegacyRodLineClientGameTest implements FabricClientGameTest {
                                     row.addProperty("swing", progress);
                                     row.add("expected", vector(expected));
                                     row.add("observed", vector(actual));
-                                    boolean matches = actual.distanceToSqr(expected) < 1.0E-12;
+                                    final boolean matches =
+                                            actual.distanceToSqr(expected) < 1.0E-12;
                                     row.addProperty("matches", matches);
-                                    if (!matches) differences++;
+                                    if (!matches) {
+                                        differences++;
+                                    }
                                     trace.println(row);
                                 }
                             }
@@ -154,24 +160,25 @@ public final class LegacyRodLineClientGameTest implements FabricClientGameTest {
             CombatCompanion.CONFIG.reset();
             CombatCompanion.POLICY.reset();
         }
-        if (differences != 0)
+        if (differences != 0) {
             throw new AssertionError("Historical rod line differs: " + differences);
+        }
     }
 
     private static Vec3 reference(
-            Player owner,
-            float partial,
-            float progress,
-            boolean old,
-            boolean first,
-            boolean local) {
-        double x = owner.xo + (owner.getX() - owner.xo) * partial;
-        double y = owner.yo + (owner.getY() - owner.yo) * partial;
-        double z = owner.zo + (owner.getZ() - owner.zo) * partial;
-        double eye =
+            final Player owner,
+            final float partial,
+            final float progress,
+            final boolean old,
+            final boolean first,
+            final boolean local) {
+        final double x = owner.xo + (owner.getX() - owner.xo) * partial;
+        final double y = owner.yo + (owner.getY() - owner.yo) * partial;
+        final double z = owner.zo + (owner.getZ() - owner.zo) * partial;
+        final double eye =
                 old && !local ? (double) 1.82F : (double) (owner.isShiftKeyDown() ? 1.54F : 1.62F);
         if (!first) {
-            float angle =
+            final float angle =
                     (owner.yBodyRotO + (owner.yBodyRot - owner.yBodyRotO) * partial)
                             * (float) Math.PI
                             / 180.0F;
@@ -180,7 +187,7 @@ public final class LegacyRodLineClientGameTest implements FabricClientGameTest {
                     y + eye - 0.45 - (!old && owner.isShiftKeyDown() ? 0.1875 : 0.0),
                     z - sine(angle) * 0.35 + cosine(angle) * (old ? 0.85 : 0.8));
         }
-        double[] offset = {old ? -0.5 : -0.36, 0.03, old ? 0.8 : 0.35};
+        final double[] offset = {old ? -0.5 : -0.36, 0.03, old ? 0.8 : 0.35};
         pitch(
                 offset,
                 -(owner.xRotO + (owner.getXRot() - owner.xRotO) * partial)
@@ -191,35 +198,35 @@ public final class LegacyRodLineClientGameTest implements FabricClientGameTest {
                 -(owner.yRotO + (owner.getYRot() - owner.yRotO) * partial)
                         * (float) Math.PI
                         / 180.0F);
-        float phase = sine((float) Math.sqrt(progress) * (float) Math.PI);
+        final float phase = sine((float) Math.sqrt(progress) * (float) Math.PI);
         yaw(offset, phase * 0.5F);
         pitch(offset, -phase * 0.7F);
         return new Vec3(x + offset[0], y + eye + offset[1], z + offset[2]);
     }
 
-    private static void pitch(double[] v, float angle) {
-        double y = v[1] * cosine(angle) + v[2] * sine(angle);
+    private static void pitch(final double[] v, final float angle) {
+        final double y = v[1] * cosine(angle) + v[2] * sine(angle);
         v[2] = v[2] * cosine(angle) - v[1] * sine(angle);
         v[1] = y;
     }
 
-    private static void yaw(double[] v, float angle) {
-        double x = v[0] * cosine(angle) + v[2] * sine(angle);
+    private static void yaw(final double[] v, final float angle) {
+        final double x = v[0] * cosine(angle) + v[2] * sine(angle);
         v[2] = v[2] * cosine(angle) - v[0] * sine(angle);
         v[0] = x;
     }
 
-    private static float sine(float angle) {
+    private static float sine(final float angle) {
         return (float) Math.sin(((int) (angle * 10430.378F) & 65535) * Math.PI * 2 / 65536);
     }
 
-    private static float cosine(float angle) {
+    private static float cosine(final float angle) {
         return (float)
                 Math.sin(((int) (angle * 10430.378F + 16384.0F) & 65535) * Math.PI * 2 / 65536);
     }
 
-    private static JsonArray vector(Vec3 value) {
-        var result = new JsonArray();
+    private static JsonArray vector(final Vec3 value) {
+        final var result = new JsonArray();
         result.add(value.x);
         result.add(value.y);
         result.add(value.z);

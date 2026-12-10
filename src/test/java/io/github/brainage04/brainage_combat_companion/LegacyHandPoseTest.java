@@ -17,12 +17,12 @@ class LegacyHandPoseTest {
     void swingUsesTheThreeDistinctHistoricalSinePhases() {
         for (int sign : new int[] {1, -1}) {
             for (float progress : new float[] {0, 1.0F / 6, 0.25F, 0.5F, 0.75F, 1}) {
-                PoseStack actual = new PoseStack();
+                final PoseStack actual = new PoseStack();
                 LegacyHandPose.transform(
                         actual, sign, false, 0, progress, ItemUseAnimation.NONE, 0, 1);
-                PoseStack expected = new PoseStack();
-                float rootPhase = Mth.sqrt(progress) * (float) Math.PI;
-                float peak = Mth.sin(rootPhase);
+                final PoseStack expected = new PoseStack();
+                final float rootPhase = Mth.sqrt(progress) * (float) Math.PI;
+                final float peak = Mth.sin(rootPhase);
                 // MCP 1.8.9 ItemRenderer.doItemUsedTransformations / transformFirstPersonItem.
                 // Translation precedes the base hand transform; swing rotations follow its yaw.
                 expected.translate(
@@ -45,13 +45,13 @@ class LegacyHandPoseTest {
     @Test
     void blockingSuppressesOnlyThe18Swing() {
         for (boolean old : new boolean[] {false, true}) {
-            PoseStack actual = new PoseStack();
+            final PoseStack actual = new PoseStack();
             LegacyHandPose.transform(actual, 1, old, 0.25F, 0.5F, ItemUseAnimation.BLOCK, 0, 1);
-            PoseStack expected = new PoseStack();
+            final PoseStack expected = new PoseStack();
             expected.translate(0.56F, -0.52F - 0.25F * 0.6F, -0.71999997F);
             expected.rotate(Axis.YP.rotationDegrees(45));
             if (old) {
-                float root = Mth.sin(Mth.sqrt(0.5F) * (float) Math.PI);
+                final float root = Mth.sin(Mth.sqrt(0.5F) * (float) Math.PI);
                 expected.rotate(Axis.YP.rotationDegrees(-20 * Mth.sin(0.25F * (float) Math.PI)));
                 expected.rotate(Axis.ZP.rotationDegrees(-20 * root));
                 expected.rotate(Axis.XP.rotationDegrees(-80 * root));
@@ -67,7 +67,7 @@ class LegacyHandPoseTest {
 
     @Test
     void theHeldUseKeyFakesABlockPoseForTheLocalHandOnly() {
-        LegacyHandPose.UseState local =
+        final LegacyHandPose.UseState local =
                 new LegacyHandPose.UseState(
                         false, InteractionHand.MAIN_HAND, false, true, false, true);
         assertTrue(LegacyHandPose.fakeBlock(local, false));
@@ -92,7 +92,8 @@ class LegacyHandPoseTest {
         assertFalse(LegacyHandPose.fakeBlock(local, true));
     }
 
-    private static void assertMatrix(Matrix4f expected, Matrix4f actual, float progress, int sign) {
+    private static void assertMatrix(
+            final Matrix4f expected, final Matrix4f actual, final float progress, final int sign) {
         for (int column = 0; column < 4; column++) {
             for (int row = 0; row < 4; row++) {
                 assertEquals(

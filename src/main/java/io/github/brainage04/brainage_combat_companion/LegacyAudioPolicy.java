@@ -6,6 +6,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 /** Pure decisions for the optional historical audio download, kept free of Minecraft types. */
 final class LegacyAudioPolicy {
+    private static final int RANDOM_UUID_VERSION = 4;
+
     private LegacyAudioPolicy() {}
 
     /**
@@ -18,14 +20,18 @@ final class LegacyAudioPolicy {
      * UUID and are refused, as are demo and offline-developer sessions.
      */
     static boolean canDownload(
-            boolean enabled,
-            boolean demo,
-            boolean offlineDeveloperMode,
-            Optional<String> xuid,
-            UUID profileId) {
-        if (!enabled || demo || offlineDeveloperMode) return false;
-        if (xuid.isPresent() && !xuid.get().isBlank()) return true;
-        return profileId != null && profileId.version() == 4;
+            final boolean enabled,
+            final boolean demo,
+            final boolean offlineDeveloperMode,
+            final Optional<String> xuid,
+            final UUID profileId) {
+        if (!enabled || demo || offlineDeveloperMode) {
+            return false;
+        }
+        if (xuid.isPresent() && !xuid.get().isBlank()) {
+            return true;
+        }
+        return profileId != null && profileId.version() == RANDOM_UUID_VERSION;
     }
 
     /** Lets a message be claimed once per game launch. */
@@ -34,7 +40,7 @@ final class LegacyAudioPolicy {
 
         /** Returns true for the first caller only. */
         boolean claim() {
-            return shown.compareAndSet(false, true);
+            return this.shown.compareAndSet(false, true);
         }
     }
 }

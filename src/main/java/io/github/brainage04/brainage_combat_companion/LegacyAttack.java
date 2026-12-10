@@ -10,20 +10,32 @@ import net.minecraft.world.item.enchantment.ItemEnchantments;
 
 /** Client prediction uses the historical held-item enchantment contributions, not server damage. */
 public final class LegacyAttack {
+    private static final float SHARPNESS_BONUS_PER_LEVEL = 1.25F;
+    private static final float KNOCKBACK_BONUS_PER_LEVEL = 0.5F;
+
     private LegacyAttack() {}
 
-    public static float damageBonus(ItemStack stack, boolean living, boolean style17) {
-        return style17 && !living ? 0.0F : level(stack, Enchantments.SHARPNESS) * 1.25F;
+    public static float damageBonus(
+            final ItemStack stack, final boolean living, final boolean style17) {
+        return style17 && !living
+                ? 0.0F
+                : level(stack, Enchantments.SHARPNESS) * SHARPNESS_BONUS_PER_LEVEL;
     }
 
-    public static float knockbackBonus(ItemStack stack, boolean living, boolean style17) {
-        return style17 && !living ? 0.0F : level(stack, Enchantments.KNOCKBACK) * 0.5F;
+    public static float knockbackBonus(
+            final ItemStack stack, final boolean living, final boolean style17) {
+        return style17 && !living
+                ? 0.0F
+                : level(stack, Enchantments.KNOCKBACK) * KNOCKBACK_BONUS_PER_LEVEL;
     }
 
-    private static int level(ItemStack stack, ResourceKey<Enchantment> key) {
-        var enchantments = stack.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY);
+    private static int level(final ItemStack stack, final ResourceKey<Enchantment> key) {
+        final var enchantments =
+                stack.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY);
         for (Holder<Enchantment> enchantment : enchantments.keySet()) {
-            if (enchantment.is(key)) return enchantments.getLevel(enchantment);
+            if (enchantment.is(key)) {
+                return enchantments.getLevel(enchantment);
+            }
         }
         return 0;
     }

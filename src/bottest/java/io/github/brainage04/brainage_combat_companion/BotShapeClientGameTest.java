@@ -183,7 +183,7 @@ public final class BotShapeClientGameTest implements FabricClientGameTest {
             CombatMode mode,
             boolean legacy) {
         int id = server.computeOnServer(mc -> bot.player().getId());
-        context.runOnClient(client -> PacketAudit.tracking.clear());
+        context.runOnClient(client -> PacketAudit.TRACKING.clear());
         server.runOnServer(
                 mc ->
                         bot.player()
@@ -254,7 +254,7 @@ public final class BotShapeClientGameTest implements FabricClientGameTest {
                     row.add("remoteClient", ShapeParityClientGameTest.shape(remote));
                     row.addProperty(
                             "receivedHistoricalTracking",
-                            PacketAudit.tracking.stream()
+                            PacketAudit.TRACKING.stream()
                                     .anyMatch(payload -> payload.entityId() == id));
                     double expected =
                             legacy

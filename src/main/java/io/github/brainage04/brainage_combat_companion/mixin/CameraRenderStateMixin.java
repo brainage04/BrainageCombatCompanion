@@ -1,21 +1,21 @@
 package io.github.brainage04.brainage_combat_companion.mixin;
 
-import io.github.brainage04.brainage_combat_companion.LegacyCameraState;
+import io.github.brainage04.brainage_combat_companion.LegacyCameraStateExtension;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 
 @Mixin(CameraRenderState.class)
-abstract class CameraRenderStateMixin implements LegacyCameraState {
-    @Unique private float companion$cameraPitch;
+abstract class CameraRenderStateMixin implements LegacyCameraStateExtension {
+    @Unique private float brainage_combat_companion$cameraPitch;
 
     @Override
-    public float companion$cameraPitch() {
-        return companion$cameraPitch;
+    public float brainage_combat_companion$cameraPitch() {
+        return this.brainage_combat_companion$cameraPitch;
     }
 
     @Override
-    public void companion$cameraPitch(float pitch) {
-        companion$cameraPitch = pitch;
+    public void brainage_combat_companion$cameraPitch(final float pitch) {
+        this.brainage_combat_companion$cameraPitch = pitch;
     }
 }

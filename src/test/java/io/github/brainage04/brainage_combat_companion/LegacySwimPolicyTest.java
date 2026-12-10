@@ -12,14 +12,14 @@ import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 
 class LegacySwimPolicyTest {
-    private static CombatStatePayload state(String mode) {
-        boolean legacy = CombatPolicy.legacyMode(mode);
+    private static CombatStatePayload state(final String mode) {
+        final boolean legacy = CombatPolicy.legacyMode(mode);
         return new CombatStatePayload(CombatProtocol.VERSION, mode, legacy, legacy);
     }
 
     @Test
     void legacyMatchesHaveNoSwimPoseUnlessTheMatchAllowsIt() {
-        CombatPolicy policy = new CombatPolicy();
+        final CombatPolicy policy = new CombatPolicy();
         assertFalse(policy.legacySwimming(), "no agreement: native swimming");
         policy.receive(state("26.3"));
         assertFalse(policy.legacySwimming(), "26.3 swims the modern way");
@@ -37,7 +37,7 @@ class LegacySwimPolicyTest {
 
     @Test
     void theSwimChoiceBelongsToTheStateItFollowed() {
-        CombatPolicy policy = new CombatPolicy();
+        final CombatPolicy policy = new CombatPolicy();
         policy.receive(state("1.8"));
         policy.receive(new CombatSwimPayload(true));
         policy.receive(state("1.8"));
@@ -55,7 +55,7 @@ class LegacySwimPolicyTest {
 
     @Test
     void aSwimChoiceWithoutALegacyStateOrFromAnotherProtocolChangesNothing() {
-        CombatPolicy policy = new CombatPolicy();
+        final CombatPolicy policy = new CombatPolicy();
         policy.receive(new CombatSwimPayload(true));
         policy.receive(state("1.8"));
         assertTrue(policy.legacySwimming(), "a swim packet before any state is ignored");
@@ -68,7 +68,7 @@ class LegacySwimPolicyTest {
 
     @Test
     void waterSinksByTheFixedLegacyStepAfterTheVerticalDrag() {
-        Vec3 sunk = LegacyWater.sink(new Vec3(0.1, -0.04, -0.2));
+        final Vec3 sunk = LegacyWater.sink(new Vec3(0.1, -0.04, -0.2));
         assertEquals(0.1, sunk.x);
         assertEquals(-0.06, sunk.y, 1.0E-12);
         assertEquals(-0.2, sunk.z);

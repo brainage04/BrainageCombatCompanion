@@ -20,7 +20,8 @@ import org.spongepowered.asm.mixin.injection.invoke.arg.Args;
  */
 @Mixin(EquipmentLayerRenderer.class)
 abstract class EquipmentLayerRendererMixin {
-    @Unique private boolean companion$hurtQueued;
+    @Unique private static final int brainage_combat_companion$PACKED_LIGHT_ARG = 4;
+    @Unique private boolean brainage_combat_companion$hurtQueued;
 
     @Inject(
             method =
@@ -30,8 +31,8 @@ abstract class EquipmentLayerRendererMixin {
                             + "Lnet/minecraft/client/renderer/SubmitNodeCollector;ILnet/minecraft/resources/Identifier;II)V",
             at = @At("HEAD"),
             require = 0)
-    private void companion$beginEquipment(CallbackInfo ci) {
-        companion$hurtQueued = false;
+    private void companion$beginEquipment(final CallbackInfo ci) {
+        this.brainage_combat_companion$hurtQueued = false;
     }
 
     @SuppressWarnings("unchecked")
@@ -52,16 +53,16 @@ abstract class EquipmentLayerRendererMixin {
                                             + "Lnet/minecraft/client/renderer/texture/UvMapping;I)V"),
             require = 0)
     private void companion$armourHurt(
-            Args args, @Local(argsOnly = true) SubmitNodeCollector collector) {
-        Object state = args.get(1);
-        if (LegacyHurtOverlay.applies(state) && !companion$hurtQueued) {
+            final Args args, @Local(argsOnly = true) final SubmitNodeCollector collector) {
+        final Object state = args.get(1);
+        if (LegacyHurtOverlay.applies(state) && !this.brainage_combat_companion$hurtQueued) {
             LegacyHurtOverlay.submit(
                     (Model<Object>) args.get(0),
                     state,
                     (PoseStack) args.get(2),
                     collector,
-                    (Integer) args.get(4));
-            companion$hurtQueued = true;
+                    (Integer) args.get(brainage_combat_companion$PACKED_LIGHT_ARG));
+            this.brainage_combat_companion$hurtQueued = true;
         }
     }
 }

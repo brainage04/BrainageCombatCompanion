@@ -15,7 +15,7 @@ final class LegacyAudioPolicyTest {
 
     @Test
     void noticeIsClaimedOncePerLaunch() {
-        LegacyAudioPolicy.Notice notice = new LegacyAudioPolicy.Notice();
+        final LegacyAudioPolicy.Notice notice = new LegacyAudioPolicy.Notice();
         assertTrue(notice.claim());
         assertFalse(notice.claim());
         assertFalse(notice.claim());

@@ -5,7 +5,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Invoker;
 
 @Mixin(LivingEntity.class)
-public interface LivingMovementAccess {
+public interface LivingMovementAccessMixin {
     @Invoker("getFrictionInfluencedSpeed")
     float companion$nativeFrictionSpeed(float friction);
 }

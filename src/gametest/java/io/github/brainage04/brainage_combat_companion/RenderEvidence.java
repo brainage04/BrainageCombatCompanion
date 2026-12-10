@@ -28,12 +28,16 @@ public final class RenderEvidence {
     }
 
     public static void capture(
-            ClientGameTestContext context, TestDedicatedServerContext server, String mode) {
-        if (!CombatPolicy.legacyMode(mode)) modern = true;
-        String prefix = mode.replace('.', '_');
+            final ClientGameTestContext context,
+            final TestDedicatedServerContext server,
+            final String mode) {
+        if (!CombatPolicy.legacyMode(mode)) {
+            modern = true;
+        }
+        final String prefix = mode.replace('.', '_');
         server.runOnServer(
                 mc -> {
-                    ServerPlayer player = mc.getPlayerList().getPlayers().getFirst();
+                    final ServerPlayer player = mc.getPlayerList().getPlayers().getFirst();
                     player.setGameMode(GameType.SURVIVAL);
                     player.getInventory().clearContent();
                     player.getInventory().setItem(0, new ItemStack(Items.DIAMOND_SWORD));
@@ -128,9 +132,9 @@ public final class RenderEvidence {
         context.waitTicks(3);
         server.runOnServer(
                 mc -> {
-                    var player = mc.getPlayerList().getPlayers().getFirst();
+                    final var player = mc.getPlayerList().getPlayers().getFirst();
                     player.damageCooldownTime = 0;
-                    var attacker = mc.getPlayerList().getPlayers().get(1);
+                    final var attacker = mc.getPlayerList().getPlayers().get(1);
                     player.hurtServer(
                             player.level(), player.damageSources().playerAttack(attacker), 2);
                 });
@@ -157,12 +161,12 @@ public final class RenderEvidence {
         shot(context, prefix + "-offhand-preserved");
     }
 
-    private static void select(ClientGameTestContext context, int slot) {
+    private static void select(final ClientGameTestContext context, final int slot) {
         context.runOnClient(client -> client.player.getInventory().setSelectedSlot(slot));
         context.waitTicks(6);
     }
 
-    static void prepareCapture(ClientGameTestContext context) {
+    static void prepareCapture(final ClientGameTestContext context) {
         context.runOnClient(
                 client -> {
                     client.options.guiScale().set(2);
@@ -173,8 +177,8 @@ public final class RenderEvidence {
                 });
     }
 
-    static void shot(ClientGameTestContext context, String name) {
-        Path screenshot =
+    static void shot(final ClientGameTestContext context, final String name) {
+        final Path screenshot =
                 context.takeScreenshot(
                         TestScreenshotOptions.of(name)
                                 .disableCounterPrefix()
@@ -185,13 +189,18 @@ public final class RenderEvidence {
                                                         "companion.evidence",
                                                         "evidence/screenshots"))));
         try {
-            var image = javax.imageio.ImageIO.read(screenshot.toFile());
-            if (image == null)
+            final var image = javax.imageio.ImageIO.read(screenshot.toFile());
+            if (image == null) {
                 throw new AssertionError("Screenshot was not a decodable image: " + name);
-            int first = image.getRGB(0, 0);
-            for (int y = 0; y < image.getHeight(); y += 16)
-                for (int x = 0; x < image.getWidth(); x += 16)
-                    if (image.getRGB(x, y) != first) return;
+            }
+            final int first = image.getRGB(0, 0);
+            for (int y = 0; y < image.getHeight(); y += 16) {
+                for (int x = 0; x < image.getWidth(); x += 16) {
+                    if (image.getRGB(x, y) != first) {
+                        return;
+                    }
+                }
+            }
             throw new AssertionError("Screenshot is blank; rendering did not complete: " + name);
         } catch (java.io.IOException exception) {
             throw new AssertionError("Cannot read captured screenshot " + name, exception);

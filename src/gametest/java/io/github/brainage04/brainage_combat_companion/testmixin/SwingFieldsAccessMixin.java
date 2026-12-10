@@ -6,7 +6,7 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 
 /** Test-only fixed swing progress, the 26.2 equivalent of writing attackAnim/oAttackAnim. */
 @Mixin(LivingEntity.SwingState.class)
-public interface SwingFields {
+public interface SwingFieldsAccessMixin {
     @Accessor("animation")
     void companion$animation(float animation);
 

@@ -16,12 +16,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  */
 @Mixin(targets = "net.minecraft.client.renderer.ShaderManager$Configs")
 abstract class ShaderManagerMixin {
-    @Unique private static final Identifier ENTITY = Identifier.withDefaultNamespace("core/entity");
+    @Unique
+    private static final Identifier brainage_combat_companion$ENTITY =
+            Identifier.withDefaultNamespace("core/entity");
 
     @Inject(method = "getShader", at = @At("RETURN"), cancellable = true, require = 0)
     private void companion$floatHurtWeight(
-            Identifier id, ShaderType type, CallbackInfoReturnable<String> cir) {
-        if (type == ShaderType.FRAGMENT && ENTITY.equals(id)) {
+            final Identifier id, final ShaderType type, final CallbackInfoReturnable<String> cir) {
+        if (type == ShaderType.FRAGMENT && brainage_combat_companion$ENTITY.equals(id)) {
             cir.setReturnValue(LegacyHurtShader.apply(cir.getReturnValue()));
         }
     }

@@ -13,43 +13,43 @@ public final class CombatPolicy {
     private CombatStatePayload server;
     private boolean modernSwimming;
 
-    public void receive(CombatStatePayload state) {
-        server = state.supported() ? state : null;
+    public void receive(final CombatStatePayload state) {
+        this.server = state.supported() ? state : null;
         // The swim choice belongs to the state it followed; the server re-sends it after each one.
-        modernSwimming = false;
+        this.modernSwimming = false;
     }
 
     /** The match's {@code legacy_modern_swimming} choice; only meaningful under a legacy state. */
-    public void receive(CombatSwimPayload swim) {
-        modernSwimming =
-                swim.version() == CombatProtocol.VERSION && legacy() && swim.modernSwimming();
+    public void receive(final CombatSwimPayload swim) {
+        this.modernSwimming =
+                swim.version() == CombatProtocol.VERSION && this.legacy() && swim.modernSwimming();
     }
 
     public void reset() {
-        server = null;
-        modernSwimming = false;
+        this.server = null;
+        this.modernSwimming = false;
     }
 
     public boolean agreed() {
-        return server != null;
+        return this.server != null;
     }
 
     public String mode() {
-        return server == null ? "unknown" : server.mode();
+        return this.server == null ? "unknown" : this.server.mode();
     }
 
     public boolean legacy() {
-        return server != null && legacyMode(server.mode());
+        return this.server != null && legacyMode(this.server.mode());
     }
 
     /** Whether {@code mode} names a legacy ruleset; a modern or unknown name is not legacy. */
-    static boolean legacyMode(String mode) {
+    static boolean legacyMode(final String mode) {
         return LEGACY_MODES.contains(mode);
     }
 
     /** Whether this legacy match swims the modern way ({@code legacy_modern_swimming}). */
     public boolean modernSwimming() {
-        return legacy() && modernSwimming;
+        return this.legacy() && this.modernSwimming;
     }
 
     /**
@@ -58,19 +58,19 @@ public final class CombatPolicy {
      * modern swimming.
      */
     public boolean legacySwimming() {
-        return legacy() && !modernSwimming;
+        return this.legacy() && !this.modernSwimming;
     }
 
     public boolean noAttackCooldown() {
-        return legacy() && server.noAttackCooldown();
+        return this.legacy() && this.server.noAttackCooldown();
     }
 
-    public boolean enabled(Cosmetic feature, CompanionConfig config) {
-        return agreed() ? legacy() : config.enabled(feature);
+    public boolean enabled(final EnumCosmetic feature, final CompanionConfig config) {
+        return this.agreed() ? this.legacy() : config.enabled(feature);
     }
 
-    public boolean style17(CompanionConfig config) {
-        return agreed() ? server.mode().equals("1.7") : config.style17();
+    public boolean style17(final CompanionConfig config) {
+        return this.agreed() ? this.server.mode().equals("1.7") : config.style17();
     }
 
     /**
@@ -79,6 +79,6 @@ public final class CombatPolicy {
      * this never reads the local style preference of an unagreed connection.
      */
     public boolean legacy17() {
-        return server != null && server.mode().equals("1.7");
+        return this.server != null && this.server.mode().equals("1.7");
     }
 }

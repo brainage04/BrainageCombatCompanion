@@ -59,7 +59,7 @@ public final class UseWhileMiningClientGameTest implements FabricClientGameTest 
     private static final int BREAK_TICKS = 25;
 
     @Override
-    public void runTest(ClientGameTestContext context) {
+    public void runTest(final ClientGameTestContext context) {
         check(
                 !FabricLoader.getInstance().isModLoaded("skyport_minigames"),
                 "The input lane is the non-BM control and must not load Skyport Minigames");
@@ -90,8 +90,9 @@ public final class UseWhileMiningClientGameTest implements FabricClientGameTest 
                             client -> {
                                 CombatCompanion.POLICY.reset();
                                 CombatCompanion.CONFIG.reset();
-                                if (!CombatCompanion.CONFIG.style17())
+                                if (!CombatCompanion.CONFIG.style17()) {
                                     CombatCompanion.CONFIG.toggleStyle();
+                                }
                             });
                     check(
                             context.computeOnClient(
@@ -106,8 +107,8 @@ public final class UseWhileMiningClientGameTest implements FabricClientGameTest 
     }
 
     /** Builds a flat stone platform, one dirt block at eye level ahead, and beef in hand. */
-    private static void prepareArena(MinecraftServer server) {
-        var player = server.getPlayerList().getPlayers().getFirst();
+    private static void prepareArena(final MinecraftServer server) {
+        final var player = server.getPlayerList().getPlayers().getFirst();
         player.setGameMode(GameType.SURVIVAL);
         player.stopUsingItem();
         player.setHealth(player.getMaxHealth());
@@ -117,7 +118,7 @@ public final class UseWhileMiningClientGameTest implements FabricClientGameTest 
         player.getInventory().setSelectedSlot(0);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.COOKED_BEEF, 8));
         player.teleportTo(0.5, 100.0, 0.5);
-        var level = player.level();
+        final var level = player.level();
         for (BlockPos pos : BlockPos.betweenClosed(-3, 99, -3, 3, 102, 5)) {
             level.setBlock(
                     pos,
@@ -134,10 +135,10 @@ public final class UseWhileMiningClientGameTest implements FabricClientGameTest 
      * 1.7 expectation: the use starts and the dig still finishes while it is active.
      */
     private static void probe(
-            ClientGameTestContext context,
-            TestDedicatedServerContext server,
-            String mode,
-            boolean legacy) {
+            final ClientGameTestContext context,
+            final TestDedicatedServerContext server,
+            final String mode,
+            final boolean legacy) {
         server.runOnServer(UseWhileMiningClientGameTest::prepareArena);
         context.runOnClient(
                 client -> {
@@ -167,7 +168,9 @@ public final class UseWhileMiningClientGameTest implements FabricClientGameTest 
         context.getInput().holdKey(options -> options.keyUse);
         boolean started = false;
         for (int tick = 0; tick <= USE_TICKS && !started; tick++) {
-            if (tick > 0) context.waitTick();
+            if (tick > 0) {
+                context.waitTick();
+            }
             started = context.computeOnClient(client -> client.player.isUsingItem());
         }
         check(
@@ -175,7 +178,7 @@ public final class UseWhileMiningClientGameTest implements FabricClientGameTest 
                 mode
                         + ": pressing use while mining a block "
                         + (legacy ? "did not start the item use" : "started the item use"));
-        int uses = context.computeOnClient(client -> PacketAudit.uses);
+        final int uses = context.computeOnClient(client -> PacketAudit.uses);
         check(
                 legacy ? uses >= 1 : uses == 0,
                 mode + ": use-item packets did not follow mode, uses=" + uses);
@@ -194,11 +197,12 @@ public final class UseWhileMiningClientGameTest implements FabricClientGameTest 
                     context.computeOnClient(client -> PacketAudit.swings) >= 2,
                     mode + ": the 1.7 rule stopped the per-tick dig swings during the use");
             // Entity attacks stay discarded while using, with a real entity in reach and aimed at.
-            int stand =
+            final int stand =
                     server.computeOnServer(
                             mc -> {
-                                var player = mc.getPlayerList().getPlayers().getFirst();
-                                var armorStand = new ArmorStand(player.level(), 0.5, 100.0, 2.5);
+                                final var player = mc.getPlayerList().getPlayers().getFirst();
+                                final var armorStand =
+                                        new ArmorStand(player.level(), 0.5, 100.0, 2.5);
                                 armorStand.setNoGravity(true);
                                 player.level().addFreshEntity(armorStand);
                                 return armorStand.getId();
@@ -220,9 +224,11 @@ public final class UseWhileMiningClientGameTest implements FabricClientGameTest 
                     mode + ": the attack click hit the entity in reach during the use");
             server.runOnServer(
                     mc -> {
-                        var entity =
+                        final var entity =
                                 mc.getPlayerList().getPlayers().getFirst().level().getEntity(stand);
-                        if (entity != null) entity.discard();
+                        if (entity != null) {
+                            entity.discard();
+                        }
                     });
         } else {
             check(
@@ -245,10 +251,10 @@ public final class UseWhileMiningClientGameTest implements FabricClientGameTest 
      * block breaks before the eat ends. Otherwise the press does nothing until the use ends.
      */
     private static void hitWhileEating(
-            ClientGameTestContext context,
-            TestDedicatedServerContext server,
-            String mode,
-            boolean legacy) {
+            final ClientGameTestContext context,
+            final TestDedicatedServerContext server,
+            final String mode,
+            final boolean legacy) {
         server.runOnServer(UseWhileMiningClientGameTest::prepareArena);
         context.runOnClient(
                 client -> {
@@ -277,10 +283,11 @@ public final class UseWhileMiningClientGameTest implements FabricClientGameTest 
         check(
                 context.computeOnClient(client -> client.player.isUsingItem()),
                 mode + ": the attack press ended the item use");
-        int swings = context.computeOnClient(client -> PacketAudit.swings);
-        int digStarts = context.computeOnClient(client -> PacketAudit.digStarts);
-        boolean armSwinging = context.computeOnClient(client -> SwingProbe.swinging(client.player));
-        String counts = ", swings=" + swings + ", dig starts=" + digStarts;
+        final int swings = context.computeOnClient(client -> PacketAudit.swings);
+        final int digStarts = context.computeOnClient(client -> PacketAudit.digStarts);
+        final boolean armSwinging =
+                context.computeOnClient(client -> SwingProbe.swinging(client.player));
+        final String counts = ", swings=" + swings + ", dig starts=" + digStarts;
         if (legacy) {
             check(digStarts >= 1, mode + ": hitting a block while eating started no dig" + counts);
             check(swings >= 2, mode + ": hitting a block while eating sent no dig swings" + counts);
@@ -307,10 +314,11 @@ public final class UseWhileMiningClientGameTest implements FabricClientGameTest 
     }
 
     /** Bounded wait for the target block to be gone; the dig is what removes it. */
-    private static boolean blockBroke(ClientGameTestContext context) {
+    private static boolean blockBroke(final ClientGameTestContext context) {
         for (int tick = 0; tick <= BREAK_TICKS; tick++) {
-            if (context.computeOnClient(client -> client.level.getBlockState(TARGET).isAir()))
+            if (context.computeOnClient(client -> client.level.getBlockState(TARGET).isAir())) {
                 return true;
+            }
             context.waitTick();
         }
         return false;
@@ -318,10 +326,10 @@ public final class UseWhileMiningClientGameTest implements FabricClientGameTest 
 
     /** Delivers the mode the way BM's combat sync does for a match in that mode. */
     private static void agree(
-            ClientGameTestContext context,
-            String mode,
-            boolean noAttackCooldown,
-            boolean attackWhileUsing) {
+            final ClientGameTestContext context,
+            final String mode,
+            final boolean noAttackCooldown,
+            final boolean attackWhileUsing) {
         context.runOnClient(
                 client ->
                         CombatCompanion.POLICY.receive(
@@ -335,15 +343,15 @@ public final class UseWhileMiningClientGameTest implements FabricClientGameTest 
                 "The client did not take mode " + mode);
     }
 
-    private static boolean aimedAtTarget(net.minecraft.client.Minecraft client) {
+    private static boolean aimedAtTarget(final net.minecraft.client.Minecraft client) {
         return client.hitResult instanceof BlockHitResult hit && hit.getBlockPos().equals(TARGET);
     }
 
-    private static boolean holdsFood(net.minecraft.client.Minecraft client) {
+    private static boolean holdsFood(final net.minecraft.client.Minecraft client) {
         return client.player.getMainHandItem().is(Items.COOKED_BEEF);
     }
 
-    private static void check(boolean condition, String message) {
+    private static void check(final boolean condition, final String message) {
         CosmeticOnlyClientGameTest.check(condition, message);
     }
 }

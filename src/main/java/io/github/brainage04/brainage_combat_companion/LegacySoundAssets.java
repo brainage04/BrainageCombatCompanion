@@ -24,28 +24,35 @@ public final class LegacySoundAssets {
             URI.create("https://piston-meta.mojang.com/v1/packages/" + INDEX_HASH + "/1.8.json");
     private static final List<String> SAMPLES =
             List.of("damage/hit1", "damage/hit2", "damage/hit3", "random/bow", "random/pop");
+    private static final int HTTP_TIMEOUT_MILLIS = 10_000;
 
     private LegacySoundAssets() {}
 
-    public static boolean prepare(Path cache, boolean allowDownload) throws IOException {
-        Path index = cache.resolve("1.8.json");
+    public static boolean prepare(final Path cache, final boolean allowDownload)
+            throws IOException {
+        final Path index = cache.resolve("1.8.json");
         if (!matches(index, INDEX_HASH, INDEX_SIZE)) {
-            if (!allowDownload) return false;
+            if (!allowDownload) {
+                return false;
+            }
             download(INDEX, index, INDEX_HASH, INDEX_SIZE);
         }
-        JsonObject objects =
+        final JsonObject objects =
                 JsonParser.parseString(Files.readString(index))
                         .getAsJsonObject()
                         .getAsJsonObject("objects");
         for (String sample : SAMPLES) {
-            JsonObject object = objects.getAsJsonObject("minecraft/sounds/" + sample + ".ogg");
-            String hash = object.get("hash").getAsString();
-            int size = object.get("size").getAsInt();
-            Path target =
+            final JsonObject object =
+                    objects.getAsJsonObject("minecraft/sounds/" + sample + ".ogg");
+            final String hash = object.get("hash").getAsString();
+            final int size = object.get("size").getAsInt();
+            final Path target =
                     cache.resolve(
                             "assets/brainage_combat_companion/sounds/legacy/" + sample + ".ogg");
             if (!matches(target, hash, size)) {
-                if (!allowDownload) return false;
+                if (!allowDownload) {
+                    return false;
+                }
                 download(
                         URI.create(
                                 "https://resources.download.minecraft.net/"
@@ -74,13 +81,14 @@ public final class LegacySoundAssets {
         return true;
     }
 
-    static boolean matches(Path file, String expected, long size) throws IOException {
+    static boolean matches(final Path file, final String expected, final long size)
+            throws IOException {
         return Files.isRegularFile(file)
                 && Files.size(file) == size
                 && expected.equals(sha1(Files.readAllBytes(file)));
     }
 
-    static String sha1(byte[] bytes) {
+    static String sha1(final byte[] bytes) {
         try {
             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-1").digest(bytes));
         } catch (NoSuchAlgorithmException exception) {
@@ -88,13 +96,14 @@ public final class LegacySoundAssets {
         }
     }
 
-    private static void download(URI source, Path target, String hash, int size)
+    private static void download(
+            final URI source, final Path target, final String hash, final int size)
             throws IOException {
-        HttpURLConnection connection = (HttpURLConnection) source.toURL().openConnection();
+        final HttpURLConnection connection = (HttpURLConnection) source.toURL().openConnection();
         connection.setInstanceFollowRedirects(false);
-        connection.setConnectTimeout(10000);
-        connection.setReadTimeout(10000);
-        byte[] bytes;
+        connection.setConnectTimeout(HTTP_TIMEOUT_MILLIS);
+        connection.setReadTimeout(HTTP_TIMEOUT_MILLIS);
+        final byte[] bytes;
         try (InputStream input = connection.getInputStream()) {
             bytes = input.readNBytes(size + 1);
         }

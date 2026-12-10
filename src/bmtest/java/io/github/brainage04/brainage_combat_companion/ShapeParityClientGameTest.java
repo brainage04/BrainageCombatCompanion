@@ -355,7 +355,7 @@ public final class ShapeParityClientGameTest implements FabricClientGameTest {
             boolean legacy,
             int secondaryId,
             boolean application) {
-        context.runOnClient(client -> PacketAudit.tracking.clear());
+        context.runOnClient(client -> PacketAudit.TRACKING.clear());
         Vec3 origin =
                 server.computeOnServer(mc -> mc.getPlayerList().getPlayer(secondary).position());
         // Spawn encoding and the first 1.7 tracker base can differ by one unit. Force a
@@ -403,7 +403,7 @@ public final class ShapeParityClientGameTest implements FabricClientGameTest {
                 context.computeOnClient(
                         client -> {
                             var packets = new JsonArray();
-                            for (var payload : PacketAudit.tracking) {
+                            for (var payload : PacketAudit.TRACKING) {
                                 if (payload.entityId() != secondaryId) continue;
                                 var packet = new JsonObject();
                                 packet.addProperty("mode", payload.mode());

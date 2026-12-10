@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(HumanoidModel.class)
 abstract class HumanoidModelMixin {
     @Inject(method = "setupAnim", at = @At("TAIL"))
-    private void companion$poses(HumanoidRenderState state, CallbackInfo ci) {
+    private void companion$poses(final HumanoidRenderState state, final CallbackInfo ci) {
         if (state instanceof AvatarRenderState && CombatCompanion.legacyModelAnimations()) {
             LegacyBipedPose.apply(
                     (HumanoidModel<?>) (Object) this, state, CombatCompanion.style17());

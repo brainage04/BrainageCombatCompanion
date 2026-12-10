@@ -21,7 +21,8 @@ abstract class JeiModHelperMixin {
             at = @At("HEAD"),
             cancellable = true,
             require = 0)
-    private void companion$serverRecipeName(String modId, CallbackInfoReturnable<String> cir) {
+    private void companion$serverRecipeName(
+            final String modId, final CallbackInfoReturnable<String> cir) {
         if (modId.equals("skyport_minigames")
                 && !FabricLoader.getInstance().isModLoaded("skyport_minigames")) {
             cir.setReturnValue("Skyport Minigames");
