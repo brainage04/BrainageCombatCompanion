@@ -66,7 +66,7 @@ public final class ReachParityClientGameTest implements FabricClientGameTest {
                     Blocks.AIR.defaultBlockState(),
                     3);
         }
-        final boolean legacy = mode.equals("1.8") || mode.equals("1.7");
+        final boolean legacy = mode.equals("1.7");
         try {
             for (double distance : new double[] {2.9, 3.0, 3.1}) {
                 final double front = eye.z + distance + (double) 0.1F;
@@ -79,9 +79,7 @@ public final class ReachParityClientGameTest implements FabricClientGameTest {
                                 eye.x + 0.3,
                                 player.getY() + 1.8,
                                 front + 0.6));
-                final boolean within =
-                        mode.equals("1.8") && distance <= 3.0
-                                || mode.equals("1.7") && distance < 3.0;
+                final boolean within = legacy && distance < 3.0;
                 observe(
                         client,
                         trace,

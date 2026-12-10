@@ -71,8 +71,21 @@ final class ShapePeer implements AutoCloseable {
 
     @NotNull
     JsonObject observe(
-            final int watchId, final boolean legacy, final float selfStep, final float remoteStep) {
-        this.connection.sendLine(watchId + " " + legacy + " " + selfStep + " " + remoteStep);
+            final int watchId,
+            final boolean selfLegacy,
+            final boolean remoteLegacy,
+            final float selfStep,
+            final float remoteStep) {
+        this.connection.sendLine(
+                watchId
+                        + " "
+                        + selfLegacy
+                        + " "
+                        + remoteLegacy
+                        + " "
+                        + selfStep
+                        + " "
+                        + remoteStep);
         try {
             return this.connection.readJson("Shape peer stopped before its observation");
         } catch (final IOException exception) {
@@ -105,19 +118,20 @@ final class ShapePeer implements AutoCloseable {
             while ((line = input.readLine()) != null && !line.equals("END")) {
                 final String[] request = line.split(" ");
                 final int watchId = Integer.parseInt(request[0]);
-                final boolean legacy = Boolean.parseBoolean(request[1]);
-                final float selfStep = Float.parseFloat(request[2]);
-                final float remoteStep = Float.parseFloat(request[3]);
+                final boolean selfLegacy = Boolean.parseBoolean(request[1]);
+                final boolean remoteLegacy = Boolean.parseBoolean(request[2]);
+                final float selfStep = Float.parseFloat(request[3]);
+                final float remoteStep = Float.parseFloat(request[4]);
                 context.getInput().releaseKey(options -> options.keyShift);
                 context.waitTicks(1);
                 context.getInput().holdKey(options -> options.keyShift);
                 try {
                     context.waitFor(
                             client ->
-                                    crouched(client.player, legacy, selfStep)
+                                    crouched(client.player, selfLegacy, selfStep)
                                             && crouched(
                                                     client.level.getEntity(watchId),
-                                                    legacy,
+                                                    remoteLegacy,
                                                     remoteStep));
                 } catch (final AssertionError failure) {
                     throw new AssertionError(

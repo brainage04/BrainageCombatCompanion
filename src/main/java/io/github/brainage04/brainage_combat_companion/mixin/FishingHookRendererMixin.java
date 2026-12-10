@@ -33,7 +33,6 @@ abstract class FishingHookRendererMixin {
                         owner,
                         swing,
                         partial,
-                        CombatCompanion.style17(),
                         local && client.options.getCameraType().isFirstPerson(),
                         local));
     }

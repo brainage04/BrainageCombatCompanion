@@ -57,7 +57,6 @@ public final class LegacyHurtOverlay {
 
     public static boolean applies(final Object state) {
         return CombatCompanion.enabled(EnumCosmetic.ARMOUR_TINT)
-                && CombatCompanion.style17()
                 && state instanceof LivingEntityRenderState living
                 && living.hasRedOverlay;
     }

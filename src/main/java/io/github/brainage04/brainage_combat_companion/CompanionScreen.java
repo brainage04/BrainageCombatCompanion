@@ -67,14 +67,6 @@ public final class CompanionScreen extends Screen {
     }
 
     private void addRows() {
-        this.list.addRow(
-                Button.builder(
-                                styleLabel(),
-                                button -> {
-                                    CombatCompanion.CONFIG.toggleStyle();
-                                    button.setMessage(styleLabel());
-                                })
-                        .build());
         for (EnumCosmetic feature : EnumCosmetic.values()) {
             this.list.addRow(
                     Button.builder(
@@ -114,12 +106,6 @@ public final class CompanionScreen extends Screen {
         }
     }
 
-    private static Component styleLabel() {
-        return Component.literal(
-                "Other-server cosmetic style: "
-                        + (CombatCompanion.CONFIG.style17() ? "1.7" : "1.8"));
-    }
-
     private static Component label(final EnumCosmetic feature) {
         return Component.literal(
                 feature.label + ": " + (CombatCompanion.CONFIG.enabled(feature) ? "ON" : "OFF"));
@@ -140,7 +126,6 @@ public final class CompanionScreen extends Screen {
     static List<Component> renderedText() {
         final List<Component> text = new ArrayList<>();
         text.add(TITLE);
-        text.add(styleLabel());
         for (EnumCosmetic feature : EnumCosmetic.values()) {
             text.add(label(feature));
         }

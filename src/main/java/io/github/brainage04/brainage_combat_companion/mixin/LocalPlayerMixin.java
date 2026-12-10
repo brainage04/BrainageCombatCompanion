@@ -74,11 +74,7 @@ abstract class LocalPlayerMixin implements LegacySneakEyeExtension {
             final CallbackInfoReturnable<HitResult> callback) {
         if (CombatCompanion.POLICY.legacy()) {
             callback.setReturnValue(
-                    LegacyPicking.pick(
-                            (LocalPlayer) (Object) this,
-                            camera,
-                            partial,
-                            CombatCompanion.POLICY.mode().equals("1.7")));
+                    LegacyPicking.pick((LocalPlayer) (Object) this, camera, partial));
         }
     }
 }

@@ -4,10 +4,10 @@ import static io.github.brainage04.brainage_combat_companion.GameTestUtil.check;
 
 import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
 import io.github.brainage04.skyport_minigames.anticheat.Heuristics;
+import io.github.brainage04.skyport_minigames.game.EnumMatchPhase;
 import io.github.brainage04.skyport_minigames.game.Match;
 import io.github.brainage04.skyport_minigames.game.MatchException;
 import io.github.brainage04.skyport_minigames.game.MatchManager;
-import io.github.brainage04.skyport_minigames.game.MatchPhase;
 import java.util.List;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -37,7 +37,7 @@ public final class EatSwingBmClientGameTest implements FabricClientGameTest {
                 server -> {
                     try {
                         context.waitFor(client -> CombatCompanion.POLICY.agreed());
-                        server.runOnServer(mc -> fixture.reopenForMode(mc, 2));
+                        server.runOnServer(mc -> fixture.reopenForMode(mc, 1));
                         context.waitFor(client -> CombatCompanion.POLICY.mode().equals("1.7"));
                         startMatch(context, server);
                         server.runOnServer(mc -> Heuristics.reset());
@@ -83,7 +83,7 @@ public final class EatSwingBmClientGameTest implements FabricClientGameTest {
                 mc -> {
                     final Match match = MatchManager.matchOf(local(mc).getUUID()).orElseThrow();
                     try {
-                        if (match.phase() == MatchPhase.LOBBY && !match.isStarting()) {
+                        if (match.phase() == EnumMatchPhase.LOBBY && !match.isStarting()) {
                             match.startNow(true);
                         }
                     } catch (MatchException exception) {
@@ -97,7 +97,7 @@ public final class EatSwingBmClientGameTest implements FabricClientGameTest {
                     server.computeOnServer(
                             mc ->
                                     MatchManager.matchOf(local(mc).getUUID())
-                                            .map(match -> match.phase() == MatchPhase.ACTIVE)
+                                            .map(match -> match.phase() == EnumMatchPhase.ACTIVE)
                                             .orElse(false));
         }
         check(active, "The 1.7 match never became active");

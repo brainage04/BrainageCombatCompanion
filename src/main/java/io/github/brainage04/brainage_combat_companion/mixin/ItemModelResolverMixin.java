@@ -38,15 +38,14 @@ abstract class ItemModelResolverMixin {
                         ? context == ItemDisplayContext.FIRST_PERSON_RIGHT_HAND
                         : context == ItemDisplayContext.FIRST_PERSON_LEFT_HAND;
         final boolean thirdPerson =
-                CombatCompanion.style17()
-                        && CombatCompanion.legacyModelAnimations()
+                CombatCompanion.legacyModelAnimations()
                         && item.is(ItemTags.SWORDS)
                         && (player.getMainArm() == HumanoidArm.RIGHT
                                 ? context == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND
                                 : context == ItemDisplayContext.THIRD_PERSON_LEFT_HAND);
         if ((firstPerson || thirdPerson)
                 && LegacyHandPose.applies(player, InteractionHand.MAIN_HAND, item)) {
-            LegacyItemDisplay.apply(output, item, CombatCompanion.style17());
+            LegacyItemDisplay.apply(output);
         }
     }
 }

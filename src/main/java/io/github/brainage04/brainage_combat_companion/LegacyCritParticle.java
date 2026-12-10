@@ -32,7 +32,6 @@ public final class LegacyCritParticle extends SingleQuadParticle {
     private static final float GRAVITY_STEP = 0.02F;
     private static final float GROUND_FRICTION = 0.7F;
     private static final float GROWTH_RATE = 32.0F;
-    private final double verticalOffset;
 
     public LegacyCritParticle(
             final ClientLevel level,
@@ -43,14 +42,12 @@ public final class LegacyCritParticle extends SingleQuadParticle {
             final double ya,
             final double za,
             final TextureAtlasSprite sprite,
-            final boolean old,
             final boolean enchanted) {
         super(level, x, y, z, sprite);
-        this.verticalOffset = old ? (double) LEGACY_VERTICAL_OFFSET : 0;
         this.setPos(x, y, z);
-        final double rx = randomVelocity(old);
-        final double ry = randomVelocity(old);
-        final double rz = randomVelocity(old);
+        final double rx = randomVelocity();
+        final double ry = randomVelocity();
+        final double rz = randomVelocity();
         final float speed = (float) (Math.random() + Math.random() + 1.0) * 0.15F;
         final float length = (float) Math.sqrt(rx * rx + ry * ry + rz * rz);
         this.xd =
@@ -89,25 +86,20 @@ public final class LegacyCritParticle extends SingleQuadParticle {
         }
     }
 
-    private static double randomVelocity(final boolean old) {
-        final double sample = Math.random() * 2.0 - 1.0;
-        return old
-                ? (double) ((float) sample * RANDOM_VELOCITY_SPREAD)
-                : sample * (double) RANDOM_VELOCITY_SPREAD;
+    private static double randomVelocity() {
+        return (double) ((float) (Math.random() * 2.0 - 1.0) * RANDOM_VELOCITY_SPREAD);
     }
 
     @Override
     public void setPos(final double x, final double y, final double z) {
         super.setPos(x, y, z);
-        if (this.verticalOffset != 0) {
-            this.setBoundingBox(this.getBoundingBox().move(0, -this.verticalOffset, 0));
-        }
+        this.setBoundingBox(this.getBoundingBox().move(0, -(double) LEGACY_VERTICAL_OFFSET, 0));
     }
 
     @Override
     protected void setLocationFromBoundingbox() {
         super.setLocationFromBoundingbox();
-        this.y += this.verticalOffset;
+        this.y += (double) LEGACY_VERTICAL_OFFSET;
     }
 
     @Override

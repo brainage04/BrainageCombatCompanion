@@ -11,45 +11,39 @@ import org.junit.jupiter.api.Test;
 class CombatTrackingPayloadTest {
     @Test
     void absoluteUpdatesPreserveIntegerCoordinatesAndSignedAngles() {
-        for (int mode : new int[] {1, 2}) {
-            for (int kind :
-                    new int[] {CombatTrackingPayload.INITIAL, CombatTrackingPayload.TELEPORT}) {
-                roundTrip(
-                        new CombatTrackingPayload(
-                                CombatProtocol.VERSION,
-                                300,
-                                mode,
-                                kind,
-                                -960000000,
-                                3199,
-                                959999999,
-                                (byte) -128,
-                                (byte) -90,
-                                true));
-            }
+        assertEquals(2, CombatProtocol.VERSION);
+        for (int kind : new int[] {CombatTrackingPayload.INITIAL, CombatTrackingPayload.TELEPORT}) {
+            roundTrip(
+                    new CombatTrackingPayload(
+                            CombatProtocol.VERSION,
+                            300,
+                            kind,
+                            -960000000,
+                            3199,
+                            959999999,
+                            (byte) -128,
+                            (byte) -90,
+                            true));
         }
     }
 
     @Test
     void relativeUpdatesPreserveHistoricalSignedByteBoundaries() {
-        for (int mode : new int[] {1, 2}) {
-            for (int kind :
-                    new int[] {
-                        CombatTrackingPayload.POSITION, CombatTrackingPayload.POSITION_ROTATION
-                    }) {
-                roundTrip(
-                        new CombatTrackingPayload(
-                                CombatProtocol.VERSION,
-                                300,
-                                mode,
-                                kind,
-                                -128,
-                                0,
-                                127,
-                                (byte) -127,
-                                (byte) 126,
-                                false));
-            }
+        for (int kind :
+                new int[] {
+                    CombatTrackingPayload.POSITION, CombatTrackingPayload.POSITION_ROTATION
+                }) {
+            roundTrip(
+                    new CombatTrackingPayload(
+                            CombatProtocol.VERSION,
+                            300,
+                            kind,
+                            -128,
+                            0,
+                            127,
+                            (byte) -127,
+                            (byte) 126,
+                            false));
         }
     }
 
@@ -59,7 +53,6 @@ class CombatTrackingPayloadTest {
                 new CombatTrackingPayload(
                         CombatProtocol.VERSION,
                         300,
-                        1,
                         CombatTrackingPayload.ROTATION,
                         0,
                         0,
@@ -71,7 +64,6 @@ class CombatTrackingPayloadTest {
                 new CombatTrackingPayload(
                         CombatProtocol.VERSION,
                         300,
-                        2,
                         CombatTrackingPayload.HEAD,
                         0,
                         0,
@@ -87,7 +79,6 @@ class CombatTrackingPayloadTest {
                 new CombatTrackingPayload(
                         CombatProtocol.VERSION,
                         300,
-                        2,
                         CombatTrackingPayload.VELOCITY,
                         -31200,
                         3200,
@@ -98,20 +89,17 @@ class CombatTrackingPayloadTest {
     }
 
     @Test
-    void unknownProtocolModesAndKindsDoNotGrantTracking() {
-        assertFalse(payload(0, 1, CombatTrackingPayload.INITIAL).valid());
-        assertFalse(payload(CombatProtocol.VERSION, 0, CombatTrackingPayload.INITIAL).valid());
-        assertFalse(payload(CombatProtocol.VERSION, 3, CombatTrackingPayload.INITIAL).valid());
-        assertFalse(payload(CombatProtocol.VERSION, 1, -1).valid());
-        assertFalse(payload(CombatProtocol.VERSION, 2, CombatTrackingPayload.VELOCITY + 1).valid());
-        assertTrue(payload(CombatProtocol.VERSION, 1, CombatTrackingPayload.INITIAL).valid());
-        assertTrue(payload(CombatProtocol.VERSION, 2, CombatTrackingPayload.VELOCITY).valid());
+    void unknownProtocolVersionsAndKindsDoNotGrantTracking() {
+        assertFalse(payload(0, CombatTrackingPayload.INITIAL).valid());
+        assertFalse(payload(1, CombatTrackingPayload.INITIAL).valid());
+        assertFalse(payload(CombatProtocol.VERSION, -1).valid());
+        assertFalse(payload(CombatProtocol.VERSION, CombatTrackingPayload.VELOCITY + 1).valid());
+        assertTrue(payload(CombatProtocol.VERSION, CombatTrackingPayload.INITIAL).valid());
+        assertTrue(payload(CombatProtocol.VERSION, CombatTrackingPayload.VELOCITY).valid());
     }
 
-    private static CombatTrackingPayload payload(
-            final int version, final int mode, final int kind) {
-        return new CombatTrackingPayload(
-                version, 300, mode, kind, 0, 0, 0, (byte) 0, (byte) 0, false);
+    private static CombatTrackingPayload payload(final int version, final int kind) {
+        return new CombatTrackingPayload(version, 300, kind, 0, 0, 0, (byte) 0, (byte) 0, false);
     }
 
     private static void roundTrip(final CombatTrackingPayload payload) {

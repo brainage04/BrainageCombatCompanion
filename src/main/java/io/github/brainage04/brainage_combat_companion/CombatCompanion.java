@@ -27,10 +27,6 @@ public final class CombatCompanion implements ClientModInitializer {
         return POLICY.enabled(feature, CONFIG);
     }
 
-    public static boolean style17() {
-        return POLICY.style17(CONFIG);
-    }
-
     public static boolean legacyModelAnimations() {
         return enabled(EnumCosmetic.ITEM_POSITIONS)
                 || enabled(EnumCosmetic.BLOCK_HIT)

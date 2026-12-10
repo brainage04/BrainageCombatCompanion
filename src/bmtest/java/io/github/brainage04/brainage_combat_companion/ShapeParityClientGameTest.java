@@ -5,16 +5,16 @@ import com.google.gson.JsonObject;
 import com.mojang.authlib.GameProfile;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
 import io.github.brainage04.skyport_minigames.SkyportMinigames;
-import io.github.brainage04.skyport_minigames.game.CombatMode;
+import io.github.brainage04.skyport_minigames.game.EnumCombatMode;
 import io.github.brainage04.skyport_minigames.game.GameSetting;
 import io.github.brainage04.skyport_minigames.game.GameSettings;
+import io.github.brainage04.skyport_minigames.game.IMinigame;
 import io.github.brainage04.skyport_minigames.game.Match;
 import io.github.brainage04.skyport_minigames.game.MatchException;
 import io.github.brainage04.skyport_minigames.game.MatchManager;
-import io.github.brainage04.skyport_minigames.game.Minigame;
 import io.github.brainage04.skyport_minigames.game.TeamLayout;
-import io.github.brainage04.skyport_minigames.game.arena.Arena;
 import io.github.brainage04.skyport_minigames.game.arena.BoxArena;
+import io.github.brainage04.skyport_minigames.game.arena.IArena;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.io.IOException;
 import java.io.PrintWriter;
@@ -70,7 +70,7 @@ public final class ShapeParityClientGameTest implements FabricClientGameTest {
                                             Files.newBufferedWriter(
                                                     root.resolve("legacy-shape.jsonl")))) {
                         server.runOnServer(mc -> this.openMatch(mc, 1));
-                        context.waitFor(client -> CombatCompanion.POLICY.mode().equals("1.8"));
+                        context.waitFor(client -> CombatCompanion.POLICY.mode().equals("1.7"));
                         context.getInput().holdKey(options -> options.keyShift);
                         final int primaryId =
                                 server.computeOnServer(
@@ -84,7 +84,7 @@ public final class ShapeParityClientGameTest implements FabricClientGameTest {
                                 server,
                                 peer,
                                 trace,
-                                "all-companion-1.8",
+                                "all-companion-1.7",
                                 true,
                                 primaryId,
                                 secondaryId);
@@ -108,7 +108,7 @@ public final class ShapeParityClientGameTest implements FabricClientGameTest {
                                 false,
                                 primaryId,
                                 secondaryId);
-                        server.runOnServer(mc -> this.reopenMatch(mc, 2));
+                        server.runOnServer(mc -> this.reopenMatch(mc, 1));
                         context.waitTicks(4);
                         context.waitFor(client -> CombatCompanion.POLICY.mode().equals("1.7"));
                         this.observe(
@@ -116,7 +116,7 @@ public final class ShapeParityClientGameTest implements FabricClientGameTest {
                                 server,
                                 peer,
                                 trace,
-                                "all-companion-1.7",
+                                "all-companion-1.7-reopened",
                                 true,
                                 primaryId,
                                 secondaryId);
@@ -267,11 +267,11 @@ public final class ShapeParityClientGameTest implements FabricClientGameTest {
             final int primaryId,
             final int secondaryId) {
         context.waitTicks(12);
-        final float expectedStep = legacy && !stage.equals("all-companion-1.8") ? 0.5F : 0.6F;
+        final float expectedStep = legacy ? 0.5F : 0.6F;
         final var row = new JsonObject();
         row.addProperty("stage", stage);
         row.addProperty("legacy", legacy);
-        row.add("peer", peer.observe(primaryId, legacy, expectedStep, expectedStep));
+        row.add("peer", peer.observe(primaryId, legacy, legacy, expectedStep, expectedStep));
         context.waitFor(
                 client ->
                         ShapePeer.crouched(client.player, legacy, expectedStep)
@@ -308,7 +308,7 @@ public final class ShapeParityClientGameTest implements FabricClientGameTest {
                 final var actual = entry.getValue().getAsJsonObject();
                 final float height = expected ? 1.8F : 1.5F;
                 final float eye = expected ? 1.54F : 1.27F;
-                final float step = expected && !stage.equals("all-companion-1.8") ? 0.5F : 0.6F;
+                final float step = expected ? 0.5F : 0.6F;
                 if (Float.floatToIntBits(actual.get("step").getAsFloat())
                         != Float.floatToIntBits(step)) {
                     throw new AssertionError(
@@ -396,9 +396,8 @@ public final class ShapeParityClientGameTest implements FabricClientGameTest {
                         mc -> mc.getPlayerList().getPlayer(this.secondary).position());
         final Vec3 observed =
                 context.computeOnClient(client -> client.level.getEntity(secondaryId).position());
-        final boolean old17 = legacy && !stage.equals("all-companion-1.8");
-        final double expectedX = legacy ? tracked(source.x, old17) : source.x;
-        final double expectedZ = legacy ? tracked(source.z, old17) : source.z;
+        final double expectedX = legacy ? tracked(source.x) : source.x;
+        final double expectedZ = legacy ? tracked(source.z) : source.z;
         final double tolerance = legacy ? 0.000001 : 1.0 / 4096.0;
         final boolean matches =
                 Math.abs(observed.x - expectedX) < tolerance
@@ -425,7 +424,6 @@ public final class ShapeParityClientGameTest implements FabricClientGameTest {
                                     continue;
                                 }
                                 final var packet = new JsonObject();
-                                packet.addProperty("mode", payload.mode());
                                 packet.addProperty("kind", payload.kind());
                                 packet.addProperty("x", payload.x());
                                 packet.addProperty("y", payload.y());
@@ -464,7 +462,7 @@ public final class ShapeParityClientGameTest implements FabricClientGameTest {
                                         TeamLayout.parse("ffa").orElseThrow(),
                                         SHAPE_GAME.defaultKit(),
                                         (ignored, settings) -> SHAPE_GAME.openArena(mc, settings));
-                        this.mixedMatch.setCombatMode(CombatMode.V1_8);
+                        this.mixedMatch.setCombatMode(EnumCombatMode.MODERN);
                         MatchManager.join(target, this.mixedMatch, 0);
                         target.teleportTo(origin.x, origin.y, origin.z);
                     } catch (MatchException exception) {
@@ -472,24 +470,24 @@ public final class ShapeParityClientGameTest implements FabricClientGameTest {
                     }
                 });
         context.waitTicks(12);
-        peer.observe(primaryId, true, 0.6F, 0.5F);
+        peer.observe(primaryId, false, true, 0.6F, 0.5F);
         this.observeTracking(
                 context, server, trace, "target-other-mode", false, secondaryId, false);
-        server.runOnServer(mc -> this.mixedMatch.setCombatMode(CombatMode.V1_7));
+        server.runOnServer(mc -> this.mixedMatch.setCombatMode(EnumCombatMode.V1_7));
         context.waitTicks(12);
-        peer.observe(primaryId, true, 0.5F, 0.5F);
+        peer.observe(primaryId, true, true, 0.5F, 0.5F);
         this.observeTracking(
                 context, server, trace, "target-matching-mode", true, secondaryId, false);
-        server.runOnServer(mc -> this.match.setCombatMode(CombatMode.V1_8));
-        context.waitFor(client -> CombatCompanion.POLICY.mode().equals("1.8"));
+        server.runOnServer(mc -> this.match.setCombatMode(EnumCombatMode.MODERN));
+        context.waitFor(client -> CombatCompanion.POLICY.mode().equals("26.3"));
         context.waitTicks(12);
-        peer.observe(primaryId, true, 0.5F, 0.6F);
+        peer.observe(primaryId, true, false, 0.5F, 0.6F);
         this.observeTracking(
                 context, server, trace, "observer-other-mode", false, secondaryId, false);
-        server.runOnServer(mc -> this.match.setCombatMode(CombatMode.V1_7));
+        server.runOnServer(mc -> this.match.setCombatMode(EnumCombatMode.V1_7));
         context.waitFor(client -> CombatCompanion.POLICY.mode().equals("1.7"));
         context.waitTicks(12);
-        peer.observe(primaryId, true, 0.5F, 0.5F);
+        peer.observe(primaryId, true, true, 0.5F, 0.5F);
         this.observeTracking(
                 context, server, trace, "observer-matching-mode", true, secondaryId, false);
         server.runOnServer(
@@ -529,10 +527,7 @@ public final class ShapeParityClientGameTest implements FabricClientGameTest {
         }
     }
 
-    private static double tracked(final double coordinate, final boolean old17) {
-        if (!old17) {
-            return Math.floor(coordinate * 32.0) / 32.0;
-        }
+    private static double tracked(final double coordinate) {
         final double offset = coordinate - (Math.floor(coordinate) + 0.5);
         return (offset < -0.3125 || offset >= 0.0 && offset < 0.3125
                         ? Math.floor(coordinate * 32.0)
@@ -636,8 +631,8 @@ public final class ShapeParityClientGameTest implements FabricClientGameTest {
                         "gamerule skyport_minigames:combat_mode " + value);
     }
 
-    private static final Minigame SHAPE_GAME =
-            new Minigame() {
+    private static final IMinigame SHAPE_GAME =
+            new IMinigame() {
                 @Override
                 public String id() {
                     return "shape_parity_test";
@@ -669,7 +664,7 @@ public final class ShapeParityClientGameTest implements FabricClientGameTest {
                 }
 
                 @Override
-                public Arena openArena(final MinecraftServer server, final GameSettings settings)
+                public IArena openArena(final MinecraftServer server, final GameSettings settings)
                         throws MatchException {
                     return BoxArena.open(
                             server.overworld(), 21, Blocks.SMOOTH_STONE.defaultBlockState());

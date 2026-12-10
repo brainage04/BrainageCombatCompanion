@@ -17,8 +17,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 
 final class TrackingEvidence {
-    private record Rejection(
-            @NotNull String name, int version, int entityId, int payloadMode, int kind) {}
+    private record Rejection(@NotNull String name, int version, int entityId, int kind) {}
 
     private TrackingEvidence() {}
 
@@ -31,16 +30,9 @@ final class TrackingEvidence {
                 client -> {
                     final RemotePlayer player = (RemotePlayer) client.level.getEntity(id);
                     final Vec3 original = player.position();
-                    final int mode = CombatCompanion.POLICY.mode().equals("1.7") ? 2 : 1;
+                    final String mode = CombatCompanion.POLICY.mode();
                     if (!legacy) {
-                        receive(
-                                CombatProtocol.VERSION,
-                                id,
-                                mode,
-                                CombatTrackingPayload.INITIAL,
-                                0,
-                                0,
-                                0);
+                        receive(CombatProtocol.VERSION, id, CombatTrackingPayload.INITIAL, 0, 0, 0);
                         return observe(
                                 trace, mode, "unagreed-rejected", player.position(), original);
                     }
@@ -56,30 +48,17 @@ final class TrackingEvidence {
                     try {
                         final Rejection[] rejections = {
                             new Rejection(
+                                    "old-version-rejected", 1, id, CombatTrackingPayload.INITIAL),
+                            new Rejection(
                                     "unknown-version-rejected",
                                     CombatProtocol.VERSION + 1,
                                     id,
-                                    mode,
                                     CombatTrackingPayload.INITIAL),
-                            new Rejection(
-                                    "unknown-mode-rejected",
-                                    CombatProtocol.VERSION,
-                                    id,
-                                    0,
-                                    CombatTrackingPayload.INITIAL),
-                            new Rejection(
-                                    "inactive-legacy-mode-rejected",
-                                    CombatProtocol.VERSION,
-                                    id,
-                                    mode == 1 ? 2 : 1,
-                                    CombatTrackingPayload.INITIAL),
-                            new Rejection(
-                                    "unknown-kind-rejected", CombatProtocol.VERSION, id, mode, 99),
+                            new Rejection("unknown-kind-rejected", CombatProtocol.VERSION, id, 99),
                             new Rejection(
                                     "absent-entity-rejected",
                                     CombatProtocol.VERSION,
                                     Integer.MAX_VALUE,
-                                    mode,
                                     CombatTrackingPayload.INITIAL)
                         };
                         for (final Rejection rejection : rejections) {
@@ -87,7 +66,6 @@ final class TrackingEvidence {
                             receive(
                                     rejection.version(),
                                     rejection.entityId(),
-                                    rejection.payloadMode(),
                                     rejection.kind(),
                                     0,
                                     0,
@@ -104,7 +82,6 @@ final class TrackingEvidence {
                         receive(
                                 CombatProtocol.VERSION,
                                 client.player.getId(),
-                                mode,
                                 CombatTrackingPayload.INITIAL,
                                 0,
                                 0,
@@ -117,19 +94,11 @@ final class TrackingEvidence {
                                         client.player.position(),
                                         local);
 
-                        receive(
-                                CombatProtocol.VERSION,
-                                id,
-                                mode,
-                                CombatTrackingPayload.INITIAL,
-                                x,
-                                y,
-                                z);
+                        receive(CombatProtocol.VERSION, id, CombatTrackingPayload.INITIAL, x, y, z);
                         final Vec3 base = new Vec3(x / 32.0, y / 32.0, z / 32.0);
                         receive(
                                 CombatProtocol.VERSION,
                                 id,
-                                mode,
                                 CombatTrackingPayload.POSITION,
                                 4,
                                 0,
@@ -148,7 +117,6 @@ final class TrackingEvidence {
                                 new CombatTrackingPayload(
                                         CombatProtocol.VERSION,
                                         id,
-                                        mode,
                                         CombatTrackingPayload.HEAD,
                                         0,
                                         0,
@@ -164,19 +132,11 @@ final class TrackingEvidence {
                                         new Vec3(player.getYHeadRot(), 0, 0),
                                         new Vec3(90, 0, 0));
 
-                        receive(
-                                CombatProtocol.VERSION,
-                                id,
-                                mode,
-                                CombatTrackingPayload.INITIAL,
-                                x,
-                                y,
-                                z);
+                        receive(CombatProtocol.VERSION, id, CombatTrackingPayload.INITIAL, x, y, z);
                         player.setPos(base.add(0.01, 0.01, 0.01));
                         receive(
                                 CombatProtocol.VERSION,
                                 id,
-                                mode,
                                 CombatTrackingPayload.TELEPORT,
                                 x,
                                 y,
@@ -190,13 +150,10 @@ final class TrackingEvidence {
                                         mode,
                                         "near-teleport",
                                         player.position(),
-                                        mode == 2
-                                                ? base.add(0, 0.015625, 0)
-                                                : base.add(0.01, 0.01, 0.01));
+                                        base.add(0, 0.015625, 0));
                         receive(
                                 CombatProtocol.VERSION,
                                 id,
-                                mode,
                                 CombatTrackingPayload.TELEPORT,
                                 x + 128,
                                 y,
@@ -210,11 +167,10 @@ final class TrackingEvidence {
                                         mode,
                                         "far-teleport",
                                         player.position(),
-                                        base.add(4, mode == 2 ? 0.015625 : 0, 0));
+                                        base.add(4, 0.015625, 0));
                         receive(
                                 CombatProtocol.VERSION,
                                 id,
-                                mode,
                                 CombatTrackingPayload.VELOCITY,
                                 3200,
                                 3200,
@@ -227,18 +183,10 @@ final class TrackingEvidence {
                                         "immediate-velocity",
                                         player.getDeltaMovement(),
                                         new Vec3(0.4, 0.4, -0.5));
+                        receive(CombatProtocol.VERSION, id, CombatTrackingPayload.INITIAL, x, y, z);
                         receive(
                                 CombatProtocol.VERSION,
                                 id,
-                                mode,
-                                CombatTrackingPayload.INITIAL,
-                                x,
-                                y,
-                                z);
-                        receive(
-                                CombatProtocol.VERSION,
-                                id,
-                                mode,
                                 CombatTrackingPayload.POSITION,
                                 96,
                                 0,
@@ -266,14 +214,7 @@ final class TrackingEvidence {
                         }
                         return failures;
                     } finally {
-                        receive(
-                                CombatProtocol.VERSION,
-                                id,
-                                mode,
-                                CombatTrackingPayload.INITIAL,
-                                x,
-                                y,
-                                z);
+                        receive(CombatProtocol.VERSION, id, CombatTrackingPayload.INITIAL, x, y, z);
                         player.setPos(original);
                         player.setYRot(yaw);
                         player.setXRot(pitch);
@@ -287,19 +228,17 @@ final class TrackingEvidence {
     private static void receive(
             final int version,
             final int id,
-            final int mode,
             final int kind,
             final int x,
             final int y,
             final int z) {
         LegacyRemoteTracking.receive(
-                new CombatTrackingPayload(
-                        version, id, mode, kind, x, y, z, (byte) 0, (byte) 0, false));
+                new CombatTrackingPayload(version, id, kind, x, y, z, (byte) 0, (byte) 0, false));
     }
 
     private static int observe(
             final PrintWriter trace,
-            final int mode,
+            final String mode,
             final String name,
             final Vec3 observed,
             final Vec3 expected) {

@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.brainage04.brainage_combat.protocol.CombatProtocol;
 import io.github.brainage04.brainage_combat.protocol.CombatStatePayload;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -55,7 +56,7 @@ class CombatPolicyTest {
     @Test
     void anExistingConfigThatNeverNamedTheDownloadStaysOff() throws IOException {
         final Path file = this.directory.resolve("downloads.properties");
-        Files.writeString(file, "style=1.8\nSOUNDS=true\n", StandardCharsets.UTF_8);
+        Files.writeString(file, "SOUNDS=true\n", StandardCharsets.UTF_8);
         final CompanionConfig loaded = new CompanionConfig(file);
         loaded.load();
         assertFalse(loaded.downloadLegacySounds());
@@ -70,7 +71,7 @@ class CombatPolicyTest {
             config.toggle(cosmetic);
         }
         final CombatPolicy policy = new CombatPolicy();
-        policy.receive(new CombatStatePayload(1, "26.3", false, false));
+        policy.receive(new CombatStatePayload(CombatProtocol.VERSION, "26.3", false, false));
         assertTrue(policy.agreed());
         for (EnumCosmetic cosmetic : EnumCosmetic.values()) {
             assertFalse(policy.enabled(cosmetic, config));
@@ -82,14 +83,14 @@ class CombatPolicyTest {
         final CompanionConfig config =
                 new CompanionConfig(this.directory.resolve("client.properties"));
         final CombatPolicy policy = new CombatPolicy();
-        policy.receive(new CombatStatePayload(1, "1.8", false, false));
+        policy.receive(new CombatStatePayload(CombatProtocol.VERSION, "1.7", false, false));
         assertTrue(policy.legacy());
         assertFalse(policy.noAttackCooldown());
         for (EnumCosmetic cosmetic : EnumCosmetic.values()) {
             assertTrue(policy.enabled(cosmetic, config));
         }
-        policy.receive(new CombatStatePayload(1, "1.7", true, true));
-        assertTrue(policy.style17(config));
+        policy.receive(new CombatStatePayload(CombatProtocol.VERSION, "1.7", true, true));
+        assertTrue(policy.legacy());
         assertTrue(policy.noAttackCooldown());
         policy.reset();
         assertFalse(policy.agreed());
@@ -102,12 +103,14 @@ class CombatPolicyTest {
         final CombatPolicy policy = new CombatPolicy();
         for (CombatStatePayload invalid :
                 new CombatStatePayload[] {
-                    new CombatStatePayload(2, "1.8", true, true),
-                    new CombatStatePayload(1, "1.9", true, true),
-                    new CombatStatePayload(1, "26.3", true, false),
-                    new CombatStatePayload(1, "26.3", false, true)
+                    new CombatStatePayload(1, "1.7", true, true),
+                    new CombatStatePayload(CombatProtocol.VERSION + 1, "1.7", true, true),
+                    new CombatStatePayload(CombatProtocol.VERSION, "1.8", true, true),
+                    new CombatStatePayload(CombatProtocol.VERSION, "1.9", true, true),
+                    new CombatStatePayload(CombatProtocol.VERSION, "26.3", true, false),
+                    new CombatStatePayload(CombatProtocol.VERSION, "26.3", false, true)
                 }) {
-            policy.receive(new CombatStatePayload(1, "1.7", true, true));
+            policy.receive(new CombatStatePayload(CombatProtocol.VERSION, "1.7", true, true));
             policy.receive(invalid);
             assertFalse(policy.agreed());
             assertFalse(policy.noAttackCooldown());

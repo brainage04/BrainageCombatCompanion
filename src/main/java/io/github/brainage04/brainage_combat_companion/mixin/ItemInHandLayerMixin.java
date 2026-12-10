@@ -41,7 +41,6 @@ abstract class ItemInHandLayerMixin {
             final int light,
             final CallbackInfo ci) {
         if (!(state instanceof AvatarRenderState avatar)
-                || !CombatCompanion.style17()
                 || !CombatCompanion.legacyModelAnimations()
                 || arm != avatar.mainArm
                 || !LegacyHandPose.supported(stack)

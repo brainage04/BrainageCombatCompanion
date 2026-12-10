@@ -1,5 +1,6 @@
 package io.github.brainage04.brainage_combat_companion;
 
+import io.github.brainage04.brainage_combat.protocol.BoatAirPhysics;
 import io.github.brainage04.brainage_combat.protocol.BoatDropSpeedPayload;
 import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
 import net.minecraft.world.phys.Vec3;
@@ -8,16 +9,6 @@ import org.slf4j.LoggerFactory;
 
 public final class BoatDropSpeed {
     private static final Logger LOGGER = LoggerFactory.getLogger("BrainageCombatCompanion");
-
-    static final double AIR_DRAG = 0.9;
-
-    static final double AIR_TERMINAL = 0.4;
-
-    static final double TOP_SPEED = 3.6;
-
-    static final double THROTTLE = 0.04;
-
-    static final double WALL = 0.12;
 
     private static final double MIN_HOLD_SPEED = 0.02;
     private static final int FULL_VANILLA_DRAG_PERCENT = 100;
@@ -122,12 +113,16 @@ public final class BoatDropSpeed {
         }
 
         static double vanillaSpeed(final double takeoff, final int ticks) {
-            return AIR_TERMINAL + Math.max(0.0, takeoff - AIR_TERMINAL) * Math.pow(AIR_DRAG, ticks);
+            return BoatAirPhysics.AIR_TERMINAL
+                    + Math.max(0.0, takeoff - BoatAirPhysics.AIR_TERMINAL)
+                            * Math.pow(BoatAirPhysics.AIR_DRAG, ticks);
         }
 
         static double held(final double takeoff, final int ticks, final int percent) {
             final double vanilla = vanillaSpeed(takeoff, ticks);
-            return Math.min(TOP_SPEED, takeoff + (vanilla - takeoff) * (percent / PERCENT_SCALE));
+            return Math.min(
+                    BoatAirPhysics.TOP_SPEED,
+                    takeoff + (vanilla - takeoff) * (percent / PERCENT_SCALE));
         }
 
         double next(final double speed, final boolean inAir) {
@@ -149,7 +144,10 @@ public final class BoatDropSpeed {
                 this.last = this.takeoff;
             }
             this.airTicks++;
-            if (speed < AIR_DRAG * this.last + THROTTLE - WALL) {
+            if (speed
+                    < BoatAirPhysics.AIR_DRAG * this.last
+                            + BoatAirPhysics.AIR_ACCEL
+                            - BoatAirPhysics.AIR_WALL) {
                 this.walled = true;
                 return Double.NaN;
             }

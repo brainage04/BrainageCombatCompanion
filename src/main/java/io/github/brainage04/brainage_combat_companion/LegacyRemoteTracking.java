@@ -3,6 +3,7 @@ package io.github.brainage04.brainage_combat_companion;
 import io.github.brainage04.brainage_combat.protocol.CombatTrackingPayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.RemotePlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 
 public final class LegacyRemoteTracking {
@@ -11,7 +12,6 @@ public final class LegacyRemoteTracking {
     private static final float BYTE_ANGLE_DIVISOR = 256.0F;
     private static final double FIXED_POINT_POSITION_SCALE = 32.0;
     private static final double TELEPORT_HALF_STEP = 0.015625;
-    private static final double TELEPORT_FULL_STEP = 0.03125;
     private static final int INTERPOLATION_STEPS = 3;
     private static final double HALF_ROTATION_DEGREES = 180.0;
     private static final double FULL_ROTATION_DEGREES_DOUBLE = 360.0;
@@ -34,14 +34,11 @@ public final class LegacyRemoteTracking {
     }
 
     public static void receive(final CombatTrackingPayload payload) {
-        final var client = Minecraft.getInstance();
+        final Minecraft client = Minecraft.getInstance();
         if (!payload.valid() || !CombatCompanion.POLICY.legacy() || client.level == null) {
             return;
         }
-        if (!CombatCompanion.POLICY.mode().equals(payload.mode() == 2 ? "1.7" : "1.8")) {
-            return;
-        }
-        final var entity = client.level.getEntity(payload.entityId());
+        final Entity entity = client.level.getEntity(payload.entityId());
         if (entity instanceof RemotePlayer remote && LegacySneakShape.enabled(remote)) {
             ((TrackingExtension) remote).brainage_combat_companion$track(payload);
         }
@@ -73,9 +70,9 @@ public final class LegacyRemoteTracking {
             this.serverY += payload.y();
             this.serverZ += payload.z();
         }
-        double x = this.serverX / FIXED_POINT_POSITION_SCALE;
+        final double x = this.serverX / FIXED_POINT_POSITION_SCALE;
         double y = this.serverY / FIXED_POINT_POSITION_SCALE;
-        double z = this.serverZ / FIXED_POINT_POSITION_SCALE;
+        final double z = this.serverZ / FIXED_POINT_POSITION_SCALE;
         if (kind == CombatTrackingPayload.INITIAL) {
             this.steps = 0;
             player.getInterpolation().cancel();
@@ -87,15 +84,7 @@ public final class LegacyRemoteTracking {
             return;
         }
         if (kind == CombatTrackingPayload.TELEPORT) {
-            if (payload.mode() == 2) {
-                y += TELEPORT_HALF_STEP;
-            } else if (Math.abs(player.getX() - x) < TELEPORT_FULL_STEP
-                    && Math.abs(player.getY() - y) < TELEPORT_HALF_STEP
-                    && Math.abs(player.getZ() - z) < TELEPORT_FULL_STEP) {
-                x = player.getX();
-                y = player.getY();
-                z = player.getZ();
-            }
+            y += TELEPORT_HALF_STEP;
         } else if (kind == CombatTrackingPayload.POSITION) {
             yaw = player.getYRot();
             pitch = player.getXRot();
@@ -106,9 +95,6 @@ public final class LegacyRemoteTracking {
         this.targetYaw = yaw;
         this.targetPitch = pitch;
         this.steps = INTERPOLATION_STEPS;
-        if (payload.mode() == 1) {
-            player.setOnGround(payload.onGround());
-        }
     }
 
     public void tick(final RemotePlayer player) {

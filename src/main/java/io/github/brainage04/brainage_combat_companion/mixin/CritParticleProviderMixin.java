@@ -56,7 +56,6 @@ abstract class CritParticleProviderMixin {
                             type == ParticleTypes.ENCHANTED_HIT
                                     ? this.sprite.get(random)
                                     : this.brainage_combat_companion$critical(random),
-                            CombatCompanion.style17(),
                             type == ParticleTypes.ENCHANTED_HIT));
         }
     }

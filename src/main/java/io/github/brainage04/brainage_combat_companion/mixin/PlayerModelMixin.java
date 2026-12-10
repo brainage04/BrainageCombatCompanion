@@ -24,7 +24,7 @@ abstract class PlayerModelMixin {
             at = @At("TAIL"))
     private void companion$historicalSkinLayers(
             final AvatarRenderState state, final CallbackInfo ci) {
-        if (!CombatCompanion.style17() || !CombatCompanion.legacyModelAnimations()) {
+        if (!CombatCompanion.legacyModelAnimations()) {
             return;
         }
         this.leftSleeve.visible = this.rightSleeve.visible = false;

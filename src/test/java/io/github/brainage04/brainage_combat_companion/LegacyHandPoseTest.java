@@ -18,8 +18,7 @@ class LegacyHandPoseTest {
         for (int sign : new int[] {1, -1}) {
             for (float progress : new float[] {0, 1.0F / 6, 0.25F, 0.5F, 0.75F, 1}) {
                 final PoseStack actual = new PoseStack();
-                LegacyHandPose.transform(
-                        actual, sign, false, 0, progress, ItemUseAnimation.NONE, 0, 1);
+                LegacyHandPose.transform(actual, sign, 0, progress, ItemUseAnimation.NONE, 0, 1);
                 final PoseStack expected = new PoseStack();
                 final float rootPhase = Mth.sqrt(progress) * (float) Math.PI;
                 final float peak = Mth.sin(rootPhase);
@@ -41,26 +40,22 @@ class LegacyHandPoseTest {
     }
 
     @Test
-    void blockingSuppressesOnlyThe18Swing() {
-        for (boolean old : new boolean[] {false, true}) {
-            final PoseStack actual = new PoseStack();
-            LegacyHandPose.transform(actual, 1, old, 0.25F, 0.5F, ItemUseAnimation.BLOCK, 0, 1);
-            final PoseStack expected = new PoseStack();
-            expected.translate(0.56F, -0.52F - 0.25F * 0.6F, -0.71999997F);
-            expected.rotate(Axis.YP.rotationDegrees(45));
-            if (old) {
-                final float root = Mth.sin(Mth.sqrt(0.5F) * (float) Math.PI);
-                expected.rotate(Axis.YP.rotationDegrees(-20 * Mth.sin(0.25F * (float) Math.PI)));
-                expected.rotate(Axis.ZP.rotationDegrees(-20 * root));
-                expected.rotate(Axis.XP.rotationDegrees(-80 * root));
-            }
-            expected.scale(0.4F, 0.4F, 0.4F);
-            expected.translate(-0.5F, 0.2F, 0);
-            expected.rotate(Axis.YP.rotationDegrees(30));
-            expected.rotate(Axis.XP.rotationDegrees(-80));
-            expected.rotate(Axis.YP.rotationDegrees(60));
-            assertMatrix(expected.last().pose(), actual.last().pose(), 0.5F, 1);
-        }
+    void blockingPreservesThe17Swing() {
+        final PoseStack actual = new PoseStack();
+        LegacyHandPose.transform(actual, 1, 0.25F, 0.5F, ItemUseAnimation.BLOCK, 0, 1);
+        final PoseStack expected = new PoseStack();
+        expected.translate(0.56F, -0.52F - 0.25F * 0.6F, -0.71999997F);
+        expected.rotate(Axis.YP.rotationDegrees(45));
+        final float root = Mth.sin(Mth.sqrt(0.5F) * (float) Math.PI);
+        expected.rotate(Axis.YP.rotationDegrees(-20 * Mth.sin(0.25F * (float) Math.PI)));
+        expected.rotate(Axis.ZP.rotationDegrees(-20 * root));
+        expected.rotate(Axis.XP.rotationDegrees(-80 * root));
+        expected.scale(0.4F, 0.4F, 0.4F);
+        expected.translate(-0.5F, 0.2F, 0);
+        expected.rotate(Axis.YP.rotationDegrees(30));
+        expected.rotate(Axis.XP.rotationDegrees(-80));
+        expected.rotate(Axis.YP.rotationDegrees(60));
+        assertMatrix(expected.last().pose(), actual.last().pose(), 0.5F, 1);
     }
 
     @Test

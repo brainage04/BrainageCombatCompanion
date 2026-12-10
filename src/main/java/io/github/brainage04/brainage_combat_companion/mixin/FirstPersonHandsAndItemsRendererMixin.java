@@ -49,7 +49,6 @@ abstract class FirstPersonHandsAndItemsRendererMixin {
                 LegacyHandPose.apply(
                         poses,
                         avatar.mainArm == HumanoidArm.RIGHT ? 1 : -1,
-                        CombatCompanion.style17(),
                         LegacyHandPose.UseState.local(
                                 avatar.isUsingItem, avatar.useItemHand, state.isScoping),
                         hand,

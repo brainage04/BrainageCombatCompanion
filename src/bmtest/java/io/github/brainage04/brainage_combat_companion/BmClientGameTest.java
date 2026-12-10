@@ -65,7 +65,7 @@ public final class BmClientGameTest implements FabricClientGameTest {
                         checkMode(context, "26.3", false);
                         server.runOnServer(this::openMatch);
                         context.waitTicks(4);
-                        for (int value : new int[] {0, 1, 2, 0}) {
+                        for (int value : new int[] {0, 1, 0}) {
                             server.runOnServer(mc -> this.reopenForMode(mc, value));
                             context.waitTicks(4);
                             final String mode = BmParityHarnessUtil.modeName(value);
@@ -107,7 +107,7 @@ public final class BmClientGameTest implements FabricClientGameTest {
                                         mc.getCommands()
                                                 .performPrefixedCommand(
                                                         mc.createCommandSourceStack(),
-                                                        "minigames settings classic combat_mode 2"));
+                                                        "minigames settings classic combat_mode 1"));
                         context.waitTicks(3);
                         checkMode(context, "26.3", false);
                         server.runOnServer(

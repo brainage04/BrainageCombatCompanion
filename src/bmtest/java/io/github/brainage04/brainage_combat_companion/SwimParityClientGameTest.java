@@ -42,7 +42,6 @@ public final class SwimParityClientGameTest implements FabricClientGameTest {
                 server -> {
                     try (PrintWriter trace = GameTestUtil.openTrace(context, "legacy-swim.jsonl")) {
                         scenario(context, server, fixture, trace, 1, false);
-                        scenario(context, server, fixture, trace, 2, false);
                         scenario(context, server, fixture, trace, 1, true);
                         scenario(context, server, fixture, trace, 0, false);
                         scenario(context, server, fixture, trace, 1, false);
@@ -153,10 +152,10 @@ public final class SwimParityClientGameTest implements FabricClientGameTest {
                     label + ": the camera dropped to the swimming height: " + row);
             check(
                     Math.abs(client.horizontal() - LEGACY_SPEED) < 0.005,
-                    label + ": sprint-swim speed is not the 1.7/1.8 water speed: " + row);
+                    label + ": sprint-swim speed is not the 1.7 water speed: " + row);
             check(
                     sink.vertical() < -0.07 && sink.vertical() > -0.1,
-                    label + ": sinking is not the 1.7/1.8 rate: " + row);
+                    label + ": sinking is not the 1.7 rate: " + row);
         }
     }
 

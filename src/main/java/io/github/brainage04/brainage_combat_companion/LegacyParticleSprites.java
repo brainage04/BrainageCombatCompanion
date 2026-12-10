@@ -142,7 +142,7 @@ public final class LegacyParticleSprites {
                 },
                 new Pack.Metadata(
                         CompanionPacks.description(
-                                "1.8-style critical hit particles, generated at runtime from the vanilla particle"
+                                "1.7-style critical hit particles, generated at runtime from the vanilla particle"
                                         + " textures already installed in this game; nothing is downloaded."),
                         PackCompatibility.COMPATIBLE,
                         FeatureFlagSet.of(),

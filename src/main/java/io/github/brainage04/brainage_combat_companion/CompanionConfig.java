@@ -11,7 +11,6 @@ import org.slf4j.LoggerFactory;
 
 public final class CompanionConfig {
     private final EnumSet<EnumCosmetic> cosmetics = EnumSet.noneOf(EnumCosmetic.class);
-    private boolean style17;
     private boolean downloadLegacySounds;
     private final Path path;
 
@@ -27,7 +26,6 @@ public final class CompanionConfig {
         final Properties properties = new Properties();
         try (Reader reader = Files.newBufferedReader(this.path)) {
             properties.load(reader);
-            this.style17 = properties.getProperty("style", "1.8").equals("1.7");
             this.downloadLegacySounds =
                     Boolean.parseBoolean(properties.getProperty("downloadLegacySounds", "false"));
             for (EnumCosmetic feature : EnumCosmetic.values()) {
@@ -44,7 +42,6 @@ public final class CompanionConfig {
 
     public void save() {
         final Properties properties = new Properties();
-        properties.setProperty("style", this.style17 ? "1.7" : "1.8");
         properties.setProperty("downloadLegacySounds", Boolean.toString(this.downloadLegacySounds));
         for (EnumCosmetic feature : EnumCosmetic.values()) {
             properties.setProperty(feature.name(), Boolean.toString(this.enabled(feature)));
@@ -72,14 +69,6 @@ public final class CompanionConfig {
         }
     }
 
-    public boolean style17() {
-        return this.style17;
-    }
-
-    public void toggleStyle() {
-        this.style17 = !this.style17;
-    }
-
     public boolean downloadLegacySounds() {
         return this.downloadLegacySounds;
     }
@@ -90,6 +79,5 @@ public final class CompanionConfig {
 
     public void reset() {
         this.cosmetics.clear();
-        this.style17 = false;
     }
 }

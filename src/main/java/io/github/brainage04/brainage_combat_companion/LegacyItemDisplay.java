@@ -2,12 +2,9 @@ package io.github.brainage04.brainage_combat_companion;
 
 import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.resources.model.cuboid.ItemTransform;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
-import org.joml.Vector3f;
 
 public final class LegacyItemDisplay {
     private static final float MODEL_CENTER_OFFSET = 0.5F;
@@ -18,13 +15,7 @@ public final class LegacyItemDisplay {
     private static final float FLAT_PIVOT_X = -0.9375F;
     private static final float FLAT_PIVOT_Y = -0.0625F;
     private static final float FLAT_PIVOT_Z = -0.53125F;
-    private static final int FIRST_PERSON_ROLL_DEGREES = 25;
-    private static final float FIRST_PERSON_TRANSLATE_Y = 0.25F;
-    private static final float FIRST_PERSON_TRANSLATE_Z = 0.125F;
-    private static final float FIRST_PERSON_SCALE = 1.7F;
 
-    private static final ItemTransform FIRST_PERSON_18 = firstPerson(-135);
-    private static final ItemTransform FIRST_PERSON_ROD_18 = firstPerson(45);
     private static final Matrix4fc FLAT_17 =
             new Matrix4f()
                     .translate(MODEL_CENTER_OFFSET, MODEL_CENTER_OFFSET, MODEL_CENTER_OFFSET)
@@ -38,22 +29,11 @@ public final class LegacyItemDisplay {
 
     private LegacyItemDisplay() {}
 
-    private static ItemTransform firstPerson(final float yaw) {
-        return new ItemTransform(
-                new Vector3f(0, yaw, FIRST_PERSON_ROLL_DEGREES),
-                new Vector3f(0, FIRST_PERSON_TRANSLATE_Y, FIRST_PERSON_TRANSLATE_Z),
-                new Vector3f(FIRST_PERSON_SCALE));
-    }
-
-    public static void apply(
-            final ItemStackRenderState state, final ItemStack item, final boolean old) {
+    public static void apply(final ItemStackRenderState state) {
         final boolean flat = !state.usesBlockLight();
-        final ItemTransform transform =
-                old || !flat
-                        ? ItemTransform.NO_TRANSFORM
-                        : item.is(Items.FISHING_ROD) ? FIRST_PERSON_ROD_18 : FIRST_PERSON_18;
         ((StateExtension) state)
-                .brainage_combat_companion$display(transform, old && flat ? FLAT_17 : null);
+                .brainage_combat_companion$display(
+                        ItemTransform.NO_TRANSFORM, flat ? FLAT_17 : null);
     }
 
     public interface StateExtension {

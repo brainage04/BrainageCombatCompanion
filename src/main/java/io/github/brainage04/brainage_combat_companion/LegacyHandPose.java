@@ -18,9 +18,7 @@ import org.joml.Quaternionf;
 public final class LegacyHandPose {
     private static final float EAT_BOB_PERIOD = 4.0F;
     private static final float EAT_BOB_AMPLITUDE = 0.1F;
-    private static final double EAT_BOB_CUTOFF_17 = 0.2D;
-    private static final float EAT_BOB_CUTOFF_18 = 0.8F;
-    private static final double EAT_EASE_EXPONENT = 27.0D;
+    private static final double EAT_BOB_CUTOFF = 0.2D;
     private static final float EAT_TRANSLATE_X = 0.6F;
     private static final float EAT_TRANSLATE_Y = -0.5F;
     private static final int EAT_ROTATE_Y_DEGREES = 90;
@@ -47,9 +45,9 @@ public final class LegacyHandPose {
     private static final float BOW_SHAKE_FREQUENCY = 1.3F;
     private static final float BOW_SHAKE_AMPLITUDE = 0.01F;
     private static final float BOW_PULLBACK_Z = 0.1F;
-    private static final int BOW_17_UNROTATE_Z_DEGREES = 335;
-    private static final int BOW_17_UNROTATE_Y_DEGREES = 50;
-    private static final float BOW_17_PIVOT_Y = 0.5F;
+    private static final int BOW_UNROTATE_Z_DEGREES = 335;
+    private static final int BOW_UNROTATE_Y_DEGREES = 50;
+    private static final float BOW_PIVOT_Y = 0.5F;
     private static final float BOW_STRETCH_Z = 0.2F;
     private static final float SWING_TRANSLATE_X = -0.4F;
     private static final float SWING_TRANSLATE_Y = 0.2F;
@@ -146,7 +144,6 @@ public final class LegacyHandPose {
     public static boolean apply(
             final PoseStack pose,
             final int sign,
-            final boolean style17,
             final UseState use,
             final InteractionHand hand,
             final ItemStack item,
@@ -159,22 +156,13 @@ public final class LegacyHandPose {
         if (animation == null) {
             return false;
         }
-        transform(
-                pose,
-                sign,
-                style17,
-                equip,
-                swing,
-                animation,
-                remainingTicks - partial + 1.0F,
-                duration);
+        transform(pose, sign, equip, swing, animation, remainingTicks - partial + 1.0F, duration);
         return true;
     }
 
     static void transform(
             final PoseStack pose,
             final int sign,
-            final boolean old,
             final float equip,
             final float swing,
             final ItemUseAnimation use,
@@ -189,18 +177,13 @@ public final class LegacyHandPose {
                     Math.abs(
                             Mth.cos(remaining / EAT_BOB_PERIOD * (float) Math.PI)
                                     * EAT_BOB_AMPLITUDE);
-            if (old ? 1.0F - ratio <= EAT_BOB_CUTOFF_17 : ratio >= EAT_BOB_CUTOFF_18) {
+            if (1.0F - ratio <= EAT_BOB_CUTOFF) {
                 bob = 0;
             }
             pose.translate(0, bob, 0);
-            float power;
-            if (old) {
-                power = ratio * ratio * ratio;
-                power = power * power * power;
-                power = power * power * power;
-            } else {
-                power = (float) Math.pow(ratio, EAT_EASE_EXPONENT);
-            }
+            float power = ratio * ratio * ratio;
+            power = power * power * power;
+            power = power * power * power;
             final float amount = 1.0F - power;
             pose.translate(sign * amount * EAT_TRANSLATE_X, amount * EAT_TRANSLATE_Y, 0);
             rotateY(pose, sign * amount * EAT_ROTATE_Y_DEGREES);
@@ -209,7 +192,7 @@ public final class LegacyHandPose {
         }
         pose.translate(sign * BASE_HAND_X, BASE_HAND_Y - equip * EQUIP_DROP_Y, BASE_HAND_Z);
         rotateY(pose, sign * BASE_HAND_YAW_DEGREES);
-        attackRotation(pose, sign, old || use == ItemUseAnimation.NONE ? swing : 0);
+        attackRotation(pose, sign, swing);
         pose.scale(BASE_HAND_SCALE, BASE_HAND_SCALE, BASE_HAND_SCALE);
         if (use == ItemUseAnimation.BLOCK) {
             pose.translate(sign * BLOCK_TRANSLATE_X, BLOCK_TRANSLATE_Y, 0);
@@ -233,17 +216,13 @@ public final class LegacyHandPose {
                         0);
             }
             pose.translate(0, 0, draw * BOW_PULLBACK_Z);
-            if (old) {
-                rotateZ(pose, sign * -BOW_17_UNROTATE_Z_DEGREES);
-                rotateY(pose, sign * -BOW_17_UNROTATE_Y_DEGREES);
-                pose.translate(0, BOW_17_PIVOT_Y, 0);
-            }
+            rotateZ(pose, sign * -BOW_UNROTATE_Z_DEGREES);
+            rotateY(pose, sign * -BOW_UNROTATE_Y_DEGREES);
+            pose.translate(0, BOW_PIVOT_Y, 0);
             pose.scale(1, 1, 1 + draw * BOW_STRETCH_Z);
-            if (old) {
-                pose.translate(0, -BOW_17_PIVOT_Y, 0);
-                rotateY(pose, sign * BOW_17_UNROTATE_Y_DEGREES);
-                rotateZ(pose, sign * BOW_17_UNROTATE_Z_DEGREES);
-            }
+            pose.translate(0, -BOW_PIVOT_Y, 0);
+            rotateY(pose, sign * BOW_UNROTATE_Y_DEGREES);
+            rotateZ(pose, sign * BOW_UNROTATE_Z_DEGREES);
         }
     }
 

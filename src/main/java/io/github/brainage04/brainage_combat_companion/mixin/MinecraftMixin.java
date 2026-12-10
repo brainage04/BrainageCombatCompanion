@@ -97,7 +97,7 @@ abstract class MinecraftMixin {
                                     "Lnet/minecraft/client/multiplayer/MultiPlayerGameMode;isDestroying()Z"))
     private boolean companion$useWhileMining(
             final MultiPlayerGameMode gameMode, final Operation<Boolean> original) {
-        return original.call(gameMode) && !CombatCompanion.POLICY.legacy17();
+        return original.call(gameMode) && !CombatCompanion.POLICY.legacy();
     }
 
     @WrapOperation(
@@ -108,7 +108,7 @@ abstract class MinecraftMixin {
                             target = "Lnet/minecraft/client/player/LocalPlayer;isUsingItem()Z"))
     private boolean companion$mineWhileUsing(
             final LocalPlayer player, final Operation<Boolean> original) {
-        return original.call(player) && !CombatCompanion.POLICY.legacy17();
+        return original.call(player) && !CombatCompanion.POLICY.legacy();
     }
 
     // continueDestroyBlock ignores isDestroying on same pos (MultiPlayerGameMode.java:252).
@@ -125,7 +125,7 @@ abstract class MinecraftMixin {
             final Direction direction,
             final Operation<Boolean> original) {
         final LocalPlayer player = ((Minecraft) (Object) this).player;
-        if (CombatCompanion.POLICY.legacy17()
+        if (CombatCompanion.POLICY.legacy()
                 && player != null
                 && player.isUsingItem()
                 && !gameMode.isDestroying()

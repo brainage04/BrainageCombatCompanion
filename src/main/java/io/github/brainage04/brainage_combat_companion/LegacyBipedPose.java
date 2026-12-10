@@ -20,7 +20,6 @@ public final class LegacyBipedPose {
     private static final float HELD_ARM_SWING_DAMPING = 0.5F;
     private static final int HELD_ARM_PITCH_DIVISOR = 10;
     private static final int BLOCKING_ARM_PITCH_MULTIPLIER = 3;
-    private static final float BLOCKING_ARM_YAW_RADIANS = -0.5235988F;
     private static final double ATTACK_SWING_PRIMARY_PITCH = 1.2D;
     private static final float ATTACK_SWING_ROLL = -0.4F;
     private static final float CROUCH_BODY_PITCH = 0.5F;
@@ -38,8 +37,7 @@ public final class LegacyBipedPose {
 
     private LegacyBipedPose() {}
 
-    public static void apply(
-            final HumanoidModel<?> model, final HumanoidRenderState state, final boolean old) {
+    public static void apply(final HumanoidModel<?> model, final HumanoidRenderState state) {
         final boolean left = state.mainArm == HumanoidArm.LEFT;
         final int sign = left ? -1 : 1;
         final ModelPart main = left ? model.leftArm : model.rightArm;
@@ -92,9 +90,6 @@ public final class LegacyBipedPose {
                             - (float) Math.PI
                                     / HELD_ARM_PITCH_DIVISOR
                                     * (blocking ? BLOCKING_ARM_PITCH_MULTIPLIER : 1);
-        }
-        if (blocking && !old) {
-            main.yRot = sign * BLOCKING_ARM_YAW_RADIANS;
         }
         final float swing = state.swingAnimation;
         final float body = LegacyMath.sin(Mth.sqrt(swing) * (float) Math.PI * 2) * 0.2F * sign;

@@ -94,9 +94,7 @@ abstract class PlayerMixin {
         return this.brainage_combat_companion$localLegacy()
                 ? damage
                         + LegacyAttack.damageBonus(
-                                player.getMainHandItem(),
-                                target instanceof LivingEntity,
-                                CombatCompanion.POLICY.mode().equals("1.7"))
+                                player.getMainHandItem(), target instanceof LivingEntity)
                 : original.call(player, target, damage, source);
     }
 
@@ -114,9 +112,7 @@ abstract class PlayerMixin {
             final Operation<Float> original) {
         return this.brainage_combat_companion$localLegacy()
                 ? LegacyAttack.knockbackBonus(
-                        player.getMainHandItem(),
-                        target instanceof LivingEntity,
-                        CombatCompanion.POLICY.mode().equals("1.7"))
+                        player.getMainHandItem(), target instanceof LivingEntity)
                 : original.call(player, target, source);
     }
 

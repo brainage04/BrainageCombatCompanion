@@ -13,8 +13,8 @@ import org.jetbrains.annotations.Nullable;
 enum BmParityHarnessUtil {
     ;
 
-    static final int[] ALL_MODES = {1, 2, 0, -1};
-    static final int[] AGREED_MODES = {1, 2, 0};
+    static final int[] ALL_MODES = {1, 0, -1};
+    static final int[] AGREED_MODES = {1, 0};
 
     @FunctionalInterface
     interface IParityModeConsumer {
@@ -28,11 +28,11 @@ enum BmParityHarnessUtil {
     }
 
     static @NotNull String modeName(final int mode) {
-        return mode == 1 ? "1.8" : mode == 2 ? "1.7" : mode == 0 ? "26.3" : "unknown";
+        return mode == 1 ? "1.7" : mode == 0 ? "26.3" : "unknown";
     }
 
     static boolean isLegacy(final int mode) {
-        return mode == 1 || mode == 2;
+        return mode == 1;
     }
 
     static void switchMode(

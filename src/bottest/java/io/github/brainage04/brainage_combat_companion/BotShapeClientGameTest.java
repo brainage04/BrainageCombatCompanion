@@ -9,16 +9,16 @@ import io.github.brainage04.skyport_minigames.SkyportMinigames;
 import io.github.brainage04.skyport_minigames.api.MatchBots;
 import io.github.brainage04.skyport_minigames.fabric.CombatShapeSync;
 import io.github.brainage04.skyport_minigames.fabric.CombatTrackingSync;
-import io.github.brainage04.skyport_minigames.game.CombatMode;
+import io.github.brainage04.skyport_minigames.game.EnumCombatMode;
 import io.github.brainage04.skyport_minigames.game.GameSetting;
 import io.github.brainage04.skyport_minigames.game.GameSettings;
+import io.github.brainage04.skyport_minigames.game.IMinigame;
 import io.github.brainage04.skyport_minigames.game.Match;
 import io.github.brainage04.skyport_minigames.game.MatchException;
 import io.github.brainage04.skyport_minigames.game.MatchManager;
-import io.github.brainage04.skyport_minigames.game.Minigame;
 import io.github.brainage04.skyport_minigames.game.TeamLayout;
-import io.github.brainage04.skyport_minigames.game.arena.Arena;
 import io.github.brainage04.skyport_minigames.game.arena.BoxArena;
+import io.github.brainage04.skyport_minigames.game.arena.IArena;
 import io.github.brainage04.sparringbots.bot.BotManager;
 import io.github.brainage04.sparringbots.bot.SparringBot;
 import io.github.brainage04.sparringbots.bot.SparringBotPlayer;
@@ -103,19 +103,16 @@ public final class BotShapeClientGameTest implements FabricClientGameTest {
                                 });
                         final int botId = server.computeOnServer(mc -> this.bot.player().getId());
                         context.waitFor(client -> client.level.getEntity(botId) != null);
-                        for (CombatMode mode :
-                                new CombatMode[] {CombatMode.V1_7, CombatMode.V1_8}) {
-                            server.runOnServer(mc -> this.match.setCombatMode(mode));
-                            context.waitFor(
-                                    client -> CombatCompanion.POLICY.mode().equals(mode.id()));
-                            context.getInput().releaseKey(options -> options.keyShift);
-                            context.waitTick();
-                            context.getInput().holdKey(options -> options.keyShift);
-                            this.position(server);
-                            context.waitTicks(20);
-                            this.observe(context, server, trace, mode, true);
-                            this.attack(context, server, trace, mode);
-                        }
+                        final EnumCombatMode mode = EnumCombatMode.V1_7;
+                        server.runOnServer(mc -> this.match.setCombatMode(mode));
+                        context.waitFor(client -> CombatCompanion.POLICY.mode().equals(mode.id()));
+                        context.getInput().releaseKey(options -> options.keyShift);
+                        context.waitTick();
+                        context.getInput().holdKey(options -> options.keyShift);
+                        this.position(server);
+                        context.waitTicks(20);
+                        this.observe(context, server, trace, mode, true);
+                        this.attack(context, server, trace, mode);
                         try (var peer = UnmoddedShapePeer.start(context, server, root)) {
                             server.runOnServer(
                                     mc -> {
@@ -131,14 +128,14 @@ public final class BotShapeClientGameTest implements FabricClientGameTest {
                                         } catch (MatchException exception) {
                                             throw new AssertionError(exception);
                                         }
-                                        this.match.setCombatMode(CombatMode.V1_7);
+                                        this.match.setCombatMode(EnumCombatMode.V1_7);
                                     });
                             context.waitTicks(20);
                             this.fallbackClientShape = peer.crouch(context);
                             context.waitFor(client -> CombatCompanion.POLICY.mode().equals("1.7"));
                             this.position(server);
                             context.waitTicks(20);
-                            this.observe(context, server, trace, CombatMode.V1_7, false);
+                            this.observe(context, server, trace, EnumCombatMode.V1_7, false);
                         }
                         if (this.differences != 0) {
                             throw new AssertionError(
@@ -186,7 +183,7 @@ public final class BotShapeClientGameTest implements FabricClientGameTest {
             final ClientGameTestContext context,
             final TestDedicatedServerContext server,
             final PrintWriter trace,
-            final CombatMode mode,
+            final EnumCombatMode mode,
             final boolean legacy) {
         final int id = server.computeOnServer(mc -> this.bot.player().getId());
         context.runOnClient(client -> PacketAudit.TRACKING.clear());
@@ -272,12 +269,7 @@ public final class BotShapeClientGameTest implements FabricClientGameTest {
                                     .anyMatch(payload -> payload.entityId() == id));
                     final double expected =
                             legacy
-                                    ? (mode == CombatMode.V1_7
-                                                    ? Math.ceil(
-                                                            row.get("sourceX").getAsDouble() * 32)
-                                                    : Math.floor(
-                                                            row.get("sourceX").getAsDouble() * 32))
-                                            / 32
+                                    ? Math.ceil(row.get("sourceX").getAsDouble() * 32) / 32
                                     : row.get("sourceX").getAsDouble();
                     row.addProperty("expectedX", expected);
                     row.addProperty("observedX", remote.getX());
@@ -292,19 +284,14 @@ public final class BotShapeClientGameTest implements FabricClientGameTest {
                                     && row.get("receivedHistoricalTracking").getAsBoolean()
                                             == legacy
                                     && row.get("simulationTicks").getAsInt() > 0
-                                    && shape(row.getAsJsonObject("bot"), legacy, mode)
+                                    && shape(row.getAsJsonObject("bot"), legacy)
                                     && shape(
                                             row.getAsJsonObject("insideActualBotSimulation"),
-                                            legacy,
-                                            mode)
-                                    && shape(row.getAsJsonObject("human"), legacy, mode)
-                                    && shape(row.getAsJsonObject("companionHuman"), legacy, mode)
-                                    && (legacy
-                                            || shape(
-                                                    row.getAsJsonObject("nativeClient"),
-                                                    false,
-                                                    mode))
-                                    && shape(row.getAsJsonObject("remoteClient"), legacy, mode)
+                                            legacy)
+                                    && shape(row.getAsJsonObject("human"), legacy)
+                                    && shape(row.getAsJsonObject("companionHuman"), legacy)
+                                    && (legacy || shape(row.getAsJsonObject("nativeClient"), false))
+                                    && shape(row.getAsJsonObject("remoteClient"), legacy)
                                     && Math.abs(remote.getX() - expected)
                                             < (legacy ? 0.000001 : 1.0 / 4096);
                     row.addProperty("matches", matches);
@@ -320,7 +307,7 @@ public final class BotShapeClientGameTest implements FabricClientGameTest {
             final ClientGameTestContext context,
             final TestDedicatedServerContext server,
             final PrintWriter trace,
-            final CombatMode mode) {
+            final EnumCombatMode mode) {
         this.position(server);
         context.waitTicks(12);
         final int id = server.computeOnServer(mc -> this.bot.player().getId());
@@ -363,18 +350,14 @@ public final class BotShapeClientGameTest implements FabricClientGameTest {
         trace.flush();
     }
 
-    private static boolean shape(
-            final JsonObject value, final boolean legacy, final CombatMode mode) {
+    private static boolean shape(final JsonObject value, final boolean legacy) {
         if (value == null) {
             return false;
         }
         return value.get("pose").getAsString().equals(Pose.CROUCHING.name())
                 && Math.abs(value.get("height").getAsDouble() - (legacy ? 1.8 : 1.5)) < 0.000001
                 && Math.abs(value.get("eye").getAsDouble() - (legacy ? 1.54 : 1.27)) < 0.000001
-                && Math.abs(
-                                value.get("step").getAsDouble()
-                                        - (legacy && mode == CombatMode.V1_7 ? 0.5 : 0.6))
-                        < 0.000001;
+                && Math.abs(value.get("step").getAsDouble() - (legacy ? 0.5 : 0.6)) < 0.000001;
     }
 
     private static boolean hasChannels(final ServerPlayer player) {
@@ -396,15 +379,15 @@ public final class BotShapeClientGameTest implements FabricClientGameTest {
                             TeamLayout.parse("ffa").orElseThrow(),
                             GAME.defaultKit(),
                             (ignored, settings) -> GAME.openArena(server, settings));
-            this.match.setCombatMode(CombatMode.V1_7);
+            this.match.setCombatMode(EnumCombatMode.V1_7);
             MatchManager.join(server.getPlayerList().getPlayer(this.human), this.match, 0);
         } catch (MatchException exception) {
             throw new AssertionError(exception);
         }
     }
 
-    private static final Minigame GAME =
-            new Minigame() {
+    private static final IMinigame GAME =
+            new IMinigame() {
                 @Override
                 public String id() {
                     return "bot_shape_parity_test";
@@ -450,7 +433,7 @@ public final class BotShapeClientGameTest implements FabricClientGameTest {
                 }
 
                 @Override
-                public Arena openArena(final MinecraftServer server, final GameSettings settings)
+                public IArena openArena(final MinecraftServer server, final GameSettings settings)
                         throws MatchException {
                     return BoxArena.open(
                             server.overworld(), 21, Blocks.SMOOTH_STONE.defaultBlockState());

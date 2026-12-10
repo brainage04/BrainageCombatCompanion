@@ -23,24 +23,22 @@ class LegacySwimPolicyTest {
         assertFalse(policy.legacySwimming(), "no agreement: native swimming");
         policy.receive(state("26.3"));
         assertFalse(policy.legacySwimming(), "26.3 swims the modern way");
-        for (String mode : new String[] {"1.8", "1.7"}) {
-            policy.receive(state(mode));
-            assertTrue(policy.legacySwimming(), mode + " default: no swim pose");
-            assertFalse(policy.modernSwimming());
-            policy.receive(new CombatSwimPayload(true));
-            assertFalse(policy.legacySwimming(), mode + " with legacy_modern_swimming");
-            assertTrue(policy.modernSwimming());
-            policy.receive(new CombatSwimPayload(false));
-            assertTrue(policy.legacySwimming());
-        }
+        policy.receive(state("1.7"));
+        assertTrue(policy.legacySwimming(), "1.7 default: no swim pose");
+        assertFalse(policy.modernSwimming());
+        policy.receive(new CombatSwimPayload(true));
+        assertFalse(policy.legacySwimming(), "1.7 with legacy_modern_swimming");
+        assertTrue(policy.modernSwimming());
+        policy.receive(new CombatSwimPayload(false));
+        assertTrue(policy.legacySwimming());
     }
 
     @Test
     void theSwimChoiceBelongsToTheStateItFollowed() {
         final CombatPolicy policy = new CombatPolicy();
-        policy.receive(state("1.8"));
+        policy.receive(state("1.7"));
         policy.receive(new CombatSwimPayload(true));
-        policy.receive(state("1.8"));
+        policy.receive(state("1.7"));
         assertTrue(policy.legacySwimming(), "a new state forgets the previous swim choice");
         policy.receive(new CombatSwimPayload(true));
         policy.receive(state("26.3"));
@@ -49,7 +47,7 @@ class LegacySwimPolicyTest {
         policy.receive(new CombatSwimPayload(true));
         policy.reset();
         assertFalse(policy.modernSwimming());
-        policy.receive(state("1.8"));
+        policy.receive(state("1.7"));
         assertTrue(policy.legacySwimming(), "a reconnect starts from the ban");
     }
 
@@ -57,7 +55,7 @@ class LegacySwimPolicyTest {
     void aSwimChoiceWithoutALegacyStateOrFromAnotherProtocolChangesNothing() {
         final CombatPolicy policy = new CombatPolicy();
         policy.receive(new CombatSwimPayload(true));
-        policy.receive(state("1.8"));
+        policy.receive(state("1.7"));
         assertTrue(policy.legacySwimming(), "a swim packet before any state is ignored");
         policy.receive(new CombatSwimPayload(CombatProtocol.VERSION + 1, true));
         assertTrue(policy.legacySwimming(), "another protocol never lifts the ban");

@@ -15,8 +15,7 @@ abstract class HumanoidModelMixin {
     @Inject(method = "setupAnim", at = @At("TAIL"))
     private void companion$poses(final HumanoidRenderState state, final CallbackInfo ci) {
         if (state instanceof AvatarRenderState && CombatCompanion.legacyModelAnimations()) {
-            LegacyBipedPose.apply(
-                    (HumanoidModel<?>) (Object) this, state, CombatCompanion.style17());
+            LegacyBipedPose.apply((HumanoidModel<?>) (Object) this, state);
         }
     }
 }

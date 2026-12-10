@@ -51,7 +51,7 @@ public final class LegacyParticleClientGameTest implements FabricClientGameTest 
                                                         3);
                                             }
                                         }
-                                        for (String mode : new String[] {"1.8", "1.7", "26.3"}) {
+                                        for (String mode : new String[] {"1.7", "26.3"}) {
                                             CombatCompanion.POLICY.reset();
                                             CombatCompanion.CONFIG.reset();
                                             final boolean legacy = !mode.equals("26.3");
@@ -60,15 +60,12 @@ public final class LegacyParticleClientGameTest implements FabricClientGameTest 
                                                     CombatCompanion.CONFIG.toggle(feature);
                                                 }
                                             }
-                                            if (mode.equals("1.7")) {
-                                                CombatCompanion.CONFIG.toggleStyle();
-                                            }
                                             for (boolean enchanted : new boolean[] {false, true}) {
                                                 for (boolean ground : new boolean[] {false, true}) {
                                                     double x = floor.getX() + 0.5;
                                                     final double bottom = floor.getY() + 1.0;
                                                     final double yOffset =
-                                                            mode.equals("1.7") ? (double) 0.1F : 0;
+                                                            legacy ? (double) 0.1F : 0;
                                                     double y =
                                                             bottom
                                                                     + yOffset
@@ -291,11 +288,11 @@ public final class LegacyParticleClientGameTest implements FabricClientGameTest 
                             }
                             previousBottom = button.getY() + button.getHeight();
                         }
-                        if (checked != 12) {
+                        if (checked != 11) {
                             throw new AssertionError(
                                     "The fit guard checked "
                                             + checked
-                                            + " setting rows, expected 12");
+                                            + " setting rows, expected 11");
                         }
                         final Button done =
                                 (Button)

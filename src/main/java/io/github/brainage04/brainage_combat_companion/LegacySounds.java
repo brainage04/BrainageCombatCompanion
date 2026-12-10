@@ -108,7 +108,7 @@ public final class LegacySounds {
                             },
                             new Pack.Metadata(
                                     CompanionPacks.description(
-                                            "1.8-style combat sounds (hurt, throw and pickup) from Mojang's own"
+                                            "1.7-style combat sounds (hurt, throw and pickup) from Mojang's own"
                                                     + " audio, downloaded and cached on this computer at runtime."),
                                     PackCompatibility.COMPATIBLE,
                                     FeatureFlagSet.of(),

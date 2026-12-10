@@ -46,9 +46,6 @@ public final class UseWhileMiningClientGameTest implements FabricClientGameTest 
                     agree(context, "26.3", false, false);
                     probe(context, server, "26.3", false);
                     hitWhileEating(context, server, "26.3", false);
-                    agree(context, "1.8", true, true);
-                    probe(context, server, "1.8", false);
-                    hitWhileEating(context, server, "1.8", false);
                     agree(context, "1.7", true, true);
                     hitWhileEating(context, server, "1.7", true);
                     probe(context, server, "1.7", true);
@@ -56,16 +53,15 @@ public final class UseWhileMiningClientGameTest implements FabricClientGameTest 
                             client -> {
                                 CombatCompanion.POLICY.reset();
                                 CombatCompanion.CONFIG.reset();
-                                if (!CombatCompanion.CONFIG.style17()) {
-                                    CombatCompanion.CONFIG.toggleStyle();
-                                }
+                                CombatCompanion.CONFIG.toggle(EnumCosmetic.BLOCK_HIT);
                             });
                     check(
                             context.computeOnClient(
                                     client ->
                                             !CombatCompanion.POLICY.agreed()
-                                                    && CombatCompanion.CONFIG.style17()),
-                            "The unagreed probe lost the local 1.7 style");
+                                                    && CombatCompanion.enabled(
+                                                            EnumCosmetic.BLOCK_HIT)),
+                            "The unagreed probe lost the local cosmetic state");
                     probe(context, server, "no agreement, local 1.7", false);
                     hitWhileEating(context, server, "no agreement, local 1.7", false);
                     context.runOnClient(client -> CombatCompanion.CONFIG.reset());

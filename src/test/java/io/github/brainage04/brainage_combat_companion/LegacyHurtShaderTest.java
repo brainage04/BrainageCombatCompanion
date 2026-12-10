@@ -44,7 +44,7 @@ class LegacyHurtShaderTest {
             final String source = new String(input.readAllBytes(), StandardCharsets.UTF_8);
             assertTrue(
                     source.contains(LegacyHurtShader.NATIVE),
-                    "The 1.8 hurt-tint patch no longer matches the installed entity shader");
+                    "The legacy hurt-tint patch no longer matches the installed entity shader");
         }
     }
 }

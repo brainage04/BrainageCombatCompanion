@@ -1,12 +1,8 @@
 package io.github.brainage04.brainage_combat_companion;
 
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySelector;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
@@ -26,18 +22,15 @@ public final class LegacyPicking {
     private LegacyPicking() {}
 
     public static HitResult pick(
-            final LocalPlayer player,
-            final Entity camera,
-            final float partial,
-            final boolean style17) {
+            final LocalPlayer player, final Entity camera, final float partial) {
         final boolean creative = player.isCreative();
         final double blockRange = creative ? 5.0 : 4.5;
-        final double entityRange = creative ? 6.0 : style17 ? 3.0 : blockRange;
+        final double entityRange = creative ? 6.0 : 3.0;
         final Vec3 from = camera.getEyePosition(partial);
-        final Vec3 direction = look(camera, partial, style17);
+        final Vec3 direction = look(camera, partial);
         final Vec3 blockDisplacement = direction.scale(blockRange);
         final Vec3 blockEnd = from.add(blockDisplacement);
-        final var block =
+        final BlockHitResult block =
                 camera.level()
                         .clip(
                                 new ClipContext(
@@ -51,9 +44,8 @@ public final class LegacyPicking {
         double closest = blockDistance;
         Entity selected = null;
         Vec3 intersection = null;
-        final Vec3 displacement =
-                entityRange == blockRange ? blockDisplacement : direction.scale(entityRange);
-        final Vec3 to = entityRange == blockRange ? blockEnd : from.add(displacement);
+        final Vec3 displacement = direction.scale(entityRange);
+        final Vec3 to = from.add(displacement);
         final AABB scan = camera.getBoundingBox().expandTowards(displacement).inflate(1.0);
         for (Entity candidate :
                 camera.level().getEntities(camera, scan, EntitySelector.CAN_BE_PICKED)) {
@@ -82,27 +74,14 @@ public final class LegacyPicking {
                 }
             }
         }
-        if (selected != null
-                && !style17
-                && !creative
-                && distance(from, intersection) > Player.DEFAULT_ENTITY_INTERACTION_RANGE) {
-            return BlockHitResult.miss(
-                    intersection,
-                    Direction.getApproximateNearest(direction.x, direction.y, direction.z),
-                    BlockPos.containing(intersection));
-        }
         return selected != null && (closest < blockDistance || !hasBlock)
                 ? new EntityHitResult(selected, intersection)
                 : block;
     }
 
-    private static Vec3 look(final Entity camera, final float partial, final boolean style17) {
+    private static Vec3 look(final Entity camera, final float partial) {
         float yaw = camera.getYRot();
-        float oldYaw = camera.yRotO;
-        if (!style17 && camera instanceof LivingEntity living) {
-            yaw = living.yHeadRot;
-            oldYaw = living.yHeadRotO;
-        }
+        final float oldYaw = camera.yRotO;
         float pitch = camera.getXRot();
         if (partial != 1.0F) {
             pitch = camera.xRotO + (pitch - camera.xRotO) * partial;

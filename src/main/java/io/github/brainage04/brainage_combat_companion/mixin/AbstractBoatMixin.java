@@ -1,7 +1,7 @@
 package io.github.brainage04.brainage_combat_companion.mixin;
 
+import io.github.brainage04.brainage_combat.protocol.RaceBoatCollision;
 import io.github.brainage04.brainage_combat_companion.BoatDropSpeed;
-import io.github.brainage04.brainage_combat_companion.RaceBoatCollision;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
 import org.spongepowered.asm.mixin.Mixin;

@@ -9,7 +9,7 @@ public interface LegacySneakEyeExtension {
     static boolean brainage_combat_companion$enabled(Entity entity) {
         return entity instanceof LocalPlayer player
                 && LegacySneakShape.enabled(player)
-                && CombatCompanion.POLICY.mode().equals("1.7")
+                && CombatCompanion.POLICY.legacy()
                 && !player.isPassenger()
                 && !player.isSleeping();
     }

@@ -14,22 +14,16 @@ public final class LegacyAttack {
 
     private LegacyAttack() {}
 
-    public static float damageBonus(
-            final ItemStack stack, final boolean living, final boolean style17) {
-        return style17 && !living
-                ? 0.0F
-                : level(stack, Enchantments.SHARPNESS) * SHARPNESS_BONUS_PER_LEVEL;
+    public static float damageBonus(final ItemStack stack, final boolean living) {
+        return !living ? 0.0F : level(stack, Enchantments.SHARPNESS) * SHARPNESS_BONUS_PER_LEVEL;
     }
 
-    public static float knockbackBonus(
-            final ItemStack stack, final boolean living, final boolean style17) {
-        return style17 && !living
-                ? 0.0F
-                : level(stack, Enchantments.KNOCKBACK) * KNOCKBACK_BONUS_PER_LEVEL;
+    public static float knockbackBonus(final ItemStack stack, final boolean living) {
+        return !living ? 0.0F : level(stack, Enchantments.KNOCKBACK) * KNOCKBACK_BONUS_PER_LEVEL;
     }
 
     private static int level(final ItemStack stack, final ResourceKey<Enchantment> key) {
-        final var enchantments =
+        final ItemEnchantments enchantments =
                 stack.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY);
         for (Holder<Enchantment> enchantment : enchantments.keySet()) {
             if (enchantment.is(key)) {
