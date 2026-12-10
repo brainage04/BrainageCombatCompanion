@@ -6,9 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import io.github.brainage04.brainage_combat.protocol.CombatProtocol;
 import io.github.brainage04.brainage_combat.protocol.CombatShapePayload;
 import io.github.brainage04.brainage_combat.protocol.LegacyPlayerShape;
-import io.netty.buffer.Unpooled;
-import net.minecraft.core.RegistryAccess;
-import net.minecraft.network.RegistryFriendlyByteBuf;
 import org.junit.jupiter.api.Test;
 
 class CombatShapePayloadTest {
@@ -30,16 +27,10 @@ class CombatShapePayloadTest {
     }
 
     private static void roundTrip(final int[] ids) {
-        final var payload = new CombatShapePayload(CombatProtocol.VERSION, ids);
-        final var buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), RegistryAccess.EMPTY);
-        try {
-            CombatShapePayload.CODEC.encode(buffer, payload);
-            final var decoded = CombatShapePayload.CODEC.decode(buffer);
-            assertEquals(payload.version(), decoded.version());
-            assertArrayEquals(ids, decoded.entityIds());
-            assertEquals(0, buffer.readableBytes());
-        } finally {
-            buffer.release();
-        }
+        final CombatShapePayload payload = new CombatShapePayload(CombatProtocol.VERSION, ids);
+        final CombatShapePayload decoded =
+                PayloadTestUtil.roundTrip(CombatShapePayload.CODEC, payload);
+        assertEquals(payload.version(), decoded.version());
+        assertArrayEquals(ids, decoded.entityIds());
     }
 }

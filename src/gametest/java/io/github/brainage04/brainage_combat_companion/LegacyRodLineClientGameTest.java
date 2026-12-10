@@ -1,6 +1,7 @@
 package io.github.brainage04.brainage_combat_companion;
 
-import com.google.gson.JsonArray;
+import static io.github.brainage04.brainage_combat_companion.GameTestUtil.vector;
+
 import com.google.gson.JsonObject;
 import com.mojang.authlib.GameProfile;
 import io.github.brainage04.brainage_combat_companion.testmixin.SwingFieldsAccessMixin;
@@ -222,13 +223,5 @@ public final class LegacyRodLineClientGameTest implements FabricClientGameTest {
     private static float cosine(final float angle) {
         return (float)
                 Math.sin(((int) (angle * 10430.378F + 16384.0F) & 65535) * Math.PI * 2 / 65536);
-    }
-
-    private static JsonArray vector(final Vec3 value) {
-        final var result = new JsonArray();
-        result.add(value.x);
-        result.add(value.y);
-        result.add(value.z);
-        return result;
     }
 }

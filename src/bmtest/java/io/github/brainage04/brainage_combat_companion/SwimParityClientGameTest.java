@@ -1,5 +1,7 @@
 package io.github.brainage04.brainage_combat_companion;
 
+import static io.github.brainage04.brainage_combat_companion.GameTestUtil.check;
+
 import com.google.gson.JsonObject;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
 import java.io.IOException;
@@ -38,14 +40,7 @@ public final class SwimParityClientGameTest implements FabricClientGameTest {
                 CosmeticOnlyClientGameTest.localServerProperties(),
                 "Legacy swimming",
                 server -> {
-                    final var evidence =
-                            context.computeOnClient(
-                                    client ->
-                                            client.gameDirectory
-                                                    .toPath()
-                                                    .resolve("legacy-swim.jsonl"));
-                    try (var trace =
-                            new PrintWriter(java.nio.file.Files.newBufferedWriter(evidence))) {
+                    try (PrintWriter trace = GameTestUtil.openTrace(context, "legacy-swim.jsonl")) {
                         scenario(context, server, fixture, trace, 1, false);
                         scenario(context, server, fixture, trace, 2, false);
                         scenario(context, server, fixture, trace, 1, true);
@@ -74,7 +69,7 @@ public final class SwimParityClientGameTest implements FabricClientGameTest {
             final PrintWriter trace,
             final int mode,
             final boolean modernSwimmingRule) {
-        final String name = mode == 1 ? "1.8" : mode == 2 ? "1.7" : "26.3";
+        final String name = BmParityHarnessUtil.modeName(mode);
         final boolean legacy = mode != 0;
         final boolean swims = !legacy || modernSwimmingRule;
         final String label = name + (modernSwimmingRule ? " + legacy_modern_swimming" : "");
@@ -214,11 +209,5 @@ public final class SwimParityClientGameTest implements FabricClientGameTest {
 
     private static void command(final MinecraftServer server, final String command) {
         server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), command);
-    }
-
-    private static void check(final boolean condition, final String message) {
-        if (!condition) {
-            throw new AssertionError(message);
-        }
     }
 }

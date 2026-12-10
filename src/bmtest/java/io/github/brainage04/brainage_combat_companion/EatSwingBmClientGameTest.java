@@ -1,5 +1,7 @@
 package io.github.brainage04.brainage_combat_companion;
 
+import static io.github.brainage04.brainage_combat_companion.GameTestUtil.check;
+
 import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
 import io.github.brainage04.skyport_minigames.anticheat.Heuristics;
 import io.github.brainage04.skyport_minigames.game.Match;
@@ -246,9 +248,5 @@ public final class EatSwingBmClientGameTest implements FabricClientGameTest {
         context.getInput().releaseKey(options -> options.keyUse);
         context.getInput().releaseKey(options -> options.keyAttack);
         context.waitTicks(6);
-    }
-
-    private static void check(final boolean condition, final String message) {
-        CosmeticOnlyClientGameTest.check(condition, message);
     }
 }

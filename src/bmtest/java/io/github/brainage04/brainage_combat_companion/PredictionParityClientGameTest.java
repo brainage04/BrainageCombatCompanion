@@ -1,11 +1,9 @@
 package io.github.brainage04.brainage_combat_companion;
 
-import com.google.gson.JsonArray;
+import static io.github.brainage04.brainage_combat_companion.GameTestUtil.vector;
+
 import com.google.gson.JsonObject;
-import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
-import java.io.IOException;
 import java.io.PrintWriter;
-import java.io.UncheckedIOException;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
@@ -40,62 +38,28 @@ public final class PredictionParityClientGameTest implements FabricClientGameTes
 
     @Override
     public void runTest(final ClientGameTestContext context) {
-        final var fixture = new BmClientGameTest();
-        ClientGameTestServers.withDedicatedServer(
+        BmParityHarnessUtil.runModes(
                 context,
-                CosmeticOnlyClientGameTest.localServerProperties(),
                 "Legacy attack prediction",
-                server -> {
-                    server.runOnServer(fixture::openMatch);
-                    final var evidence =
-                            context.computeOnClient(
-                                    client ->
-                                            client.gameDirectory
-                                                    .toPath()
-                                                    .resolve("legacy-prediction.jsonl"));
-                    try (var trace =
-                            new PrintWriter(java.nio.file.Files.newBufferedWriter(evidence))) {
-                        for (int mode : new int[] {1, 2, 0, -1}) {
-                            final String name =
-                                    mode == 1
-                                            ? "1.8"
-                                            : mode == 2 ? "1.7" : mode == 0 ? "26.3" : "unknown";
-                            if (mode >= 0) {
-                                server.runOnServer(mc -> fixture.reopenForMode(mc, mode));
-                                context.waitFor(
-                                        client -> CombatCompanion.POLICY.mode().equals(name));
-                            } else {
-                                context.runOnClient(client -> CombatCompanion.POLICY.reset());
-                            }
-                            final int targetId =
-                                    server.computeOnServer(
-                                            mc ->
-                                                    mc.getPlayerList().getPlayers().stream()
-                                                            .filter(
-                                                                    player ->
-                                                                            player.getGameProfile()
-                                                                                    .name()
-                                                                                    .equals(
-                                                                                            "cc_opponent"))
-                                                            .findFirst()
-                                                            .orElseThrow()
-                                                            .getId());
-                            context.waitFor(client -> client.level.getEntity(targetId) != null);
-                            for (Scenario scenario : SCENARIOS) {
-                                observe(
-                                        context,
-                                        server,
-                                        trace,
-                                        name,
-                                        mode == 1 || mode == 2,
-                                        targetId,
-                                        scenario);
-                            }
-                        }
-                    } catch (IOException failure) {
-                        throw new UncheckedIOException(failure);
-                    } finally {
-                        server.runOnServer(fixture::closeMatch);
+                "legacy-prediction.jsonl",
+                BmParityHarnessUtil.ALL_MODES,
+                null,
+                (server, fixture, trace, mode, name, legacy) -> {
+                    final int targetId =
+                            server.computeOnServer(
+                                    mc ->
+                                            mc.getPlayerList().getPlayers().stream()
+                                                    .filter(
+                                                            player ->
+                                                                    player.getGameProfile()
+                                                                            .name()
+                                                                            .equals("cc_opponent"))
+                                                    .findFirst()
+                                                    .orElseThrow()
+                                                    .getId());
+                    context.waitFor(client -> client.level.getEntity(targetId) != null);
+                    for (final Scenario scenario : SCENARIOS) {
+                        observe(context, server, trace, name, legacy, targetId, scenario);
                     }
                 });
     }
@@ -198,13 +162,5 @@ public final class PredictionParityClientGameTest implements FabricClientGameTes
         if (!row.get("matches").getAsBoolean()) {
             throw new AssertionError("Historical client attack prediction differs: " + row);
         }
-    }
-
-    private static JsonArray vector(final Vec3 movement) {
-        final var result = new JsonArray();
-        result.add(movement.x);
-        result.add(movement.y);
-        result.add(movement.z);
-        return result;
     }
 }

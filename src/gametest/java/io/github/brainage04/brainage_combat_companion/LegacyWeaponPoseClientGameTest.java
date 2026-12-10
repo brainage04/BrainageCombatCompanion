@@ -1,5 +1,7 @@
 package io.github.brainage04.brainage_combat_companion;
 
+import static io.github.brainage04.brainage_combat_companion.GameTestUtil.check;
+
 import io.github.brainage04.brainage_combat.protocol.CombatProtocol;
 import io.github.brainage04.brainage_combat.protocol.CombatStatePayload;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
@@ -197,9 +199,5 @@ public final class LegacyWeaponPoseClientGameTest implements FabricClientGameTes
         context.waitFor(
                 client -> client.gui.overlay() == null, ClientGameTestContext.DEFAULT_TIMEOUT * 4);
         context.waitTicks(10);
-    }
-
-    private static void check(final boolean condition, final String message) {
-        CosmeticOnlyClientGameTest.check(condition, message);
     }
 }

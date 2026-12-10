@@ -6,9 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.brainage04.brainage_combat.protocol.CombatProtocol;
 import io.github.brainage04.brainage_combat.protocol.CombatTrackingPayload;
-import io.netty.buffer.Unpooled;
-import net.minecraft.core.RegistryAccess;
-import net.minecraft.network.RegistryFriendlyByteBuf;
 import org.junit.jupiter.api.Test;
 
 class CombatTrackingPayloadTest {
@@ -118,13 +115,6 @@ class CombatTrackingPayloadTest {
     }
 
     private static void roundTrip(final CombatTrackingPayload payload) {
-        final var buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), RegistryAccess.EMPTY);
-        try {
-            CombatTrackingPayload.CODEC.encode(buffer, payload);
-            assertEquals(payload, CombatTrackingPayload.CODEC.decode(buffer));
-            assertEquals(0, buffer.readableBytes());
-        } finally {
-            buffer.release();
-        }
+        assertEquals(payload, PayloadTestUtil.roundTrip(CombatTrackingPayload.CODEC, payload));
     }
 }

@@ -1,5 +1,7 @@
 package io.github.brainage04.brainage_combat_companion;
 
+import static io.github.brainage04.brainage_combat_companion.GameTestUtil.check;
+
 import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -228,11 +230,5 @@ public final class CosmeticOnlyClientGameTest implements FabricClientGameTest {
                                         + sounds[i]);
                     }
                 });
-    }
-
-    static void check(final boolean condition, final String message) {
-        if (!condition) {
-            throw new AssertionError(message);
-        }
     }
 }

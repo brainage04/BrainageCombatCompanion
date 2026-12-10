@@ -1,5 +1,7 @@
 package io.github.brainage04.brainage_combat_companion;
 
+import static io.github.brainage04.brainage_combat_companion.GameTestUtil.check;
+
 import io.github.brainage04.brainage_combat.protocol.CombatProtocol;
 import io.github.brainage04.brainage_combat.protocol.CombatStatePayload;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
@@ -293,9 +295,5 @@ public final class UseWhileMiningClientGameTest implements FabricClientGameTest 
 
     private static boolean holdsFood(final net.minecraft.client.Minecraft client) {
         return client.player.getMainHandItem().is(Items.COOKED_BEEF);
-    }
-
-    private static void check(final boolean condition, final String message) {
-        CosmeticOnlyClientGameTest.check(condition, message);
     }
 }

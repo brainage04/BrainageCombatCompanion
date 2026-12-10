@@ -1,5 +1,7 @@
 package io.github.brainage04.brainage_combat_companion;
 
+import static io.github.brainage04.brainage_combat_companion.GameTestUtil.check;
+
 import java.util.UUID;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
@@ -167,11 +169,5 @@ final class BoatCollisionClientCheck {
         final PlayerTeam team = scoreboard.addPlayerTeam(name);
         team.setCollisionRule(Team.CollisionRule.ALWAYS);
         return team;
-    }
-
-    private static void check(final boolean condition, final String message) {
-        if (!condition) {
-            throw new AssertionError(message);
-        }
     }
 }

@@ -1,11 +1,9 @@
 package io.github.brainage04.brainage_combat_companion;
 
-import com.google.gson.JsonArray;
+import static io.github.brainage04.brainage_combat_companion.GameTestUtil.vector;
+
 import com.google.gson.JsonObject;
-import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
-import java.io.IOException;
 import java.io.PrintWriter;
-import java.io.UncheckedIOException;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.world.phys.Vec3;
@@ -23,71 +21,44 @@ public final class MovementParityClientGameTest implements FabricClientGameTest 
 
     @Override
     public void runTest(final ClientGameTestContext context) {
-        final var fixture = new BmClientGameTest();
-        ClientGameTestServers.withDedicatedServer(
+        final String selected = System.getProperty("cp55.movement.case", "all");
+        BmParityHarnessUtil.runModes(
                 context,
-                CosmeticOnlyClientGameTest.localServerProperties(),
                 "Legacy motion cutoff",
-                server -> {
-                    server.runOnServer(fixture::openMatch);
-                    final var evidence =
-                            context.computeOnClient(
-                                    client ->
-                                            client.gameDirectory
-                                                    .toPath()
-                                                    .resolve("legacy-motion-cutoff.jsonl"));
-                    try (var trace =
-                            new PrintWriter(java.nio.file.Files.newBufferedWriter(evidence))) {
-                        final String selected = System.getProperty("cp55.movement.case", "all");
-                        for (int mode : new int[] {1, 2, 0, -1}) {
-                            final String name =
-                                    mode == 1
-                                            ? "1.8"
-                                            : mode == 2 ? "1.7" : mode == 0 ? "26.3" : "unknown";
-                            if (mode >= 0) {
-                                server.runOnServer(mc -> fixture.reopenForMode(mc, mode));
-                                context.waitFor(
-                                        client -> CombatCompanion.POLICY.mode().equals(name));
-                            } else {
-                                context.runOnClient(client -> CombatCompanion.POLICY.reset());
-                            }
-                            if (!selected.equals("cutoff")) {
-                                observeSneakOnset(context, trace, name, mode == 1 || mode == 2);
-                            }
-                            if (selected.equals("sneak")) {
-                                continue;
-                            }
-                            for (Vec3 input : INPUTS) {
-                                context.runOnClient(
-                                        client -> {
-                                            MotionCutoffCapture.movement = null;
-                                            client.player.setDeltaMovement(input);
-                                            MotionCutoffCapture.armed = true;
-                                        });
-                                context.waitTick();
-                                final Vec3 observed =
-                                        context.computeOnClient(
-                                                client -> MotionCutoffCapture.movement);
-                                final Vec3 expected = expected(input, mode == 1 || mode == 2);
-                                final var row = new JsonObject();
-                                row.addProperty("mode", name);
-                                row.add("input", vector(input));
-                                row.add("expected", vector(expected));
-                                row.add("observed", observed == null ? null : vector(observed));
-                                trace.println(row);
-                                trace.flush();
-                                if (!expected.equals(observed)) {
-                                    throw new AssertionError(
-                                            "Historical movement cutoff differs: " + row);
-                                }
-                            }
+                "legacy-motion-cutoff.jsonl",
+                BmParityHarnessUtil.ALL_MODES,
+                () -> {
+                    MotionCutoffCapture.armed = false;
+                    MotionCutoffCapture.sneakArmed = false;
+                },
+                (server, fixture, trace, mode, name, legacy) -> {
+                    if (!selected.equals("cutoff")) {
+                        observeSneakOnset(context, trace, name, legacy);
+                    }
+                    if (selected.equals("sneak")) {
+                        return;
+                    }
+                    for (final Vec3 input : INPUTS) {
+                        context.runOnClient(
+                                client -> {
+                                    MotionCutoffCapture.movement = null;
+                                    client.player.setDeltaMovement(input);
+                                    MotionCutoffCapture.armed = true;
+                                });
+                        context.waitTick();
+                        final Vec3 observed =
+                                context.computeOnClient(client -> MotionCutoffCapture.movement);
+                        final Vec3 expected = expected(input, legacy);
+                        final JsonObject row = new JsonObject();
+                        row.addProperty("mode", name);
+                        row.add("input", vector(input));
+                        row.add("expected", vector(expected));
+                        row.add("observed", observed == null ? null : vector(observed));
+                        trace.println(row);
+                        trace.flush();
+                        if (!expected.equals(observed)) {
+                            throw new AssertionError("Historical movement cutoff differs: " + row);
                         }
-                    } catch (IOException failure) {
-                        throw new UncheckedIOException(failure);
-                    } finally {
-                        MotionCutoffCapture.armed = false;
-                        MotionCutoffCapture.sneakArmed = false;
-                        server.runOnServer(fixture::closeMatch);
                     }
                 });
     }
@@ -146,13 +117,5 @@ public final class MovementParityClientGameTest implements FabricClientGameTest 
                 horizontal ? 0 : input.x,
                 Math.abs(input.y) < 0.003 ? 0 : input.y,
                 horizontal ? 0 : input.z);
-    }
-
-    private static JsonArray vector(final Vec3 vector) {
-        final var values = new JsonArray();
-        values.add(vector.x);
-        values.add(vector.y);
-        values.add(vector.z);
-        return values;
     }
 }

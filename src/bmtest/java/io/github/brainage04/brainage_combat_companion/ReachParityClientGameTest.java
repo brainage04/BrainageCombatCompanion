@@ -2,10 +2,7 @@ package io.github.brainage04.brainage_combat_companion;
 
 import com.google.gson.JsonObject;
 import com.mojang.authlib.GameProfile;
-import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
-import java.io.IOException;
 import java.io.PrintWriter;
-import java.io.UncheckedIOException;
 import java.util.UUID;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -22,51 +19,24 @@ import net.minecraft.world.phys.HitResult;
 public final class ReachParityClientGameTest implements FabricClientGameTest {
     @Override
     public void runTest(final ClientGameTestContext context) {
-        final var fixture = new BmClientGameTest();
-        ClientGameTestServers.withDedicatedServer(
+        BmParityHarnessUtil.runModes(
                 context,
-                CosmeticOnlyClientGameTest.localServerProperties(),
                 "Legacy player picking",
-                server -> {
-                    server.runOnServer(fixture::openMatch);
-                    final var evidence =
-                            context.computeOnClient(
-                                    client ->
-                                            client.gameDirectory
-                                                    .toPath()
-                                                    .resolve("legacy-reach.jsonl"));
-                    try (var trace =
-                            new PrintWriter(java.nio.file.Files.newBufferedWriter(evidence))) {
-                        for (int mode : new int[] {1, 2, 0}) {
-                            server.runOnServer(mc -> fixture.reopenForMode(mc, mode));
-                            final String name = mode == 1 ? "1.8" : mode == 2 ? "1.7" : "26.3";
-                            context.waitFor(client -> CombatCompanion.POLICY.mode().equals(name));
-                            context.waitFor(
-                                    client ->
-                                            client.level
-                                                            .getChunkSource()
-                                                            .getChunk(
-                                                                    client.player
-                                                                            .chunkPosition()
-                                                                            .x(),
-                                                                    client.player
-                                                                            .chunkPosition()
-                                                                            .z(),
-                                                                    ChunkStatus.FULL,
-                                                                    false)
-                                                    != null);
-                            context.runOnClient(client -> sample(client, trace, name));
-                        }
-                        context.runOnClient(
-                                client -> {
-                                    CombatCompanion.POLICY.reset();
-                                    sample(client, trace, "unknown");
-                                });
-                    } catch (IOException failure) {
-                        throw new UncheckedIOException(failure);
-                    } finally {
-                        server.runOnServer(fixture::closeMatch);
-                    }
+                "legacy-reach.jsonl",
+                BmParityHarnessUtil.ALL_MODES,
+                null,
+                (server, fixture, trace, mode, name, legacy) -> {
+                    context.waitFor(
+                            client ->
+                                    client.level
+                                                    .getChunkSource()
+                                                    .getChunk(
+                                                            client.player.chunkPosition().x(),
+                                                            client.player.chunkPosition().z(),
+                                                            ChunkStatus.FULL,
+                                                            false)
+                                            != null);
+                    context.runOnClient(client -> sample(client, trace, name));
                 });
     }
 

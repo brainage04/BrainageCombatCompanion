@@ -1,6 +1,7 @@
 package io.github.brainage04.brainage_combat_companion;
 
-import com.google.gson.JsonArray;
+import static io.github.brainage04.brainage_combat_companion.GameTestUtil.vector;
+
 import com.google.gson.JsonObject;
 import io.github.brainage04.brainage_combat.protocol.CombatProtocol;
 import io.github.brainage04.brainage_combat.protocol.CombatTrackingPayload;
@@ -13,8 +14,12 @@ import net.minecraft.world.entity.InterpolationHandler;
 import net.minecraft.world.entity.PositionPath;
 import net.minecraft.world.entity.SteppedInterpolationHandler;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.NotNull;
 
 final class TrackingEvidence {
+    private record Rejection(
+            @NotNull String name, int version, int entityId, int payloadMode, int kind) {}
+
     private TrackingEvidence() {}
 
     static int check(
@@ -40,82 +45,61 @@ final class TrackingEvidence {
                                 trace, mode, "unagreed-rejected", player.position(), original);
                     }
                     final Vec3 velocity = player.getDeltaMovement();
-                    final float yaw = player.getYRot(), pitch = player.getXRot();
-                    final float head = player.getYHeadRot(), body = player.yBodyRot;
+                    final float yaw = player.getYRot();
+                    final float pitch = player.getXRot();
+                    final float head = player.getYHeadRot();
+                    final float body = player.yBodyRot;
                     final int x = Mth.floor(original.x * 32.0);
                     final int y = Mth.floor(original.y * 32.0);
                     final int z = Mth.floor(original.z * 32.0);
                     int failures = 0;
                     try {
-                        receive(
-                                CombatProtocol.VERSION + 1,
-                                id,
-                                mode,
-                                CombatTrackingPayload.INITIAL,
-                                0,
-                                0,
-                                0);
-                        failures +=
-                                observe(
-                                        trace,
-                                        mode,
-                                        "unknown-version-rejected",
-                                        player.position(),
-                                        original);
-                        receive(
-                                CombatProtocol.VERSION,
-                                id,
-                                0,
-                                CombatTrackingPayload.INITIAL,
-                                0,
-                                0,
-                                0);
-                        failures +=
-                                observe(
-                                        trace,
-                                        mode,
-                                        "unknown-mode-rejected",
-                                        player.position(),
-                                        original);
-                        receive(
-                                CombatProtocol.VERSION,
-                                id,
-                                mode == 1 ? 2 : 1,
-                                CombatTrackingPayload.INITIAL,
-                                0,
-                                0,
-                                0);
-                        failures +=
-                                observe(
-                                        trace,
-                                        mode,
-                                        "inactive-legacy-mode-rejected",
-                                        player.position(),
-                                        original);
-                        player.setPos(original);
-                        receive(CombatProtocol.VERSION, id, mode, 99, 0, 0, 0);
-                        failures +=
-                                observe(
-                                        trace,
-                                        mode,
-                                        "unknown-kind-rejected",
-                                        player.position(),
-                                        original);
-                        receive(
-                                CombatProtocol.VERSION,
-                                Integer.MAX_VALUE,
-                                mode,
-                                CombatTrackingPayload.INITIAL,
-                                0,
-                                0,
-                                0);
-                        failures +=
-                                observe(
-                                        trace,
-                                        mode,
-                                        "absent-entity-rejected",
-                                        player.position(),
-                                        original);
+                        final Rejection[] rejections = {
+                            new Rejection(
+                                    "unknown-version-rejected",
+                                    CombatProtocol.VERSION + 1,
+                                    id,
+                                    mode,
+                                    CombatTrackingPayload.INITIAL),
+                            new Rejection(
+                                    "unknown-mode-rejected",
+                                    CombatProtocol.VERSION,
+                                    id,
+                                    0,
+                                    CombatTrackingPayload.INITIAL),
+                            new Rejection(
+                                    "inactive-legacy-mode-rejected",
+                                    CombatProtocol.VERSION,
+                                    id,
+                                    mode == 1 ? 2 : 1,
+                                    CombatTrackingPayload.INITIAL),
+                            new Rejection(
+                                    "unknown-kind-rejected", CombatProtocol.VERSION, id, mode, 99),
+                            new Rejection(
+                                    "absent-entity-rejected",
+                                    CombatProtocol.VERSION,
+                                    Integer.MAX_VALUE,
+                                    mode,
+                                    CombatTrackingPayload.INITIAL)
+                        };
+                        for (final Rejection rejection : rejections) {
+                            player.setPos(original);
+                            receive(
+                                    rejection.version(),
+                                    rejection.entityId(),
+                                    rejection.payloadMode(),
+                                    rejection.kind(),
+                                    0,
+                                    0,
+                                    0);
+                            failures +=
+                                    observe(
+                                            trace,
+                                            mode,
+                                            rejection.name(),
+                                            player.position(),
+                                            original);
+                        }
                         final Vec3 local = client.player.position();
                         receive(
                                 CombatProtocol.VERSION,
@@ -320,7 +304,7 @@ final class TrackingEvidence {
             final Vec3 observed,
             final Vec3 expected) {
         final boolean matches = observed.distanceToSqr(expected) < 1.0E-20;
-        final var row = new JsonObject();
+        final JsonObject row = new JsonObject();
         row.addProperty("kind", "tracking-application");
         row.addProperty("mode", mode);
         row.addProperty("case", name);
@@ -342,13 +326,5 @@ final class TrackingEvidence {
         reference.cancel();
         player.setPos(base);
         return expected;
-    }
-
-    private static JsonArray vector(final Vec3 value) {
-        final var array = new JsonArray();
-        array.add(value.x);
-        array.add(value.y);
-        array.add(value.z);
-        return array;
     }
 }

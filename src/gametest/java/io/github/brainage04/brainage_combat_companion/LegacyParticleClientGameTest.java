@@ -1,6 +1,7 @@
 package io.github.brainage04.brainage_combat_companion;
 
-import com.google.gson.JsonArray;
+import static io.github.brainage04.brainage_combat_companion.GameTestUtil.vector;
+
 import com.google.gson.JsonObject;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
 import java.io.IOException;
@@ -354,14 +355,6 @@ public final class LegacyParticleClientGameTest implements FabricClientGameTest 
                     client.options.guiScale().set(2);
                     client.resizeGui();
                 });
-    }
-
-    private static JsonArray vector(final double[] values) {
-        final JsonArray result = new JsonArray();
-        for (double value : values) {
-            result.add(value);
-        }
-        return result;
     }
 
     private static double number(final Object instance, final String name) {

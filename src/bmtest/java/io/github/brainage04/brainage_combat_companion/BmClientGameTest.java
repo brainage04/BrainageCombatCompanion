@@ -1,5 +1,7 @@
 package io.github.brainage04.brainage_combat_companion;
 
+import static io.github.brainage04.brainage_combat_companion.GameTestUtil.check;
+
 import com.mojang.authlib.GameProfile;
 import io.github.brainage04.brainage_combat.protocol.CombatStatePayload;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
@@ -66,7 +68,7 @@ public final class BmClientGameTest implements FabricClientGameTest {
                         for (int value : new int[] {0, 1, 2, 0}) {
                             server.runOnServer(mc -> this.reopenForMode(mc, value));
                             context.waitTicks(4);
-                            final String mode = value == 0 ? "26.3" : value == 1 ? "1.8" : "1.7";
+                            final String mode = BmParityHarnessUtil.modeName(value);
                             context.waitFor(client -> CombatCompanion.POLICY.mode().equals(mode));
                             checkMode(context, mode, value != 0);
                             CosmeticOnlyClientGameTest.verifySoundMapping(context, value != 0);
@@ -524,11 +526,5 @@ public final class BmClientGameTest implements FabricClientGameTest {
                                 "Preset did not follow BM mode");
                     }
                 });
-    }
-
-    private static void check(final boolean condition, final String message) {
-        if (!condition) {
-            throw new AssertionError(message);
-        }
     }
 }
