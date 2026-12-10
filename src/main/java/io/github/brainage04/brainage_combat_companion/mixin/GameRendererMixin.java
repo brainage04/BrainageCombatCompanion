@@ -15,7 +15,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Cosmetic only, so a camera-renderer change logs a failed injection instead of a crash. */
 @Mixin(GameRenderer.class)
 abstract class GameRendererMixin {
     @Unique

@@ -39,7 +39,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.SwingAnimation;
 
-/** Fixed-state render mathematics, separate from the paired-client movement measurement. */
 @SuppressWarnings("UnstableApiUsage")
 public final class LegacyCosmeticParityClientGameTest implements FabricClientGameTest {
     @Override
@@ -80,7 +79,6 @@ public final class LegacyCosmeticParityClientGameTest implements FabricClientGam
                                                 new float[] {old ? 255 : 128},
                                                 observations,
                                                 failures);
-                                        // The loader compiles core/entity from this patched text.
                                         final String fragment = LegacyHurtShader.applied();
                                         compare(
                                                 mode + "-entity-overlay-float-compositor",
@@ -422,7 +420,6 @@ public final class LegacyCosmeticParityClientGameTest implements FabricClientGam
                 LayerDefinition.create(HumanoidModel.createMesh(CubeDeformation.NONE, 0), 64, 64);
         final var model = new HumanoidModel<AvatarRenderState>(mesh.bakeRoot());
         model.setupAnim(state);
-        // Actual 1.7.10 ModelBiped, synchronized case 1-idle-free, tick 40, partial 0.
         compare(
                 mode + "-measured-idle-swing-41",
                 new float[] {

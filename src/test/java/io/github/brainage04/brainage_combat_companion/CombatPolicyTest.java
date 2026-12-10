@@ -38,8 +38,6 @@ class CombatPolicyTest {
 
     @Test
     void legacySoundDownloadsDefaultOffAndPersistTheOptIn() {
-        // A server can make the legacy sounds part of an agreed match; only the player may start
-        // the Mojang download, so the default is off and the choice survives a reload.
         final CompanionConfig config =
                 new CompanionConfig(this.directory.resolve("downloads.properties"));
         config.load();

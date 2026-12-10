@@ -14,7 +14,6 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
-/** Historical entity selection, retaining the world's actual block collision shapes. */
 public final class LegacyPicking {
     private static final int BOX_PLANE_COUNT = 6;
     private static final int MIN_X_PLANE = 0;
@@ -129,7 +128,6 @@ public final class LegacyPicking {
                 && point.z < box.maxZ;
     }
 
-    /** Six-plane clipping with the historical epsilon, face ordering and inclusive edge bounds. */
     static Vec3 clip(final AABB box, final Vec3 from, final Vec3 to) {
         final double dx = to.x - from.x;
         final double dy = to.y - from.y;

@@ -21,12 +21,6 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-/**
- * Drives the real vanilla {@code ClientChunkCache.Storage} load tracking and the real {@code
- * SectionOcclusionGraph.updateLoadedChunks} the way {@code LevelExtractor} does: the active
- * buffer's sets are read, the buffers are flipped, and the graph applies the sets it was handed.
- * Under the loader's JUnit launcher the companion mixin applies, so these fail on vanilla.
- */
 class ChunkReloadGraphTest {
     private static final int X = 7;
     private static final int Z = -3;
@@ -65,7 +59,6 @@ class ChunkReloadGraphTest {
 
     @BeforeEach
     void freshCacheAndGraph() throws ReflectiveOperationException {
-        // The Storage constructor only keeps the outer cache; no level is needed for load tracking.
         this.cache = allocate(ClientChunkCache.class);
         final Constructor<?> constructor =
                 storageClass.getDeclaredConstructor(ClientChunkCache.class, int.class);
@@ -189,7 +182,6 @@ class ChunkReloadGraphTest {
         final boolean[] cached = new boolean[8];
         for (int step = 0; step < 4000; step++) {
             final int index = random.nextInt(cached.length);
-            // Vanilla only reports a removal for a cached chunk and a load for an empty slot.
             if (cached[index]) {
                 this.unload(index, 0);
             } else {
@@ -216,7 +208,6 @@ class ChunkReloadGraphTest {
         onChunkRemoved.invoke(this.storage, chunk(x, z));
     }
 
-    /** What LevelExtractor does: read the active buffer, flip, then the graph applies the sets. */
     private void extract() {
         final LongOpenHashSet added = this.cache.addedLoadedChunks();
         final LongOpenHashSet removed = this.cache.removedLoadedChunks();
@@ -228,7 +219,6 @@ class ChunkReloadGraphTest {
         return ((LongOpenHashSet) graphLoadedChunks.get(this.graph)).contains(ChunkPos.pack(x, z));
     }
 
-    /** A chunk with no sections; Storage only reads its position and section layout. */
     private static LevelChunk chunk(final int x, final int z) throws ReflectiveOperationException {
         final LevelChunk chunk = allocate(LevelChunk.class);
         set(chunk, "chunkPos", new ChunkPos(x, z));

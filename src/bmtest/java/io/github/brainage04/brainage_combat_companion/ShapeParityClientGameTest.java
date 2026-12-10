@@ -39,7 +39,6 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
-/** Observes two real clients and server dimensions across unsupported-member admission and exit. */
 @SuppressWarnings("UnstableApiUsage")
 public final class ShapeParityClientGameTest implements FabricClientGameTest {
     private Match match;
@@ -172,7 +171,6 @@ public final class ShapeParityClientGameTest implements FabricClientGameTest {
                                 context, server, peer, trace, primaryId, secondaryId);
                         server.runOnServer(mc -> MatchManager.stop(this.match));
                         context.waitFor(client -> CombatCompanion.POLICY.mode().equals("26.3"));
-                        // The peer remains online, but both players have left the legacy match.
                         this.observe(
                                 context,
                                 server,
@@ -379,8 +377,6 @@ public final class ShapeParityClientGameTest implements FabricClientGameTest {
         final Vec3 origin =
                 server.computeOnServer(
                         mc -> mc.getPlayerList().getPlayer(this.secondary).position());
-        // Spawn encoding and the first 1.7 tracker base can differ by one unit. Force a
-        // historical absolute teleport before comparing the later size-dependent rounding.
         server.runOnServer(
                 mc -> {
                     final ServerPlayer target = mc.getPlayerList().getPlayer(this.secondary);
@@ -403,7 +399,6 @@ public final class ShapeParityClientGameTest implements FabricClientGameTest {
         final boolean old17 = legacy && !stage.equals("all-companion-1.8");
         final double expectedX = legacy ? tracked(source.x, old17) : source.x;
         final double expectedZ = legacy ? tracked(source.z, old17) : source.z;
-        // Native relative packets have 1/4096 precision; legacy targets must be exact 1/32 values.
         final double tolerance = legacy ? 0.000001 : 1.0 / 4096.0;
         final boolean matches =
                 Math.abs(observed.x - expectedX) < tolerance
@@ -589,11 +584,6 @@ public final class ShapeParityClientGameTest implements FabricClientGameTest {
         }
     }
 
-    /**
-     * BM captures every gameplay rule when a match opens (since 8386bf260, so also in the shipped
-     * 26.2 freeze) and the live server applies a rule change to the next match, so a mode
-     * transition stops the match and opens a new one with the same players.
-     */
     private void reopenMatch(final MinecraftServer server, final int combatMode) {
         if (this.match != null) {
             MatchManager.stop(this.match);

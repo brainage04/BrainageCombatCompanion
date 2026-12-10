@@ -19,7 +19,6 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
-/** Observes real input shaping, movement application and jumping; modern rows are base controls. */
 @SuppressWarnings("UnstableApiUsage")
 public final class PhysicsParityClientGameTest implements FabricClientGameTest {
     private static final float[] YAWS = {0.0F, 45.0F, 90.0F, -123.456F};

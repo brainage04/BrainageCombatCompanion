@@ -18,8 +18,6 @@ class LegacyHeldItemPoseTest {
                 actual.rotate(Axis.YP.rotationDegrees(180));
                 actual.translate(sign * 0.0625F, 0.125F, -0.625F);
 
-                // MCP 1.7.10 RenderPlayer.renderEquippedItems, full-3D sword branch.
-                // The left-handed case mirrors that historical right-handed attachment.
                 final PoseStack expected = new PoseStack();
                 expected.translate(sign * -0.0625F, 0.4375F, 0.0625F);
                 if (blocking) {

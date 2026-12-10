@@ -34,8 +34,6 @@ abstract class PlayerMixin {
         }
     }
 
-    // 1.7 and 1.8 have no swimming. Every client-side player recomputes the flag from sprint and
-    // water each tick, so remote players are held to the same rule as the local one.
     @Inject(method = "updateSwimming", at = @At("HEAD"), cancellable = true)
     private void companion$noLegacySwimming(final CallbackInfo callback) {
         final Player player = (Player) (Object) this;

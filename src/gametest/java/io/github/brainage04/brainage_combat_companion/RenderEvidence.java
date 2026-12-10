@@ -18,7 +18,6 @@ import net.minecraft.world.level.block.Blocks;
 public final class RenderEvidence {
     private static boolean modern;
 
-    /** Test-only hold during extraction: screenshot readback must not refill an empty bar. */
     public static boolean emptyChargeFrame;
 
     private RenderEvidence() {}

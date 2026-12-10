@@ -14,9 +14,6 @@ import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.List;
 
-/**
- * Downloads original audio from Mojang only at runtime; no Mojang audio is distributed in the mod.
- */
 public final class LegacySoundAssets {
     private static final String INDEX_HASH = "f6ad102bcaa53b1a58358f16e376d548d44933ec";
     private static final int INDEX_SIZE = 78494;

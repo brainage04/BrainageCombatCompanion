@@ -9,10 +9,8 @@ public final class PacketAudit {
     public static int swings;
     public static int uses;
 
-    /** START_DESTROY_BLOCK actions: one per dig, so a dig restarted every tick counts each time. */
     public static int digStarts;
 
-    /** Whether the local arm swing was already running when the attack packet was written. */
     public static boolean swingingWhenAttackSent;
 
     public static net.minecraft.resources.Identifier lastSound;

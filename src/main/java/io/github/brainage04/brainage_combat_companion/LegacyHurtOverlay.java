@@ -18,7 +18,6 @@ import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 
-/** The 1.7 red pass follows equipment and glint instead of tinting their input textures. */
 public final class LegacyHurtOverlay {
     private static final int HURT_TINT_ARGB = 0x66FF0000;
     private static final RenderType TYPE =
@@ -37,9 +36,7 @@ public final class LegacyHurtOverlay {
                                                             "core/legacy_hurt_overlay"))
                                             .withShaderDefine("NO_OVERLAY")
                                             .withShaderDefine("EMISSIVE")
-                                            // The same bind groups, in the same order, as the
-                                            // vanilla entity pipeline: the colour modulator
-                                            // (DynamicTransforms) is a bind group in 26.3.
+                                            // Match RenderPipelines.java:25-32 bind group order.
                                             .withBindGroupLayout(BindGroupLayouts.GLOBALS)
                                             .withBindGroupLayout(BindGroupLayouts.PROJECTION)
                                             .withBindGroupLayout(
@@ -71,9 +68,7 @@ public final class LegacyHurtOverlay {
             final PoseStack pose,
             final SubmitNodeCollector collector,
             final int light) {
-        // Equipment allocates successive orders for its material layers and glint. This
-        // depth-equal pass must follow all of them, not multiply the glint vertex colour.
-        // The short overload's third integer is an outline colour, not the model tint.
+        // Short overload takes outlineColor, not tintedColor (OrderedSubmitNodeCollector.java:75).
         collector
                 .order(Integer.MAX_VALUE)
                 .submitModel(

@@ -13,7 +13,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyArgs;
 import org.spongepowered.asm.mixin.injection.invoke.arg.Args;
 
-/** Cosmetic only, so a rendering change logs a failed injection instead of taking the game down. */
 @Mixin(LivingEntityRenderer.class)
 abstract class LivingEntityRendererMixin {
     @Unique private static final int brainage_combat_companion$PACKED_LIGHT_ARG = 4;

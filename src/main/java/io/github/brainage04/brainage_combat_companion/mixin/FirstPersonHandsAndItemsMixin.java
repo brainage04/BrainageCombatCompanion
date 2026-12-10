@@ -13,7 +13,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Historical hand swap and equip animation state for the first-person hands. */
 @Mixin(FirstPersonHandsAndItems.class)
 abstract class FirstPersonHandsAndItemsMixin {
     @ModifyExpressionValue(

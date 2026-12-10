@@ -121,19 +121,11 @@ public final class CosmeticOnlyClientGameTest implements FabricClientGameTest {
         properties.setProperty("server-ip", "127.0.0.1");
         properties.setProperty("online-mode", "false");
         properties.setProperty("enforce-secure-profile", "false");
-        // Fabric's client GameTest server defaults the whitelist on and adds only its own test
-        // client; the peer and bot fixtures connect real second clients, so the whitelist stays
-        // off.
         properties.setProperty("white-list", "false");
         properties.setProperty("enforce-whitelist", "false");
         return properties;
     }
 
-    /**
-     * A server that closes a chest and then opens another, at once or a moment later, leaves the
-     * cursor where it was. Vanilla grabs the mouse while no screen is open and moves the cursor to
-     * the middle of the window.
-     */
     static void verifyCursorKept(
             final ClientGameTestContext context, final TestDedicatedServerContext server) {
         server.runOnServer(mc -> openChest(mc, "First"));
@@ -143,11 +135,9 @@ public final class CosmeticOnlyClientGameTest implements FabricClientGameTest {
         context.getInput().setCursorPos(CURSOR_X, CURSOR_Y);
         context.waitTicks(3);
         checkCursor(context, "First");
-        // ServerPlayer.openMenu closes the open chest with a packet before opening the next.
         server.runOnServer(mc -> openChest(mc, "Second"));
         context.waitTicks(5);
         checkCursor(context, "Second");
-        // As when a server reopens its menu after a sign: the chest is closed for two ticks.
         server.runOnServer(mc -> mc.getPlayerList().getPlayers().getFirst().closeContainer());
         context.waitTicks(2);
         server.runOnServer(mc -> openChest(mc, "Third"));

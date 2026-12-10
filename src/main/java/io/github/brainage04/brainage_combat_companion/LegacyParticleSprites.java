@@ -31,15 +31,6 @@ import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/**
- * Restores the one missing vanilla critical-sprite pixel in a separate runtime texture.
- *
- * <p>The sprite is generated on demand, from the installed vanilla texture, the first time a
- * resource reload asks this pack for it, and is served from the pack itself. Nothing is generated
- * before the pack is read, nothing is generated at all while the particle cosmetic is unused, and a
- * failure (a missing vanilla texture, an unwritable cache directory, a locked file) only logs: the
- * pack then contributes no sprite and the caller keeps the modern one.
- */
 public final class LegacyParticleSprites {
     private static final Logger LOGGER = LoggerFactory.getLogger("BrainageCombatCompanion");
     private static final String NAMESPACE = "brainage_combat_companion";
@@ -57,10 +48,6 @@ public final class LegacyParticleSprites {
 
     private LegacyParticleSprites() {}
 
-    /**
-     * The historical critical sprite, or {@code null} when it could not be generated; callers then
-     * keep the sprite the installed resources provide.
-     */
     public static @Nullable TextureAtlasSprite critical() {
         if (failed || !generated) {
             return null;
@@ -71,7 +58,6 @@ public final class LegacyParticleSprites {
                 .getSprite(CRITICAL);
     }
 
-    /** The generated sprite file, producing it once; {@code null} after a failure. */
     private static @Nullable Path sprite() {
         if (failed) {
             return null;
@@ -131,7 +117,6 @@ public final class LegacyParticleSprites {
         return target;
     }
 
-    /** Both historical 8x8 tiles contain this opaque white pixel; the modern one omits it. */
     static void patch(final NativeImage image) {
         image.setPixel(MISSING_PIXEL_X, MISSING_PIXEL_Y, 0xFFFFFFFF);
     }
@@ -165,9 +150,6 @@ public final class LegacyParticleSprites {
                 new PackSelectionConfig(true, Pack.Position.TOP, true));
     }
 
-    /**
-     * Serves exactly one generated texture; every other request falls through to the other packs.
-     */
     private static final class SpriteResources extends AbstractPackMetadataResources
             implements PackResources {
         private SpriteResources(final PackLocationInfo location) {

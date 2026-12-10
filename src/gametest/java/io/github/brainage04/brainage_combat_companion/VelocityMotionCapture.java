@@ -4,7 +4,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 
-/** Test-only observation of the value actually applied by the client packet handler. */
 public final class VelocityMotionCapture {
     public static Vec3 movement;
     private static boolean armed;

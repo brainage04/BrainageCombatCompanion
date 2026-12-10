@@ -25,7 +25,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
 
-/** Calls the actual renderer with fixed owner inputs, separately from projectile mechanics. */
 @SuppressWarnings("UnstableApiUsage")
 public final class LegacyRodLineClientGameTest implements FabricClientGameTest {
     @Override

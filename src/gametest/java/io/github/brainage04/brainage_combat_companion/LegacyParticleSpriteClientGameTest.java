@@ -16,7 +16,6 @@ import net.minecraft.client.particle.SingleQuadParticle;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.particles.ParticleTypes;
 
-/** Measures the actual providers' stitched sprite masks and selected UV bounds. */
 @SuppressWarnings("UnstableApiUsage")
 public final class LegacyParticleSpriteClientGameTest implements FabricClientGameTest {
     @Override

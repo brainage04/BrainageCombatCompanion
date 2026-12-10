@@ -15,9 +15,6 @@ import net.minecraft.world.item.Items;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
 
-/**
- * Historical first-person transformations. No player, inventory, timer or packet state is written.
- */
 public final class LegacyHandPose {
     private static final float EAT_BOB_PERIOD = 4.0F;
     private static final float EAT_BOB_AMPLITUDE = 0.1F;
@@ -66,10 +63,6 @@ public final class LegacyHandPose {
 
     private LegacyHandPose() {}
 
-    /**
-     * The player state the historical animation reads. The held-use key fakes a block pose only for
-     * the local player's own hand: another player's sword must not follow this client's input.
-     */
     public record UseState(
             boolean using,
             InteractionHand usedHand,
@@ -77,7 +70,6 @@ public final class LegacyHandPose {
             boolean localPlayer,
             boolean screenOpen,
             boolean useKeyDown) {
-        /** The state of the local player's own first-person hands in a render-state pass. */
         public static UseState local(
                 final boolean using, final InteractionHand usedHand, final boolean scoping) {
             final Minecraft client = Minecraft.getInstance();
@@ -102,12 +94,6 @@ public final class LegacyHandPose {
         }
     }
 
-    /**
-     * Items that take the historical first-person transform. Weapons added after 1.8 (copper and
-     * netherite tools, the mace and spears) take it as well, so a 1.7 or 1.8 match holds them the
-     * way it holds an iron sword. The trident's in-hand model is a 3D special model with no flat
-     * 1.7 counterpart, so it keeps the modern pose.
-     */
     public static boolean supported(final ItemStack stack) {
         return stack.is(ItemTags.SWORDS)
                 || stack.is(ItemTags.AXES)
@@ -127,7 +113,6 @@ public final class LegacyHandPose {
         return action(UseState.of(player), hand, item) != null;
     }
 
-    /** The historical animation this hand's item gets, or {@code null} for the modern one. */
     static @Nullable ItemUseAnimation action(
             final UseState use, final InteractionHand hand, final ItemStack item) {
         if (item.isEmpty()
@@ -154,18 +139,10 @@ public final class LegacyHandPose {
         return CombatCompanion.enabled(EnumCosmetic.ITEM_POSITIONS) ? ItemUseAnimation.NONE : null;
     }
 
-    /**
-     * Whether the held use key stands in for a block pose. Only the local player's own hand may do
-     * this: another player's sword must not follow this client's input.
-     */
     static boolean fakeBlock(final UseState use, final boolean using) {
         return !using && use.localPlayer() && !use.screenOpen() && use.useKeyDown();
     }
 
-    /**
-     * Applies the historical transform for one first-person hand and reports whether it did, so the
-     * caller skips the modern submission.
-     */
     public static boolean apply(
             final PoseStack pose,
             final int sign,

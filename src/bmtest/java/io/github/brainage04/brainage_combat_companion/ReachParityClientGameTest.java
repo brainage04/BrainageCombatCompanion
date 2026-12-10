@@ -18,7 +18,6 @@ import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 
-/** Observes actual LocalPlayer ray selection, not a substituted geometry helper. */
 @SuppressWarnings("UnstableApiUsage")
 public final class ReachParityClientGameTest implements FabricClientGameTest {
     @Override

@@ -15,7 +15,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** Cosmetic only, so a renderer change logs a failed injection instead of taking the game down. */
 @Mixin(FishingHookRenderer.class)
 abstract class FishingHookRendererMixin {
     @Inject(method = "getPlayerHandPos", at = @At("HEAD"), cancellable = true, require = 0)

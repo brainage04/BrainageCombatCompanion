@@ -10,7 +10,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Drive one declared key without replacing the bot's input handling or physical simulation. */
 @Mixin(SparringBotPlayer.class)
 abstract class BotShapeSimulationMixin {
     @Shadow private SparringBot inputForTick;

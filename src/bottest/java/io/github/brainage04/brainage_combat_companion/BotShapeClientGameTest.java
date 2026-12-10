@@ -45,10 +45,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 
-/**
- * Real provider admission, real bot simulation, real mouse attacks and a genuinely unsupported
- * client.
- */
 @SuppressWarnings("UnstableApiUsage")
 public final class BotShapeClientGameTest implements FabricClientGameTest {
     private Match match;

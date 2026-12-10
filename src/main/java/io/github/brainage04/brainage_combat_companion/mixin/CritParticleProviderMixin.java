@@ -20,7 +20,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** Cosmetic only, so a particle-provider change logs a failed injection instead of a crash. */
 @Mixin({CritParticle.Provider.class, CritParticle.MagicProvider.class})
 abstract class CritParticleProviderMixin {
     @Shadow(remap = false)
@@ -62,7 +61,6 @@ abstract class CritParticleProviderMixin {
         }
     }
 
-    /** The generated historical sprite, or the installed one when it could not be generated. */
     @Unique
     private TextureAtlasSprite brainage_combat_companion$critical(final RandomSource random) {
         final TextureAtlasSprite historical = LegacyParticleSprites.critical();

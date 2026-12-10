@@ -3,7 +3,6 @@ package io.github.brainage04.brainage_combat_companion;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
-/** Historical render-only line origins, separate from hook motion and physical eye metadata. */
 public final class LegacyRodLine {
     private static final double THIRD_PERSON_HAND_SIDE = 0.35;
     private static final double THIRD_PERSON_HAND_DROP = 0.45;

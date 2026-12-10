@@ -16,7 +16,6 @@ import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.world.phys.Vec3;
 
-/** Exercises real server send interception, wire codecs and the client's applied motion. */
 @SuppressWarnings("UnstableApiUsage")
 public final class VelocityParityClientGameTest implements FabricClientGameTest {
     private static final Vec3[] INPUTS = {

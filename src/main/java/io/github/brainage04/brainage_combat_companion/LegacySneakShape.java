@@ -9,7 +9,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.entity.Entity;
 
-/** Physical dimensions follow the server's complete per-world agreement, not cosmetic settings. */
 public final class LegacySneakShape {
     private static IntSet entities = IntSets.EMPTY_SET;
     private static ClientLevel level;

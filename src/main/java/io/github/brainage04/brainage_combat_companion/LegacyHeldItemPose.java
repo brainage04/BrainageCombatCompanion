@@ -5,7 +5,6 @@ import net.minecraft.util.Mth;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 
-/** Restores the 1.7 sword attachment after the animated arm, before the item model. */
 public final class LegacyHeldItemPose {
     private static final float BLOCK_OFFSET_X = 0.05F;
     private static final float BLOCK_OFFSET_Z = -0.1F;
@@ -44,7 +43,7 @@ public final class LegacyHeldItemPose {
                 .scale(ITEM_SCALE, -ITEM_SCALE, ITEM_SCALE)
                 .rotateX(ITEM_ROTATION_X_DEGREES * Mth.DEG_TO_RAD)
                 .rotateY(sign * ITEM_ROTATION_Y_DEGREES * Mth.DEG_TO_RAD);
-        // The existing layer still appends its modern attachment. Cancel it exactly once.
+        // Cancel the modern sword attachment that ItemInHandLayer appends afterwards.
         return pose.translate(sign * MODERN_CANCEL_X, MODERN_CANCEL_Y, MODERN_CANCEL_Z)
                 .rotateY(-(float) Math.PI)
                 .rotateX((float) Math.PI / 2);

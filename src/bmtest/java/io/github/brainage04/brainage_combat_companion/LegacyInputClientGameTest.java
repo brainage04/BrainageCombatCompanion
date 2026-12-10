@@ -4,7 +4,6 @@ import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 
-/** Native active-use input and sender packet order; no recipient-physics claims. */
 @SuppressWarnings("UnstableApiUsage")
 public final class LegacyInputClientGameTest implements FabricClientGameTest {
     @Override

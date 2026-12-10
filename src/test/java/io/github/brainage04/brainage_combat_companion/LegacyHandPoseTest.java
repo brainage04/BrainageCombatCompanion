@@ -23,8 +23,6 @@ class LegacyHandPoseTest {
                 final PoseStack expected = new PoseStack();
                 final float rootPhase = Mth.sqrt(progress) * (float) Math.PI;
                 final float peak = Mth.sin(rootPhase);
-                // MCP 1.8.9 ItemRenderer.doItemUsedTransformations / transformFirstPersonItem.
-                // Translation precedes the base hand transform; swing rotations follow its yaw.
                 expected.translate(
                         sign * -0.4F * peak,
                         0.2F * Mth.sin(rootPhase * 2.0F),
@@ -71,13 +69,11 @@ class LegacyHandPoseTest {
                 new LegacyHandPose.UseState(
                         false, InteractionHand.MAIN_HAND, false, true, false, true);
         assertTrue(LegacyHandPose.fakeBlock(local, false));
-        // Another player's sword never follows this client's use key.
         assertFalse(
                 LegacyHandPose.fakeBlock(
                         new LegacyHandPose.UseState(
                                 false, InteractionHand.MAIN_HAND, false, false, false, true),
                         false));
-        // A screen swallows the key, and a released key fakes nothing.
         assertFalse(
                 LegacyHandPose.fakeBlock(
                         new LegacyHandPose.UseState(
@@ -88,7 +84,6 @@ class LegacyHandPoseTest {
                         new LegacyHandPose.UseState(
                                 false, InteractionHand.MAIN_HAND, false, true, false, false),
                         false));
-        // While the item is genuinely in use the real animation wins.
         assertFalse(LegacyHandPose.fakeBlock(local, true));
     }
 

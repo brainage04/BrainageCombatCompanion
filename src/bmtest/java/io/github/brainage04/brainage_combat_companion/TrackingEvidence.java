@@ -14,7 +14,6 @@ import net.minecraft.world.entity.PositionPath;
 import net.minecraft.world.entity.SteppedInterpolationHandler;
 import net.minecraft.world.phys.Vec3;
 
-/** Exercises the actual remote-player mixin and packet receiver on the client thread. */
 final class TrackingEvidence {
     private TrackingEvidence() {}
 
@@ -260,17 +259,12 @@ final class TrackingEvidence {
                                 96,
                                 0,
                                 0);
-                        // 26.3 ticks the entity's interpolation from Entity.commonTick (the level
-                        // tick), so the live client may already be part-way through one. Finish it
-                        // and put the entity back at the case origin, so the single step below is
-                        // the first of three.
                         player.getInterpolation().cancel();
                         player.setPos(base);
                         client.player.connection.handleEntityPositionSync(
                                 new ClientboundEntityPositionSyncPacket(
                                         id, PositionPath.of(base.add(6, 0, 0)), yaw, pitch, true));
-                        // 26.3 advances a native interpolation in Entity.commonTick (from the
-                        // level's tick), not in aiStep, which only drives the legacy tracker.
+                        // Entity.commonTick drives native interpolation (Entity.java:524).
                         player.commonTick();
                         final Vec3 observedResume = player.position();
                         failures +=
@@ -338,13 +332,6 @@ final class TrackingEvidence {
         return matches ? 0 : 1;
     }
 
-    /**
-     * The position one tick of a fresh vanilla interpolation for the same path produces. This
-     * drives only vanilla's SteppedInterpolationHandler on the entity and reads the result: no
-     * Companion class, tracker or policy participates in the derivation, so the expected value
-     * follows the game rather than a constant. The scratch handler is cancelled and the entity is
-     * put back afterwards.
-     */
     private static Vec3 vanillaNativeResume(
             final RemotePlayer player, final Vec3 base, final float yaw, final float pitch) {
         player.setPos(base);

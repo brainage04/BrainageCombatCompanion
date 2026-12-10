@@ -9,11 +9,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/**
- * Patches the loaded source of the vanilla entity shader. Cosmetic only, so a shader-manager change
- * logs a failed injection instead of taking the game down. ShaderManager compiles pipelines on the
- * worker pool, so this runs on several threads at once during every resource reload.
- */
 @Mixin(targets = "net.minecraft.client.renderer.ShaderManager$Configs")
 abstract class ShaderManagerMixin {
     @Unique

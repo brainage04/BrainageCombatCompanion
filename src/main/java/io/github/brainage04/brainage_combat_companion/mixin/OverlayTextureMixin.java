@@ -14,8 +14,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** The legacy marker is decoded by the entity shader without changing modern or white overlays. */
-/** Cosmetic only, so a texture change logs a failed injection instead of taking the game down. */
 @Mixin(OverlayTexture.class)
 abstract class OverlayTextureMixin {
     @Unique private static final int brainage_combat_companion$HURT_OVERLAY_ROWS = 8;

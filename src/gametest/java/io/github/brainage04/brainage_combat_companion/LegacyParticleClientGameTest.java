@@ -22,7 +22,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.level.block.Blocks;
 
-/** Records the actual particle factory and ticker with fixed post-construction states. */
 @SuppressWarnings("UnstableApiUsage")
 public final class LegacyParticleClientGameTest implements FabricClientGameTest {
     @Override
@@ -245,9 +244,7 @@ public final class LegacyParticleClientGameTest implements FabricClientGameTest 
                                 new int[] {
                                     client.getWindow().getWidth(), client.getWindow().getHeight()
                                 });
-        // Window.calculateScale (Window.java:616) caps the scale where the GUI stays at least
-        // 320x240, so scale 3
-        // needs a 1280x720 window.
+        // Window.calculateScale caps GUI at 320x240 minimum (Window.java:616).
         context.getInput().resizeWindow(1280, 720);
         context.waitTicks(2);
         for (int scale = 2; scale <= 3; scale++) {
@@ -273,8 +270,6 @@ public final class LegacyParticleClientGameTest implements FabricClientGameTest 
                             if (!(widget instanceof Button button)) {
                                 continue;
                             }
-                            // Done sits in the footer, below the list, so it is not part of the
-                            // rows' order.
                             if (button.getMessage().getString().equals("Done")) {
                                 continue;
                             }
@@ -295,7 +290,6 @@ public final class LegacyParticleClientGameTest implements FabricClientGameTest 
                             }
                             previousBottom = button.getY() + button.getHeight();
                         }
-                        // 12 settings. A walk that reaches fewer has gone vacuous.
                         if (checked != 12) {
                             throw new AssertionError(
                                     "The fit guard checked "
@@ -314,8 +308,6 @@ public final class LegacyParticleClientGameTest implements FabricClientGameTest 
                                                 .findFirst()
                                                 .orElseThrow(
                                                         () -> new AssertionError("No Done button"));
-                        // The rows scroll, so the last one can sit past the list's bottom; Done is
-                        // below the list.
                         final ContainerObjectSelectionList<?> list =
                                 (ContainerObjectSelectionList<?>)
                                         screen.children().stream()
@@ -399,13 +391,11 @@ public final class LegacyParticleClientGameTest implements FabricClientGameTest 
                 result.setAccessible(true);
                 return result;
             } catch (NoSuchFieldException ignored) {
-                // Particle state is declared across the real particle class hierarchy.
             }
         }
         throw new AssertionError("Particle field is absent: " + name);
     }
 
-    /** Every widget on the screen, including the buttons inside the list's entries. */
     private static void collectWidgets(
             final ContainerEventHandler parent, final List<AbstractWidget> out) {
         for (var listener : parent.children()) {

@@ -33,11 +33,6 @@ abstract class MinecraftMixin {
         this.brainage_combat_companion$swungBeforeAttack = false;
     }
 
-    /**
-     * The historical client swings the arm before it tells the server about the hit, so the other
-     * clients see the swing with the hit. 26.3 always swings after the attack packet (the cooldown
-     * itself now resets server-side on the punch packet), so the order is restored here.
-     */
     @WrapOperation(
             method = "startAttack",
             at =
@@ -93,12 +88,6 @@ abstract class MinecraftMixin {
         return sources;
     }
 
-    /**
-     * The 1.7.10 client ran rightClickMouse with no isHittingBlock gate, so a use could start while
-     * a block was being dug. 1.8.9 added PlayerControllerMP.getIsHittingBlock, and 26.3's
-     * MultiPlayerGameMode.isDestroying is the same gate. Only an agreed 1.7 match takes the old
-     * rule; 1.8 and 26.3 keep 26.3's input.
-     */
     @WrapOperation(
             method = "startUseItem",
             at =
@@ -111,12 +100,6 @@ abstract class MinecraftMixin {
         return original.call(gameMode) && !CombatCompanion.POLICY.legacy17();
     }
 
-    /**
-     * 1.7.10's sendClickBlockToController had no isUsingItem gate, so block damage kept
-     * accumulating during an eat; 1.8.9 and 26.3 skip the whole dig tick while an item is used.
-     * Only an agreed 1.7 match keeps digging. Entity attacks stay discarded while using, because
-     * 26.3 drains the attack clicks before startAttack, as the old client did.
-     */
     @WrapOperation(
             method = "continueAttack",
             at =
@@ -128,14 +111,7 @@ abstract class MinecraftMixin {
         return original.call(player) && !CombatCompanion.POLICY.legacy17();
     }
 
-    /**
-     * Outside a use, a fresh attack press reaches startAttack, which starts the dig, before
-     * continueAttack runs. During a 1.7 use the press is drained, so continueAttack is the first to
-     * see the block, and continueDestroyBlock treats a block at the last dig's position as the dig
-     * in progress even after that dig was stopped: the server would see no dig until the finish and
-     * would time it from the stopped dig's start. Start the dig instead, outside the five-tick
-     * pause after a break.
-     */
+    // continueDestroyBlock ignores isDestroying on same pos (MultiPlayerGameMode.java:252).
     @WrapOperation(
             method = "continueAttack",
             at =

@@ -65,8 +65,6 @@ public final class BmClientGameTest implements FabricClientGameTest {
                         context.waitTicks(4);
                         for (int value : new int[] {0, 1, 2, 0}) {
                             server.runOnServer(mc -> this.reopenForMode(mc, value));
-                            // The match starts on the next ticks (kit, spawn) before its mode is
-                            // visible; the original single-match flow waited the same four ticks.
                             context.waitTicks(4);
                             final String mode = value == 0 ? "26.3" : value == 1 ? "1.8" : "1.7";
                             context.waitFor(client -> CombatCompanion.POLICY.mode().equals(mode));
@@ -102,8 +100,6 @@ public final class BmClientGameTest implements FabricClientGameTest {
                                                 "Vanilla opponent received companion payload");
                                     });
                         }
-                        // Per-game settings apply to newly opened matches, not an existing
-                        // snapshot.
                         server.runOnServer(
                                 mc ->
                                         mc.getCommands()
@@ -191,8 +187,6 @@ public final class BmClientGameTest implements FabricClientGameTest {
                     player.setYRot(0);
                     player.setXRot(0);
                     this.opponent.teleportTo(0.5, 100, 2.5);
-                    // The previous item's own release (a fired bow) may have hit the opponent;
-                    // this check is about the discarded click.
                     this.opponent.setHealth(20);
                     this.opponent.damageCooldownTime = 0;
                     this.opponent.getInventory().clearContent();
@@ -234,15 +228,9 @@ public final class BmClientGameTest implements FabricClientGameTest {
                     client.player.setSprinting(true);
                 });
         if (!legacy) {
-            // A match reopen teleports the player into the new arena, which resets sprint, and 26.3
-            // will not start sprint while an item is in use: release the previous use, wait for the
-            // server to agree, then re-establish sprint immediately before the use and confirm both
-            // sides hold it, retrying across a bounded number of client ticks.
             context.getInput().releaseKey(options -> options.keyUse);
             context.waitFor(client -> !client.player.isUsingItem());
             final var localId = context.computeOnClient(client -> client.player.getUUID());
-            // The server's use state can trail the client's release, and a server that still thinks
-            // the player is using an item will not accept the sprint packet.
             server.waitFor(
                     mc -> {
                         final var player = mc.getPlayerList().getPlayer(localId);
@@ -250,8 +238,6 @@ public final class BmClientGameTest implements FabricClientGameTest {
                     });
             boolean sprintHeld = false;
             for (int tick = 0; tick < 20 && !sprintHeld; tick++) {
-                // Let vanilla engage sprint from the input rather than forcing the flag: aiStep
-                // recomputes sprinting from the held keys, and a standing player does not qualify.
                 context.runOnClient(
                         client -> {
                             client.options.keyUp.setDown(true);
@@ -273,13 +259,6 @@ public final class BmClientGameTest implements FabricClientGameTest {
         context.getInput().releaseKey(options -> options.keyUse);
         context.getInput().holdKey(options -> options.keyUse);
         context.waitTicks(3);
-        // 26.3 lets an item forbid sprinting while it is used (USE_EFFECTS.canSprint), read here
-        // from
-        // runtime data, so the expected state is "this mode keeps sprint and the item allows it".
-        // The
-        // client clears sprint for a forbidding item in LocalPlayer.aiStep, one tick after the use
-        // state arrives, so read across at most two client ticks and fail by name if neither
-        // settles.
         boolean sprintSettled = false;
         for (int tick = 0; tick < 2 && !sprintSettled; tick++) {
             final int attempt = tick;
@@ -316,23 +295,13 @@ public final class BmClientGameTest implements FabricClientGameTest {
                             });
         }
         check(sprintSettled, "Active-use sprint cancellation did not follow mode: " + item);
-        // The previous item's own release (a fired bow) can still land; start the click check from
-        // full health so it measures only the discarded click.
         server.runOnServer(
                 mc -> {
                     this.opponent.setHealth(20);
                     this.opponent.damageCooldownTime = 0;
                 });
-        // 26.3 sets the using-item flags on the server and syncs them back, so the client state
-        // arrives a round trip after the click rather than being predicted.
         context.waitFor(
                 client -> {
-                    // Holding the synthetic keys once is not enough while a match is starting:
-                    // Gui.setScreen calls KeyMapping.releaseAll and MouseHandler.grabMouse calls
-                    // KeyMapping.setAll, both of which re-read the real device and clear a
-                    // synthetic
-                    // hold, so keep the use, forward and sprint keys asserted until the server
-                    // confirms the use.
                     client.options.keyUse.setDown(true);
                     client.options.keyUp.setDown(true);
                     client.options.keySprint.setDown(true);
@@ -420,10 +389,6 @@ public final class BmClientGameTest implements FabricClientGameTest {
                     check(
                             PacketAudit.attacks == 1 && PacketAudit.swings == 1,
                             "Ordinary entity attack did not send one attack and one swing");
-                    // 26.3's Minecraft.startAttack sends ServerboundAttackPacket and then
-                    // ServerboundPunchPacket, so the wire order is fixed; what the historical
-                    // client could order freely is the local swing, which must already be running
-                    // when the attack goes out in a legacy match and must not be in a modern one.
                     check(
                             PacketAudit.ATTACK_ORDER.equals(java.util.List.of("attack", "swing")),
                             "Wrong ordinary entity-attack packet order: "
@@ -514,11 +479,6 @@ public final class BmClientGameTest implements FabricClientGameTest {
                 "A client without velocity support did not retain its native motion packet");
     }
 
-    /**
-     * BM captures every gameplay rule when a match opens (since 8386bf260, so also in the shipped
-     * 26.2 freeze) and the live server applies a rule change to the next match, so a different
-     * combat mode needs a fresh match: stop the open one, set the rule, open a new one.
-     */
     void reopenForMode(final MinecraftServer server, final int value) {
         this.closeMatch(server);
         server.getCommands()

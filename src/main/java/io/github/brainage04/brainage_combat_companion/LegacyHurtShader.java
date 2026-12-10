@@ -5,7 +5,6 @@ import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** Keeps the 1.8 combiner's float 0.3 weight instead of quantizing it to an RGBA8 alpha. */
 public final class LegacyHurtShader {
     static final String NATIVE = "color.rgb = mix(overlayColor.rgb, color.rgb, overlayColor.a);";
     private static final String LEGACY =
@@ -23,20 +22,11 @@ public final class LegacyHurtShader {
 
     private LegacyHurtShader() {}
 
-    /** The source the game compiled with the historical weight, or {@code null} when unpatched. */
     public static @Nullable String applied() {
         return applied;
     }
 
-    /**
-     * Patches the installed entity shader's overlay blend. A shader that no longer carries the
-     * native line is left alone and reported once: silently losing the 1.8 weight would leave no
-     * trace of why the hurt tint looks modern.
-     *
-     * <p>ShaderManager asks for the source from several worker threads at once while it compiles
-     * the entity pipelines, so it caches nothing between calls: the result depends only on {@code
-     * source}, and a source vanilla found never comes back {@code null}.
-     */
+    // ShaderManager.getShader runs on worker threads (ShaderManager.java:299), so never cache.
     public static String apply(final String source) {
         if (source == null) {
             return null;

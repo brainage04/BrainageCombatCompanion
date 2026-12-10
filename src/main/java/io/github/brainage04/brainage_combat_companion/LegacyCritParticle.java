@@ -9,7 +9,6 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-/** Historical individual hit-particle state, separate from the entity's emitter. */
 public final class LegacyCritParticle extends SingleQuadParticle {
     private static final float UV_SPAN = (0.0625F + 0.0624375F - 0.0625F) * 16.0F;
     private static final float LEGACY_VERTICAL_OFFSET = 0.1F;

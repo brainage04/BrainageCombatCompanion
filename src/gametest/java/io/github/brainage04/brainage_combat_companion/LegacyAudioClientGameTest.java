@@ -18,7 +18,6 @@ import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 
-/** Resolves actual sound events and reads their selected resource bytes through Minecraft. */
 @SuppressWarnings("UnstableApiUsage")
 public final class LegacyAudioClientGameTest implements FabricClientGameTest {
     @Override

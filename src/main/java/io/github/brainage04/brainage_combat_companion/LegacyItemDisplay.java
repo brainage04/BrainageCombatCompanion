@@ -9,7 +9,6 @@ import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 import org.joml.Vector3f;
 
-/** Model-space transforms are applied after the historical arm animation, not folded into it. */
 public final class LegacyItemDisplay {
     private static final float MODEL_CENTER_OFFSET = 0.5F;
     private static final float FLAT_Y_OFFSET = -0.3F;

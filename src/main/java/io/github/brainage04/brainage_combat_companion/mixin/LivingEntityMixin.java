@@ -17,7 +17,6 @@ import org.spongepowered.asm.mixin.injection.Slice;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** Negotiated local-player cutoff, ground acceleration, jump and water rules. */
 @Mixin(LivingEntity.class)
 abstract class LivingEntityMixin {
     @Redirect(
@@ -35,7 +34,6 @@ abstract class LivingEntityMixin {
                 : ((LivingMovementAccessMixin) entity).companion$nativeFrictionSpeed(friction);
     }
 
-    // 1.7 and 1.8 never read the sprint flag in water: drag 0.8 whether sprinting or not.
     @ModifyExpressionValue(
             method = "travelInWater",
             at =
@@ -46,7 +44,6 @@ abstract class LivingEntityMixin {
         return sprinting && !LegacyWater.applies((LivingEntity) (Object) this);
     }
 
-    // 1.7 and 1.8 sink by 0.02 per tick after the 0.8 vertical drag, sprinting or not.
     @Inject(method = "getFluidFallingAdjustedMovement", at = @At("HEAD"), cancellable = true)
     private void companion$legacySink(
             final double baseGravity,
@@ -67,8 +64,7 @@ abstract class LivingEntityMixin {
         }
     }
 
-    // The three movement components are the first double stores between reading the current motion
-    // and writing it back; the slices keep the ordinals from shifting with any other double local.
+    // First three double stores in this slice are dx, dy, dz (LivingEntity.java:3046-3070).
     @ModifyVariable(
             method = "aiStep",
             at = @At("STORE"),

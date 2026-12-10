@@ -25,7 +25,6 @@ import net.minecraft.world.flag.FeatureFlagSet;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.LoggerFactory;
 
-/** Optional, connection-policy-gated access to a locally verified historical sound bank. */
 public final class LegacySounds {
     private static final String PACK_ID = "brainage_combat_companion:legacy_audio";
     private static final Identifier HURT = legacy("legacy_hurt");
@@ -58,11 +57,6 @@ public final class LegacySounds {
         }
         if (!started) {
             started = true;
-            // A server can make the legacy sounds part of an agreed match, but only this player's
-            // own setting may start a Mojang download; without it an existing verified cache is
-            // used and nothing is fetched.
-            // Use the launcher's non-demo MSA identity, never credentials or account tokens.
-            // Offline/demo identities may still use an existing verified cache.
             final boolean allowDownload =
                     LegacyAudioPolicy.canDownload(
                             CombatCompanion.CONFIG.downloadLegacySounds(),
@@ -74,7 +68,6 @@ public final class LegacySounds {
                     .name("brainage-legacy-audio")
                     .start(() -> prepare(client, allowDownload));
         }
-        // Shown at most once per game launch; fail() always logs the cause to the client log.
         if (failure != null && client.player != null && NOTICE.claim()) {
             client.player.sendSystemMessage(
                     Component.literal(
@@ -147,7 +140,6 @@ public final class LegacySounds {
         LoggerFactory.getLogger("BrainageCombatCompanion").warn(message, exception);
     }
 
-    /** The verified cache directory, presented with the pack's own icon. */
     private static final class AudioResources extends PathPackResources {
         private AudioResources(final PackLocationInfo location) {
             super(location, CACHE);

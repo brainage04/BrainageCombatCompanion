@@ -8,7 +8,6 @@ import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 
-/** Client prediction uses the historical held-item enchantment contributions, not server damage. */
 public final class LegacyAttack {
     private static final float SHARPNESS_BONUS_PER_LEVEL = 1.25F;
     private static final float KNOCKBACK_BONUS_PER_LEVEL = 0.5F;

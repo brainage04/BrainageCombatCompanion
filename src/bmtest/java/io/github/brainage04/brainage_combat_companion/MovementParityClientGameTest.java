@@ -10,7 +10,6 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.world.phys.Vec3;
 
-/** Observes the actual movement tick, including modern and cleared-agreement controls. */
 @SuppressWarnings("UnstableApiUsage")
 public final class MovementParityClientGameTest implements FabricClientGameTest {
     private static final Vec3[] INPUTS = {
@@ -93,7 +92,6 @@ public final class MovementParityClientGameTest implements FabricClientGameTest 
                 });
     }
 
-    /** Observes the first real entity movement tick, not an earlier loading-screen client tick. */
     private static void observeSneakOnset(
             final ClientGameTestContext context,
             final PrintWriter trace,

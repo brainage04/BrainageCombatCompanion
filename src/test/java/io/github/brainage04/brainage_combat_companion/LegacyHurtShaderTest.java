@@ -35,7 +35,6 @@ class LegacyHurtShaderTest {
         assertNull(LegacyHurtShader.apply(null));
     }
 
-    /** The pinned pattern must still exist in the shader this Minecraft version ships. */
     @Test
     void theInstalledEntityShaderStillCarriesTheBlend() throws IOException {
         try (InputStream input =

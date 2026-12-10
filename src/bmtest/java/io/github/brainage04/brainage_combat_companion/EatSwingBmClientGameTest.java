@@ -21,15 +21,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 
-/**
- * A real BM 1.7 match: the Companion client eats while it hits a block and while it clicks at a
- * player. As in 1.7.10 the block is dug and breaks on the server during the eat, the click at the
- * player is discarded (the old client drained the attack queue during a use), and BM's anticheat
- * records no finding for the player.
- */
 @SuppressWarnings("UnstableApiUsage")
 public final class EatSwingBmClientGameTest implements FabricClientGameTest {
-    /** The local player's feet once the match is active; everything is placed relative to it. */
     private static BlockPos origin;
 
     @Override
@@ -45,7 +38,6 @@ public final class EatSwingBmClientGameTest implements FabricClientGameTest {
                         server.runOnServer(mc -> fixture.reopenForMode(mc, 2));
                         context.waitFor(client -> CombatCompanion.POLICY.mode().equals("1.7"));
                         startMatch(context, server);
-                        // One window for both probes: the report must stay empty across them.
                         server.runOnServer(mc -> Heuristics.reset());
                         hitBlockWhileEating(context, server);
                         clickPlayerWhileEating(context, server);
@@ -61,7 +53,6 @@ public final class EatSwingBmClientGameTest implements FabricClientGameTest {
                 });
     }
 
-    /** The heuristics report header plus one line per finding of the local player, if any. */
     private static List<String> report(final MinecraftServer server) {
         final String name = local(server).getGameProfile().name();
         final List<String> lines = Heuristics.report();
@@ -84,7 +75,6 @@ public final class EatSwingBmClientGameTest implements FabricClientGameTest {
                 .orElseThrow();
     }
 
-    /** Starts the lobby and waits for play: a lobby protects everyone and allows no digging. */
     private static void startMatch(
             final ClientGameTestContext context, final TestDedicatedServerContext server) {
         server.runOnServer(
@@ -126,7 +116,6 @@ public final class EatSwingBmClientGameTest implements FabricClientGameTest {
         return origin.offset(0, 1, 3);
     }
 
-    /** Places the player, the opponent (or not) and the target; beef in hand, room to eat. */
     private static void prepare(final MinecraftServer server, final boolean opponentAhead) {
         final ServerPlayer player = local(server);
         final var level = player.level();
@@ -136,8 +125,6 @@ public final class EatSwingBmClientGameTest implements FabricClientGameTest {
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.COOKED_BEEF, 8));
         player.getFoodData().setFoodLevel(10);
         player.setHealth(20);
-        // Classic plays in adventure, where neither 1.7.10 nor 26.3 digs or swings at a block; the
-        // building games (Bed Wars, Skywars, UHC) play in survival, as this probe does.
         player.setGameMode(GameType.SURVIVAL);
         for (BlockPos pos :
                 BlockPos.betweenClosed(origin.offset(-3, -1, -3), origin.offset(3, 2, 5))) {
@@ -173,7 +160,6 @@ public final class EatSwingBmClientGameTest implements FabricClientGameTest {
         context.waitTicks(8);
     }
 
-    /** Eat, then hold attack at a dirt block: it must break on the server inside the eat. */
     private static void hitBlockWhileEating(
             final ClientGameTestContext context, final TestDedicatedServerContext server) {
         server.runOnServer(mc -> prepare(mc, false));
@@ -183,7 +169,7 @@ public final class EatSwingBmClientGameTest implements FabricClientGameTest {
                         client.hitResult instanceof BlockHitResult hit
                                 && hit.getBlockPos().equals(target())
                                 && client.player.getMainHandItem().is(Items.COOKED_BEEF));
-        // The first synthetic press grabs the mouse, which arms 26.3's missTime until a release.
+        // First synthetic press grabs the mouse and arms missTime until released.
         context.getInput().holdKey(options -> options.keyAttack);
         context.waitTick();
         context.getInput().releaseKey(options -> options.keyAttack);
@@ -218,7 +204,6 @@ public final class EatSwingBmClientGameTest implements FabricClientGameTest {
         release(context);
     }
 
-    /** Eat, then click at the opponent: as in 1.7.10 the click is discarded and nothing lands. */
     private static void clickPlayerWhileEating(
             final ClientGameTestContext context, final TestDedicatedServerContext server) {
         server.runOnServer(mc -> prepare(mc, true));

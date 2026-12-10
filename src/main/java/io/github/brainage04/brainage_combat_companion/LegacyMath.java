@@ -1,10 +1,6 @@
 package io.github.brainage04.brainage_combat_companion;
 
-/**
- * Historical float indexing into a sine table with the same values as vanilla's {@code Mth} table.
- * The table is built here rather than read from {@code Mth}, because client mods such as Lithium
- * replace vanilla's lookup and can leave its table field unset.
- */
+// Own table avoids Mth's table field, which mods like Lithium can leave unset.
 public final class LegacyMath {
     private static final int SIN_TABLE_SIZE = 65536;
     private static final double SIN_TABLE_SIZE_DOUBLE = 65536.0;

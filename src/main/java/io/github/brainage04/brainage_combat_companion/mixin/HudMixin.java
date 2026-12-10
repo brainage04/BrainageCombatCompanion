@@ -8,7 +8,6 @@ import net.minecraft.client.gui.Hud;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-/** Cosmetic only, so a HUD change logs a failed injection instead of taking the game down. */
 @Mixin(Hud.class)
 abstract class HudMixin {
     @ModifyExpressionValue(

@@ -5,7 +5,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.RemotePlayer;
 import net.minecraft.world.phys.Vec3;
 
-/** Integer remote coordinates and three-tick interpolation from the historical client handlers. */
 public final class LegacyRemoteTracking {
     private static final double VELOCITY_SCALE = 8000.0;
     private static final int FULL_ROTATION_DEGREES = 360;

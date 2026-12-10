@@ -9,7 +9,6 @@ import java.io.InputStream;
 import org.junit.jupiter.api.Test;
 
 class LegacyParticleSpritesTest {
-    /** The generated sprite differs from the installed one in exactly the historical pixel. */
     @Test
     void theHistoricalSpriteAddsTheOneOpaqueWhitePixel() throws IOException {
         try (InputStream input = vanillaCritical()) {
@@ -37,7 +36,6 @@ class LegacyParticleSpritesTest {
         }
     }
 
-    /** Patching is idempotent: a second reload must not change the sprite again. */
     @Test
     void patchingTwiceKeepsTheSameSprite() throws IOException {
         try (InputStream input = vanillaCritical();

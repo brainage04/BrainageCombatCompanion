@@ -16,22 +16,13 @@ import net.minecraft.world.scores.PlayerTeam;
 import net.minecraft.world.scores.Scoreboard;
 import net.minecraft.world.scores.Team;
 
-/**
- * The player's own boat, driven by the real client on a packed-ice strip, with the teams BM sends
- * during an Ice Boat Racing match whose {@code boat_collision} is off: the player and their boat on
- * {@code bm_<match>_1}. Two boats exist only on the client, so the server (vanilla, without BM)
- * never stops the player's boat and only the client's own prediction is measured: a boat on no team
- * still stops it, and a boat on {@code bm_<match>_2} of the same match is driven through.
- */
 @SuppressWarnings("UnstableApiUsage")
 final class BoatCollisionClientCheck {
     private static final String RACER_TEAM = "bm_9900020_1";
     private static final String RIVAL_TEAM = "bm_9900020_2";
 
-    /** An entity id far above any the server hands out in this test. */
     private static final int GHOST_ID = 2_000_000_000;
 
-    /** Blocks between the player's boat and a boat put ahead of it. */
     private static final double GAP = 8.0;
 
     private BoatCollisionClientCheck() {}
@@ -74,7 +65,6 @@ final class BoatCollisionClientCheck {
                                 client.player.getVehicle() instanceof AbstractBoat,
                                 "The client did not see the player in the boat"));
 
-        // A boat on no team still stops the player's boat.
         ghost(context, stranger, false);
         context.getInput().holdKey(options -> options.keyUp);
         final boolean[] strangerHit = {false};
@@ -91,7 +81,6 @@ final class BoatCollisionClientCheck {
                     client.level.removeEntity(GHOST_ID, Entity.RemovalReason.DISCARDED);
                 });
 
-        // A boat of the same match's other team is driven through, at speed.
         ghost(context, rival, true);
         final boolean[] rivalHit = {false};
         boolean passed = false;
@@ -134,7 +123,6 @@ final class BoatCollisionClientCheck {
         context.waitTicks(5);
     }
 
-    /** Puts a boat that exists only on the client {@link #GAP} blocks ahead of the player's. */
     private static void ghost(
             final ClientGameTestContext context, final UUID uuid, final boolean passesThrough) {
         context.runOnClient(
@@ -153,7 +141,6 @@ final class BoatCollisionClientCheck {
                     final var before = own.getDeltaMovement();
                     final var ghostBefore = ghost.getDeltaMovement();
                     own.push(ghost);
-                    // Vanilla can push only the unoccupied boat while the player's boat is ridden.
                     final boolean pushed =
                             !own.getDeltaMovement().equals(before)
                                     || !ghost.getDeltaMovement().equals(ghostBefore);

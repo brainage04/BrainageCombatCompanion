@@ -4,10 +4,6 @@ import io.github.brainage04.brainage_combat_companion.testmixin.SwingFieldsAcces
 import io.github.brainage04.brainage_combat_companion.testmixin.SwingStateAccessMixin;
 import net.minecraft.world.entity.LivingEntity;
 
-/**
- * The 26.3 swing state read the way the removed {@code swinging}/{@code attackAnim} fields were:
- * whether a swing is running, and its current progress.
- */
 public final class SwingProbe {
     private SwingProbe() {}
 

@@ -29,7 +29,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Pose;
 
-/** A second real companion client, launched only inside its parent's heavy allocation. */
 final class ShapePeer implements AutoCloseable {
     private final Process process;
     private final Socket socket;
@@ -75,7 +74,6 @@ final class ShapePeer implements AutoCloseable {
             command.add("-cp");
             command.add(System.getProperty("java.class.path"));
             command.add("net.fabricmc.loader.impl.launch.knot.KnotClient");
-            // These public launch arguments never include account data or launcher metadata.
             final var assets =
                     Pattern.compile(
                                     "(?:^|\\s)(--assetsDir|--assetIndex|--version|--versionType)\\s+(\"[^\"]*\"|\\S+)")
@@ -196,7 +194,6 @@ final class ShapePeer implements AutoCloseable {
                 final boolean legacy = Boolean.parseBoolean(request[1]);
                 final float selfStep = Float.parseFloat(request[2]);
                 final float remoteStep = Float.parseFloat(request[3]);
-                // Press after match admission, which may reset the server player's input flags.
                 context.getInput().releaseKey(options -> options.keyShift);
                 context.waitTicks(1);
                 context.getInput().holdKey(options -> options.keyShift);

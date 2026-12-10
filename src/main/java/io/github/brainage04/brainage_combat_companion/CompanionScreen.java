@@ -15,11 +15,6 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 
-/**
- * The settings screen, laid out the way vanilla's {@code OptionsSubScreen} lays out its own: a
- * {@link HeaderAndFooterLayout} with the title and notes in the header, the settings in a scrolling
- * list, and Done fixed in the footer. Done therefore stays on screen however long the list grows.
- */
 public final class CompanionScreen extends Screen {
     private static final Component TITLE = Component.literal("Brainage Combat Companion");
     private static final Component RESET = Component.literal("Reset other-server cosmetics to OFF");
@@ -30,7 +25,6 @@ public final class CompanionScreen extends Screen {
             Component.literal("These switches never change input, reach or hit timing");
 
     private static final int BUTTON_WIDTH = 360;
-    // Status line yellow, both notes grey.
     private static final Style STATUS_STYLE = Style.EMPTY.withColor(0xFFFF55);
     private static final Style NOTE_STYLE = Style.EMPTY.withColor(0xBBBBBB);
     private static final int HEADER_HEIGHT = 70;
@@ -105,8 +99,7 @@ public final class CompanionScreen extends Screen {
                                 RESET,
                                 button -> {
                                     CombatCompanion.CONFIG.reset();
-                                    // rebuildWidgets() clears only the screen's widget lists, so
-                                    // the layout keeps its frames.
+                                    // Screen.rebuildWidgets (Screen.java:348) keeps layout frames.
                                     this.layout.removeChildren();
                                     this.rebuildWidgets();
                                 })
@@ -144,10 +137,6 @@ public final class CompanionScreen extends Screen {
                 : Component.literal("Vanilla / cosmetic-only");
     }
 
-    /**
-     * Every component this screen renders, in display order. The translation coverage test walks
-     * this list, so text added to the screen belongs here too.
-     */
     static List<Component> renderedText() {
         final List<Component> text = new ArrayList<>();
         text.add(TITLE);
@@ -170,11 +159,7 @@ public final class CompanionScreen extends Screen {
         this.minecraft.gui.setScreen(this.parent);
     }
 
-    /**
-     * One button per row, one width, one gap, the way vanilla's options list stacks its own rows.
-     */
     private static final class OptionList extends ContainerObjectSelectionList<OptionList.Row> {
-        // 4 px between rows, so the 13 rows read as one list rather than 13 separate buttons.
         private static final int ROW_HEIGHT = Button.DEFAULT_HEIGHT + 4;
         private static final int ROW_HORIZONTAL_MARGIN = 24;
 
@@ -224,10 +209,6 @@ public final class CompanionScreen extends Screen {
                 this.place();
             }
 
-            /**
-             * The list repositions entries on every scroll and resize, so the button follows its
-             * row.
-             */
             private void place() {
                 this.button.setWidth(this.getContentWidth());
                 this.button.setPosition(

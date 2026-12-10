@@ -15,15 +15,8 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/**
- * Keeps the cursor where it was when one screen hands over to another through a moment without a
- * screen. Closing a screen grabs the mouse, which moves the cursor to the middle of the window, and
- * the next screen releases it there; a server that closes a menu before opening the next one, or
- * reopens a menu after a sign or another client screen, would otherwise move the cursor every time.
- */
 @Mixin(Gui.class)
 abstract class GuiMixin {
-    /** How soon after a screen closed the next one counts as replacing it. */
     @Unique private static final long brainage_combat_companion$HANDOVER_MILLIS = 1000;
 
     @Shadow @Final private Minecraft minecraft;
@@ -48,7 +41,6 @@ abstract class GuiMixin {
             this.brainage_combat_companion$closedY = mouse.ypos();
             this.brainage_combat_companion$closedAt = Util.getMillis();
             this.brainage_combat_companion$closed = true;
-            // Closing a screen grabs the mouse; that is not a hand-over into another screen.
             this.brainage_combat_companion$releasedWhileGrabbed = false;
         }
     }
@@ -64,15 +56,10 @@ abstract class GuiMixin {
                 this.minecraft.mouseHandler.isMouseGrabbed();
     }
 
-    /**
-     * 26.3 ends {@code setScreen} with {@code resyncMousePosition}, which reads the real pointer
-     * back and would undo an earlier restore, so the remembered position is put back at the very
-     * end.
-     */
+    // Gui.setScreen ends with resyncMousePosition (Gui.java:275), so restore at TAIL.
     @Inject(method = "setScreen", at = @At("TAIL"))
     private void companion$restoreCursor(final @Nullable Screen next, final CallbackInfo ci) {
-        // Closing a screen grabs the mouse, and MouseHandler.grabMouse calls setScreen(null) again;
-        // that nested call must not consume the position recorded for the next screen.
+        // MouseHandler.grabMouse re-enters setScreen(null) (MouseHandler.java:407).
         if (!this.brainage_combat_companion$releasedWhileGrabbed) {
             return;
         }

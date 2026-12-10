@@ -7,7 +7,6 @@ import net.minecraft.tags.ItemTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.HumanoidArm;
 
-/** The legacy held-item pose precedes the attack, crouch and idle-bob transformations. */
 public final class LegacyBipedPose {
     private static final int ARM_PIVOT_X = 5;
     private static final float LEG_PIVOT_X = 1.9F;

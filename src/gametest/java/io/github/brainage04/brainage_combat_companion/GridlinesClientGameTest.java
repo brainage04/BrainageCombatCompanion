@@ -21,11 +21,6 @@ import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.components.events.ContainerEventHandler;
 import net.minecraft.client.gui.layouts.HeaderAndFooterLayout;
 
-/**
- * Pins the settings screen's column: one width, one left edge, one gap, and every button reachable
- * at two GUI scales. When {@value #DIRECTORY_ENV} names a directory, it also writes the geometry
- * and a screenshot there, so a guide-line overlay can be drawn from the layout the game computed.
- */
 @SuppressWarnings("UnstableApiUsage")
 public final class GridlinesClientGameTest implements FabricClientGameTest {
     public static final String DIRECTORY_ENV = "COMPANION_GRIDLINES_DIR";
@@ -52,11 +47,8 @@ public final class GridlinesClientGameTest implements FabricClientGameTest {
                                                 client.getWindow().getWidth(),
                                                 client.getWindow().getHeight()
                                             });
-                    // The Reset step expects its cosmetic row to start OFF.
                     context.runOnClient(client -> CombatCompanion.CONFIG.reset());
-                    // Window.calculateScale (Window.java:616) caps the scale where the GUI stays at
-                    // least 320x240,
-                    // so scale 4 needs a 1280x960 window.
+                    // Window.calculateScale caps GUI at 320x240 minimum (Window.java:616).
                     for (int[] pass : new int[][] {{2, 854, 480}, {4, 1280, 960}}) {
                         final int scale = pass[0];
                         context.getInput().resizeWindow(pass[1], pass[2]);
@@ -86,8 +78,6 @@ public final class GridlinesClientGameTest implements FabricClientGameTest {
                         assertRowsFollowANarrowerScreen(context);
                         assertTheListOverflows(context);
                         assertTabReachesTheLastButton(context);
-                        // Reset rebuilds the screen, so it runs after the steps that hold a widget
-                        // reference.
                         assertResetRebuildsOneScreen(context);
                     }
                     context.getInput().resizeWindow(originalWindow[0], originalWindow[1]);
@@ -118,7 +108,6 @@ public final class GridlinesClientGameTest implements FabricClientGameTest {
                         .withDestinationDir(output));
     }
 
-    /** A narrower screen narrows the rows with it, so no row is clipped by the list. */
     private static void assertRowsFollowANarrowerScreen(final ClientGameTestContext context) {
         final int[] original =
                 context.computeOnClient(
@@ -130,12 +119,9 @@ public final class GridlinesClientGameTest implements FabricClientGameTest {
         context.waitTicks(5);
         context.runOnClient(
                 client -> {
-                    // The list spans the whole screen, so its bounds cannot catch a row wider than
-                    // its own row.
                     final ContainerObjectSelectionList<?> list =
                             (ContainerObjectSelectionList<?>) container(client.gui.screen());
                     final int rowWidth = list.getRowWidth();
-                    // The narrow case only proves anything if the row really narrowed.
                     if (rowWidth >= 360) {
                         throw new AssertionError(
                                 "The row is "
@@ -161,10 +147,6 @@ public final class GridlinesClientGameTest implements FabricClientGameTest {
         context.waitTicks(5);
     }
 
-    /**
-     * A click on a cosmetic row turns it ON, and Reset turns it back OFF while rebuilding the
-     * screen without duplicating it: one header, one list, one Done.
-     */
     private static void assertResetRebuildsOneScreen(final ClientGameTestContext context) {
         final EnumCosmetic feature = EnumCosmetic.values()[0];
         final String off = feature.label + ": OFF";
@@ -221,10 +203,6 @@ public final class GridlinesClientGameTest implements FabricClientGameTest {
                 .anyMatch(row -> row.getMessage().getString().equals(label));
     }
 
-    /**
-     * Scrolls the list row with this label into view and left-clicks it, through the input path a
-     * player uses.
-     */
     private static void clickRow(final ClientGameTestContext context, final String label) {
         final double[] centre =
                 context.computeOnClient(
@@ -251,8 +229,6 @@ public final class GridlinesClientGameTest implements FabricClientGameTest {
                                 throw new AssertionError(
                                         "'" + label + "' cannot be scrolled into view");
                             }
-                            // TestInput.setCursorPos takes window pixels, and MouseHandler scales
-                            // them to GUI units.
                             final var window = client.getWindow();
                             final double scale =
                                     (double) window.getScreenWidth() / window.getGuiScaledWidth();
@@ -262,15 +238,10 @@ public final class GridlinesClientGameTest implements FabricClientGameTest {
                             };
                         });
         context.getInput().setCursorPos(centre[0], centre[1]);
-        // 26.3 numbers the left button 1 (InputConstants.java:145), and pressMouse presses and
-        // releases it.
         context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
         context.waitTicks(2);
     }
 
-    /**
-     * The header lines keep the colours the screen drew them in: status yellow, both notes grey.
-     */
     private static void assertHeaderKeepsItsColours(final ClientGameTestContext context) {
         context.runOnClient(
                 client -> {
@@ -347,7 +318,6 @@ public final class GridlinesClientGameTest implements FabricClientGameTest {
                                             + CONTROL_GAP);
                         }
                     }
-                    // The list fills the band between the header and the footer, edge to edge.
                     final AbstractWidget container = container(client.gui.screen());
                     final int screenWidth = client.gui.screen().width;
                     if (container.getX() != 0 || container.getWidth() != screenWidth) {
@@ -403,7 +373,6 @@ public final class GridlinesClientGameTest implements FabricClientGameTest {
                 });
     }
 
-    /** The last button starts below the container, so the scroll step below proves something. */
     private static void assertTheListOverflows(final ClientGameTestContext context) {
         context.runOnClient(
                 client -> {
@@ -418,7 +387,6 @@ public final class GridlinesClientGameTest implements FabricClientGameTest {
                 });
     }
 
-    /** Tab from the first button reaches the last, and the container scrolls to keep it visible. */
     private static void assertTabReachesTheLastButton(final ClientGameTestContext context) {
         context.runOnClient(client -> listButtons(client.gui.screen()).getFirst().setFocused(true));
         context.waitTicks(2);
@@ -444,10 +412,6 @@ public final class GridlinesClientGameTest implements FabricClientGameTest {
                 });
     }
 
-    /**
-     * The scrolling list, which is the only container the screen adds besides the header and footer
-     * frames.
-     */
     private static AbstractWidget container(final ContainerEventHandler screen) {
         for (var listener : screen.children()) {
             if (listener instanceof ContainerObjectSelectionList<?> list) {
@@ -457,14 +421,12 @@ public final class GridlinesClientGameTest implements FabricClientGameTest {
         throw new AssertionError("The settings screen has no scrolling list");
     }
 
-    /** The list's rows, in display order. Done is in the footer, so it is not one of them. */
     private static List<Button> listButtons(final ContainerEventHandler screen) {
         final List<AbstractWidget> widgets = new ArrayList<>();
         collectList((ContainerObjectSelectionList<?>) container(screen), widgets);
         return widgets.stream().filter(Button.class::isInstance).map(Button.class::cast).toList();
     }
 
-    /** A list's children are its entries, and each entry holds the widgets it draws. */
     private static void collectList(
             final ContainerObjectSelectionList<?> list, final List<AbstractWidget> out) {
         for (var entry : list.children()) {

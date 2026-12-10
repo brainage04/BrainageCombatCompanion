@@ -34,7 +34,6 @@ import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.network.chat.Component;
 
-/** A real native-gameplay client with test instrumentation, but without Companion, BM or SB. */
 @SuppressWarnings("UnstableApiUsage")
 public final class UnmoddedShapePeer implements FabricClientGameTest {
     private static final Set<String> OMIT =

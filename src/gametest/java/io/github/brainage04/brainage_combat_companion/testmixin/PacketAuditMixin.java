@@ -21,11 +21,9 @@ abstract class PacketAuditMixin {
         if (packet instanceof ServerboundAttackPacket) {
             PacketAudit.attacks++;
             PacketAudit.ATTACK_ORDER.add("attack");
-            // The historical client swung before it attacked; the Companion restores that locally.
             final var player = Minecraft.getInstance().player;
             PacketAudit.swingingWhenAttackSent = player != null && SwingProbe.swinging(player);
         }
-        // 26.3 sends the arm swing as the punch packet after the attack packet.
         if (packet instanceof ServerboundPunchPacket) {
             PacketAudit.swings++;
             PacketAudit.ATTACK_ORDER.add("swing");

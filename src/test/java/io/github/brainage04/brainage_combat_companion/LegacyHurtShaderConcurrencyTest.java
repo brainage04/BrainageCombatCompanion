@@ -15,12 +15,6 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import org.junit.jupiter.api.Test;
 
-/**
- * ShaderManager compiles pipelines on the worker pool, so several threads ask ShaderManagerMixin
- * for the entity fragment source at once on every resource reload. Each must get the patched form
- * of the source it was handed: a cache shared between them once returned {@code null} on the first
- * load and failed the reload ("Couldn't find source for FRAGMENT shader (minecraft:core/entity)").
- */
 class LegacyHurtShaderConcurrencyTest {
     private static final int THREADS = 8;
     private static final int ROUNDS = 400;
@@ -32,7 +26,6 @@ class LegacyHurtShaderConcurrencyTest {
         try {
             final CyclicBarrier start = new CyclicBarrier(THREADS);
             for (int round = 0; round < ROUNDS; round++) {
-                // A new String per round, as each reload reads the resource again.
                 final String source = "// reload " + round + "\n" + installed;
                 final String expected = LegacyHurtShader.apply(source);
                 final List<Future<String>> results = new ArrayList<>();

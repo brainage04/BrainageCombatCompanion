@@ -19,12 +19,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import org.junit.jupiter.api.Test;
 
-/**
- * Vanilla renders a key mapping with {@code Component.translatable(mapping.getName())} and its
- * category with {@code category.label()}, which in 26.3 asks the language file for {@code
- * key.category.<namespace>.<path>}. A key without an entry is shown to the player as the raw key
- * string, which is what the Controls screen did for the companion's category.
- */
 final class TranslationKeysTest {
     @Test
     void everyRegisteredAndRenderedKeyHasAnEnglishEntry() throws IOException {
@@ -58,7 +52,6 @@ final class TranslationKeysTest {
         assertTrue(unused.isEmpty(), "en_us.json carries: " + unused);
     }
 
-    /** Every translation key the companion registers or renders, with where it comes from. */
     private static Map<String, String> usedKeys() {
         final Map<String, String> used = new TreeMap<>();
         for (KeyMapping mapping : CompanionKeys.mappings()) {
@@ -89,7 +82,6 @@ final class TranslationKeysTest {
         }
     }
 
-    /** The key a component asks the language file for, or {@code null} for literal text. */
     private static String translationKey(final Component component) {
         if (!(component.getContents() instanceof TranslatableContents contents)) {
             return null;

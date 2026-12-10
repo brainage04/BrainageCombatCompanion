@@ -14,10 +14,6 @@ import org.spongepowered.asm.mixin.injection.ModifyArgs;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.invoke.arg.Args;
 
-/**
- * Queues the historical red pass once per equipped model, after its material layers. Cosmetic only,
- * so a rendering change logs a failed injection instead of taking the game down.
- */
 @Mixin(EquipmentLayerRenderer.class)
 abstract class EquipmentLayerRendererMixin {
     @Unique private static final int brainage_combat_companion$PACKED_LIGHT_ARG = 4;

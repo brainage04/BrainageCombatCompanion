@@ -13,18 +13,10 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Blocks;
 
-/**
- * 1.7 and 1.8 have no swim pose. A real client and a real BM server: a sprint-swimming player of a
- * legacy match keeps the standing pose, 0.6 x 1.8 box, 1.62 eye height and a camera at the eyes on
- * both sides, swims at the 1.7/1.8 drag and sinks at the 1.7/1.8 rate; with the match's {@code
- * legacy_modern_swimming} on, and in a 26.3 match, the modern swim pose and speed stay.
- */
 @SuppressWarnings("UnstableApiUsage")
 public final class SwimParityClientGameTest implements FabricClientGameTest {
-    /** Fixed point of {@code v = 0.8 * (v + 0.98 * 0.02)}: the 1.7/1.8 sprint or walk in water. */
     private static final double LEGACY_SPEED = 0.8 * 0.0196 / (1 - 0.8);
 
-    /** Fixed point of {@code v = 0.8 * v - 0.02}. */
     private static final double LEGACY_SINK = -0.02 / (1 - 0.8);
 
     private static BlockPos poolBase = BlockPos.ZERO;
@@ -54,12 +46,10 @@ public final class SwimParityClientGameTest implements FabricClientGameTest {
                                                     .resolve("legacy-swim.jsonl"));
                     try (var trace =
                             new PrintWriter(java.nio.file.Files.newBufferedWriter(evidence))) {
-                        // mode, modern swimming rule, expected name
                         scenario(context, server, fixture, trace, 1, false);
                         scenario(context, server, fixture, trace, 2, false);
                         scenario(context, server, fixture, trace, 1, true);
                         scenario(context, server, fixture, trace, 0, false);
-                        // Turned back off for the next match: the ban returns.
                         scenario(context, server, fixture, trace, 1, false);
                     } catch (IOException failure) {
                         throw new UncheckedIOException(failure);
@@ -97,7 +87,6 @@ public final class SwimParityClientGameTest implements FabricClientGameTest {
                     fixture.reopenForMode(mc, mode);
                 });
         context.waitFor(client -> CombatCompanion.POLICY.mode().equals(name));
-        // The swim choice follows the state packet; without it the default is the ban.
         if (legacy) {
             context.waitFor(
                     client -> CombatCompanion.POLICY.modernSwimming() == modernSwimmingRule);
@@ -109,7 +98,6 @@ public final class SwimParityClientGameTest implements FabricClientGameTest {
                     client.gui.setScreen(null);
                 });
 
-        // Sprint-swim forward under water.
         server.runOnServer(mc -> pool(mc, 0));
         context.getInput().holdKey(options -> options.keyUp);
         context.getInput().holdKey(options -> options.keySprint);
@@ -119,7 +107,6 @@ public final class SwimParityClientGameTest implements FabricClientGameTest {
         context.getInput().releaseKey(options -> options.keyUp);
         context.getInput().releaseKey(options -> options.keySprint);
 
-        // Sink from mid-pool, nothing held.
         context.waitTicks(3);
         server.runOnServer(mc -> pool(mc, 3));
         context.waitTicks(10);
@@ -178,7 +165,6 @@ public final class SwimParityClientGameTest implements FabricClientGameTest {
         }
     }
 
-    /** A 13 x 13 pool five deep around the player, put {@code lift} blocks above its floor. */
     private static void pool(final MinecraftServer server, final int lift) {
         final ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
         final var level = player.level();

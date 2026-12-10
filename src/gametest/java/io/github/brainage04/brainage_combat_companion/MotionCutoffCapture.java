@@ -5,7 +5,6 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
-/** Test-only observation after the real aiStep cutoff and before travel. */
 public final class MotionCutoffCapture {
     public static boolean armed;
     public static Vec3 movement;

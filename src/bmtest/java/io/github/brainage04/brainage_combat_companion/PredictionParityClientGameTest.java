@@ -17,7 +17,6 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.phys.Vec3;
 
-/** Observes the real packet-sending attack path before asynchronous server feedback can run. */
 @SuppressWarnings("UnstableApiUsage")
 public final class PredictionParityClientGameTest implements FabricClientGameTest {
     private record Scenario(
@@ -68,7 +67,6 @@ public final class PredictionParityClientGameTest implements FabricClientGameTes
                             } else {
                                 context.runOnClient(client -> CombatCompanion.POLICY.reset());
                             }
-                            // Every mode runs in its own match, so the opponent is a new entity.
                             final int targetId =
                                     server.computeOnServer(
                                             mc ->

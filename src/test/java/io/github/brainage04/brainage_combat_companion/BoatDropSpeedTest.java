@@ -10,18 +10,12 @@ import org.junit.jupiter.api.Test;
 class BoatDropSpeedTest {
     private static final double TAKEOFF = 1.5;
 
-    /** Vanilla's first move in the air from {@link #TAKEOFF}. */
     private static final double FIRST_MOVE = Fall.vanillaSpeed(TAKEOFF, 1);
 
-    /** What the client moves at next tick after holding at {@code held}. */
     private static double nextMove(final double held) {
         return 0.9 * held + 0.04;
     }
 
-    /**
-     * A fall that left the ground at {@link #TAKEOFF}, {@code ticks} moves in, as a client lives
-     * it.
-     */
     private static Fall falling(final int percent, final int ticks) {
         final Fall fall = new Fall();
         fall.receive(percent, true);
@@ -67,7 +61,6 @@ class BoatDropSpeedTest {
 
     @Test
     void aSlowerBoatIsNotGivenSpeedItNeverHad() {
-        // Below the speed the throttle alone holds, vanilla speeds the boat up in the air.
         assertTrue(Fall.vanillaSpeed(0.2, 1) > 0.2);
         assertEquals(0.2, Fall.held(0.2, 1, 0), 1e-9);
         assertEquals(0.2, Fall.held(0.2, 40, 0), 1e-9);
@@ -107,7 +100,6 @@ class BoatDropSpeedTest {
         final double takeoff = fall.takeoff();
         final int ticks = fall.airTicks();
 
-        // The server re-sends the same state (a tick of the gate re-evaluating the race).
         fall.receive(0, true);
 
         assertEquals(takeoff, fall.takeoff(), 1e-9, "the take-off is where the boat left the ice");
@@ -141,7 +133,6 @@ class BoatDropSpeedTest {
         assertFalse(fall.active());
         assertTrue(Double.isNaN(fall.next(FIRST_MOVE, true)), "off holds nothing");
 
-        // Back on while the boat is still in the air: it holds the speed it has now, never zero.
         fall.receive(0, true);
         final double speed = nextMove(TAKEOFF);
         final double held = fall.next(speed, true);
@@ -152,7 +143,6 @@ class BoatDropSpeedTest {
     @Test
     void aFallFirstHeldMidAirStartsFromTheSpeedItHas() {
         final Fall fall = new Fall();
-        // The client was in the air before the server told it anything (a payload mid-fall).
         fall.receive(0, true);
         final double speed = 1.1;
         assertEquals(speed, fall.next(speed, true), 1e-9);

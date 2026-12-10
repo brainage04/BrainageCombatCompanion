@@ -6,7 +6,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
 
-/** Historical movement rules shared by the two legacy clients. */
 public final class LegacyMovement {
     private static final double MOTION_CUTOFF = 0.005;
     private static final double SNEAK_INPUT_SCALE = 0.3;

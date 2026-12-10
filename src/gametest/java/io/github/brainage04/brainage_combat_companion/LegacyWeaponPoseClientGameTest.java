@@ -21,15 +21,6 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 
-/**
- * Melee weapons added after 1.8 must take the same 1.7 held and swing poses as the iron sword in an
- * agreed 1.7 match. Captures first-person idle, swing and block frames and third-person idle and
- * swing frames for each weapon, with the vanilla textures and, when {@code
- * companion.weaponPosePack} names a resource pack zip, again with that pack, then checks that the
- * 1.7 hand pose took each one. The trident is the control: its in-hand model is a 3D special model
- * with no 1.7 counterpart, and the flat 1.7 transform pushes its prongs out of view, so it keeps
- * the modern pose.
- */
 @SuppressWarnings("UnstableApiUsage")
 public final class LegacyWeaponPoseClientGameTest implements FabricClientGameTest {
     private static final Item[] WEAPONS = {
@@ -77,7 +68,6 @@ public final class LegacyWeaponPoseClientGameTest implements FabricClientGameTes
                 });
     }
 
-    /** A survival player on a smooth stone floor with open air ahead. */
     private static void prepareArena(final MinecraftServer server) {
         final var player = server.getPlayerList().getPlayers().getFirst();
         player.setGameMode(GameType.SURVIVAL);
@@ -93,7 +83,6 @@ public final class LegacyWeaponPoseClientGameTest implements FabricClientGameTes
         }
     }
 
-    /** Captures every weapon and returns the ones whose hand pose is not the expected one. */
     private static String capture(
             final ClientGameTestContext context,
             final TestDedicatedServerContext server,
@@ -134,15 +123,12 @@ public final class LegacyWeaponPoseClientGameTest implements FabricClientGameTes
             RenderEvidence.shot(context, prefix + "-fp-swing");
             context.waitTicks(12);
             if (weapon.getDefaultInstance().is(net.minecraft.tags.ItemTags.SWORDS)) {
-                // The held use key stands in for the block pose of a 1.7 sword.
                 context.getInput().holdKey(options -> options.keyUse);
                 context.waitTicks(3);
                 RenderEvidence.shot(context, prefix + "-fp-block");
                 context.getInput().releaseKey(options -> options.keyUse);
                 context.waitTicks(6);
             }
-            // The HUD would cover the held item; first person keeps it, since hiding it hides the
-            // hand too.
             context.runOnClient(
                     client -> {
                         client.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
@@ -166,7 +152,6 @@ public final class LegacyWeaponPoseClientGameTest implements FabricClientGameTes
         return wrong.toString();
     }
 
-    /** One attack press at the air ahead; the shot follows the first swing tick. */
     private static void swing(final ClientGameTestContext context) {
         context.getInput().holdKey(options -> options.keyAttack);
         context.waitTick();

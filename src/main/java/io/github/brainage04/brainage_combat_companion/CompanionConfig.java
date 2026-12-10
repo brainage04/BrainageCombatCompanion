@@ -9,7 +9,6 @@ import java.util.EnumSet;
 import java.util.Properties;
 import org.slf4j.LoggerFactory;
 
-/** Local presentation and download preferences. Server capabilities are never persisted. */
 public final class CompanionConfig {
     private final EnumSet<EnumCosmetic> cosmetics = EnumSet.noneOf(EnumCosmetic.class);
     private boolean style17;

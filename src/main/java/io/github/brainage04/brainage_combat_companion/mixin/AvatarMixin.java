@@ -17,7 +17,7 @@ abstract class AvatarMixin {
     private EntityDimensions companion$legacyShape(
             final EntityDimensions original, final Pose pose) {
         final Entity entity = (Entity) (Object) this;
-        // The standing box under the swimming key also stops updatePlayerPose's crawl fallback.
+        // Standing box for Pose.SWIMMING also blocks crawl fallback (Player.java:346-355).
         if (pose == Pose.SWIMMING
                 && entity.level().isClientSide()
                 && CombatCompanion.POLICY.legacySwimming()) {
