@@ -4,12 +4,11 @@ import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 
-/** Native active-use input and sender packet order; no recipient-physics claims. */
 @SuppressWarnings("UnstableApiUsage")
 public final class LegacyInputClientGameTest implements FabricClientGameTest {
     @Override
-    public void runTest(ClientGameTestContext context) {
-        var fixture = new BmClientGameTest();
+    public void runTest(final ClientGameTestContext context) {
+        final var fixture = new BmClientGameTest();
         ClientGameTestServers.withDedicatedServer(
                 context,
                 CosmeticOnlyClientGameTest.localServerProperties(),
@@ -18,7 +17,7 @@ public final class LegacyInputClientGameTest implements FabricClientGameTest {
                     try {
                         context.waitFor(client -> CombatCompanion.POLICY.agreed());
                         server.runOnServer(fixture::openMatch);
-                        for (int mode : new int[] {1, 2, 0}) {
+                        for (final int mode : BmParityHarnessUtil.AGREED_MODES) {
                             server.runOnServer(
                                     mc ->
                                             mc.getCommands()
@@ -26,14 +25,9 @@ public final class LegacyInputClientGameTest implements FabricClientGameTest {
                                                             mc.createCommandSourceStack(),
                                                             "gamerule skyport_minigames:combat_mode "
                                                                     + mode));
+                            final String expected = BmParityHarnessUtil.modeName(mode);
                             context.waitFor(
-                                    client ->
-                                            CombatCompanion.POLICY
-                                                    .mode()
-                                                    .equals(
-                                                            mode == 1
-                                                                    ? "1.8"
-                                                                    : mode == 2 ? "1.7" : "26.3"));
+                                    client -> CombatCompanion.POLICY.mode().equals(expected));
                             fixture.attackDuringUse(context, server, mode != 0);
                         }
                     } finally {

@@ -16,7 +16,7 @@ abstract class AbstractSoundInstanceMixin {
                             value = "FIELD",
                             target =
                                     "Lnet/minecraft/client/resources/sounds/AbstractSoundInstance;identifier:Lnet/minecraft/resources/Identifier;"))
-    private Identifier companion$existingSoundOnly(Identifier identifier) {
+    private Identifier companion$existingSoundOnly(final Identifier identifier) {
         return LegacySounds.resolve(identifier);
     }
 }

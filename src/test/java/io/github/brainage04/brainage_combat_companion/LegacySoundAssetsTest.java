@@ -16,8 +16,8 @@ class LegacySoundAssetsTest {
 
     @Test
     void cacheRequiresBothOfficialSizeAndDigest() throws IOException {
-        Path file = directory.resolve("sample.ogg");
-        String expected = "aaf4c61ddcc5e8a2dabede0f3b482cd9aea9434d";
+        final Path file = this.directory.resolve("sample.ogg");
+        final String expected = "aaf4c61ddcc5e8a2dabede0f3b482cd9aea9434d";
         assertFalse(LegacySoundAssets.matches(file, expected, 5));
         Files.writeString(file, "hello", StandardCharsets.UTF_8);
         assertTrue(LegacySoundAssets.matches(file, expected, 5));
@@ -28,11 +28,11 @@ class LegacySoundAssetsTest {
 
     @Test
     void offlineIdentityDoesNotDownloadOrTrustACorruptIndex() throws IOException {
-        assertFalse(LegacySoundAssets.prepare(directory, false));
-        Path index = directory.resolve("1.8.json");
+        assertFalse(LegacySoundAssets.prepare(this.directory, false));
+        final Path index = this.directory.resolve("1.8.json");
         Files.write(index, new byte[78494]);
-        assertFalse(LegacySoundAssets.prepare(directory, false));
+        assertFalse(LegacySoundAssets.prepare(this.directory, false));
         assertEquals(78494, Files.size(index));
-        assertEquals(1, directory.toFile().list().length);
+        assertEquals(1, this.directory.toFile().list().length);
     }
 }

@@ -1,6 +1,6 @@
 package io.github.brainage04.brainage_combat_companion;
 
-public enum Cosmetic {
+public enum EnumCosmetic {
     BLOCK_HIT("Block-hit and sword blocking pose"),
     COOLDOWN_HUD("Hide attack indicator and empty-bar flash"),
     ITEM_POSITIONS("Item positions and swing"),
@@ -13,7 +13,7 @@ public enum Cosmetic {
 
     public final String label;
 
-    Cosmetic(String label) {
+    EnumCosmetic(final String label) {
         this.label = label;
     }
 }

@@ -2,10 +2,7 @@ package io.github.brainage04.brainage_combat_companion;
 
 import com.google.gson.JsonObject;
 import com.mojang.authlib.GameProfile;
-import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
-import java.io.IOException;
 import java.io.PrintWriter;
-import java.io.UncheckedIOException;
 import java.util.UUID;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -18,62 +15,34 @@ import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 
-/** Observes actual LocalPlayer ray selection, not a substituted geometry helper. */
 @SuppressWarnings("UnstableApiUsage")
 public final class ReachParityClientGameTest implements FabricClientGameTest {
     @Override
-    public void runTest(ClientGameTestContext context) {
-        var fixture = new BmClientGameTest();
-        ClientGameTestServers.withDedicatedServer(
+    public void runTest(final ClientGameTestContext context) {
+        BmParityHarnessUtil.runModes(
                 context,
-                CosmeticOnlyClientGameTest.localServerProperties(),
                 "Legacy player picking",
-                server -> {
-                    server.runOnServer(fixture::openMatch);
-                    var evidence =
-                            context.computeOnClient(
-                                    client ->
-                                            client.gameDirectory
-                                                    .toPath()
-                                                    .resolve("legacy-reach.jsonl"));
-                    try (var trace =
-                            new PrintWriter(java.nio.file.Files.newBufferedWriter(evidence))) {
-                        for (int mode : new int[] {1, 2, 0}) {
-                            server.runOnServer(mc -> fixture.reopenForMode(mc, mode));
-                            String name = mode == 1 ? "1.8" : mode == 2 ? "1.7" : "26.3";
-                            context.waitFor(client -> CombatCompanion.POLICY.mode().equals(name));
-                            context.waitFor(
-                                    client ->
-                                            client.level
-                                                            .getChunkSource()
-                                                            .getChunk(
-                                                                    client.player
-                                                                            .chunkPosition()
-                                                                            .x(),
-                                                                    client.player
-                                                                            .chunkPosition()
-                                                                            .z(),
-                                                                    ChunkStatus.FULL,
-                                                                    false)
-                                                    != null);
-                            context.runOnClient(client -> sample(client, trace, name));
-                        }
-                        context.runOnClient(
-                                client -> {
-                                    CombatCompanion.POLICY.reset();
-                                    sample(client, trace, "unknown");
-                                });
-                    } catch (IOException failure) {
-                        throw new UncheckedIOException(failure);
-                    } finally {
-                        server.runOnServer(fixture::closeMatch);
-                    }
+                "legacy-reach.jsonl",
+                BmParityHarnessUtil.ALL_MODES,
+                null,
+                (server, fixture, trace, mode, name, legacy) -> {
+                    context.waitFor(
+                            client ->
+                                    client.level
+                                                    .getChunkSource()
+                                                    .getChunk(
+                                                            client.player.chunkPosition().x(),
+                                                            client.player.chunkPosition().z(),
+                                                            ChunkStatus.FULL,
+                                                            false)
+                                            != null);
+                    context.runOnClient(client -> sample(client, trace, name));
                 });
     }
 
-    private static void sample(Minecraft client, PrintWriter trace, String mode) {
-        var player = client.player;
-        var origin = player.position();
+    private static void sample(final Minecraft client, final PrintWriter trace, final String mode) {
+        final var player = client.player;
+        final var origin = player.position();
         player.setPos(
                 Math.floor(origin.x) + 0.5, Math.ceil(origin.y) + 5.0, Math.floor(origin.z) + 0.5);
         player.setYRot(0.0F);
@@ -82,8 +51,8 @@ public final class ReachParityClientGameTest implements FabricClientGameTest {
         player.xRotO = 0.0F;
         player.yHeadRot = 0.0F;
         player.yHeadRotO = 0.0F;
-        var eye = player.getEyePosition();
-        var target =
+        final var eye = player.getEyePosition();
+        final var target =
                 new RemotePlayer(
                         client.level,
                         new GameProfile(
@@ -97,10 +66,10 @@ public final class ReachParityClientGameTest implements FabricClientGameTest {
                     Blocks.AIR.defaultBlockState(),
                     3);
         }
-        boolean legacy = mode.equals("1.8") || mode.equals("1.7");
+        final boolean legacy = mode.equals("1.7");
         try {
             for (double distance : new double[] {2.9, 3.0, 3.1}) {
-                double front = eye.z + distance + (double) 0.1F;
+                final double front = eye.z + distance + (double) 0.1F;
                 target.setPos(eye.x, player.getY(), front + 0.3);
                 target.setBoundingBox(
                         new AABB(
@@ -110,9 +79,7 @@ public final class ReachParityClientGameTest implements FabricClientGameTest {
                                 eye.x + 0.3,
                                 player.getY() + 1.8,
                                 front + 0.6));
-                boolean within =
-                        mode.equals("1.8") && distance <= 3.0
-                                || mode.equals("1.7") && distance < 3.0;
+                final boolean within = legacy && distance < 3.0;
                 observe(
                         client,
                         trace,
@@ -121,7 +88,7 @@ public final class ReachParityClientGameTest implements FabricClientGameTest {
                         target,
                         within ? HitResult.Type.ENTITY : HitResult.Type.MISS);
             }
-            double front = eye.z + 2.5;
+            final double front = eye.z + 2.5;
             target.setPos(eye.x + 0.35, player.getY(), front + 0.3);
             target.setBoundingBox(
                     new AABB(
@@ -147,7 +114,7 @@ public final class ReachParityClientGameTest implements FabricClientGameTest {
                             eye.x + 0.3,
                             player.getY() + 1.8,
                             eye.z + 3.8));
-            BlockPos behind = BlockPos.containing(eye.x, eye.y, eye.z + 4.0);
+            final BlockPos behind = BlockPos.containing(eye.x, eye.y, eye.z + 4.0);
             client.level.setBlock(behind, Blocks.STONE.defaultBlockState(), 3);
             if (!client.level.getBlockState(behind).is(Blocks.STONE)) {
                 throw new AssertionError("Ray fixture did not create its farther block");
@@ -160,7 +127,7 @@ public final class ReachParityClientGameTest implements FabricClientGameTest {
                     target,
                     mode.equals("1.7") ? HitResult.Type.BLOCK : HitResult.Type.MISS);
             client.level.setBlock(behind, Blocks.AIR.defaultBlockState(), 3);
-            BlockPos before = BlockPos.containing(eye.x, eye.y, eye.z + 2.0);
+            final BlockPos before = BlockPos.containing(eye.x, eye.y, eye.z + 2.0);
             client.level.setBlock(before, Blocks.STONE.defaultBlockState(), 3);
             if (!client.level.getBlockState(before).is(Blocks.STONE)) {
                 throw new AssertionError("Ray fixture did not create its intervening block");
@@ -174,14 +141,14 @@ public final class ReachParityClientGameTest implements FabricClientGameTest {
     }
 
     private static void observe(
-            Minecraft client,
-            PrintWriter trace,
-            String mode,
-            String name,
-            Entity target,
-            HitResult.Type expected) {
-        var result = client.player.raycastHitResult(1.0F, client.player);
-        var row = new JsonObject();
+            final Minecraft client,
+            final PrintWriter trace,
+            final String mode,
+            final String name,
+            final Entity target,
+            final HitResult.Type expected) {
+        final var result = client.player.raycastHitResult(1.0F, client.player);
+        final var row = new JsonObject();
         row.addProperty("mode", mode);
         row.addProperty("case", name);
         row.addProperty("expected", expected.name());

@@ -18,13 +18,12 @@ import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 
-/** Resolves actual sound events and reads their selected resource bytes through Minecraft. */
 @SuppressWarnings("UnstableApiUsage")
 public final class LegacyAudioClientGameTest implements FabricClientGameTest {
     @Override
-    public void runTest(ClientGameTestContext context) {
-        var observations = new ArrayList<String>();
-        var failures = new ArrayList<String>();
+    public void runTest(final ClientGameTestContext context) {
+        final var observations = new ArrayList<String>();
+        final var failures = new ArrayList<String>();
         ClientGameTestServers.withDedicatedServer(
                 context,
                 CosmeticOnlyClientGameTest.localServerProperties(),
@@ -34,45 +33,48 @@ public final class LegacyAudioClientGameTest implements FabricClientGameTest {
                             client -> {
                                 CombatCompanion.POLICY.reset();
                                 CombatCompanion.CONFIG.reset();
-                                CombatCompanion.CONFIG.toggle(Cosmetic.SOUNDS);
+                                CombatCompanion.CONFIG.toggle(EnumCosmetic.SOUNDS);
                             });
                     context.waitTicks(80);
                     context.runOnClient(
                             client -> {
-                                Set<String> hurt =
+                                final Set<String> hurt =
                                         Set.of(
                                                 "8760ebb9d4b1fe9457ef272324ecd6b4329a593e",
                                                 "144867e8792415e2873293f06ecce85cd32bb4e8",
                                                 "c73dcedde5031fcf242b08b3405f63098cd70641");
-                                Set<String> bow =
+                                final Set<String> bow =
                                         Set.of("87edc11141fb5a045f2ed830b545aaa73f96ee99");
-                                var expected =
+                                final var expected =
                                         Map.of(
-                                                "entity.player.hurt", hurt,
-                                                "entity.snowball.throw", bow,
-                                                "entity.egg.throw", bow,
-                                                "entity.fishing_bobber.throw", bow,
+                                                "entity.player.hurt",
+                                                hurt,
+                                                "entity.snowball.throw",
+                                                bow,
+                                                "entity.egg.throw",
+                                                bow,
+                                                "entity.fishing_bobber.throw",
+                                                bow,
                                                 "entity.item.pickup",
-                                                        Set.of(
-                                                                "8f45b5faf6dfae2065846d26612f7552b73640dd"));
+                                                Set.of("8f45b5faf6dfae2065846d26612f7552b73640dd"));
                                 try {
                                     for (var entry : expected.entrySet()) {
-                                        var sound =
+                                        final var sound =
                                                 SimpleSoundInstance.forUI(
                                                         SoundEvent.createVariableRangeEvent(
                                                                 Identifier.withDefaultNamespace(
                                                                         entry.getKey())),
                                                         1);
                                         sound.getOrResolve(client.getSoundManager());
-                                        Identifier resource = sound.getSound().getPath();
-                                        byte[] bytes;
+                                        final Identifier resource = sound.getSound().getPath();
+                                        final byte[] bytes;
                                         try (var input =
                                                 client.getResourceManager()
                                                         .getResourceOrThrow(resource)
                                                         .open()) {
                                             bytes = input.readAllBytes();
                                         }
-                                        String hash =
+                                        final String hash =
                                                 HexFormat.of()
                                                         .formatHex(
                                                                 MessageDigest.getInstance("SHA-1")
@@ -85,25 +87,27 @@ public final class LegacyAudioClientGameTest implements FabricClientGameTest {
                                                         + "\",\"sha1\":\""
                                                         + hash
                                                         + "\"}");
-                                        if (!entry.getValue().contains(hash))
+                                        if (!entry.getValue().contains(hash)) {
                                             failures.add(entry.getKey() + " selected " + hash);
+                                        }
                                     }
-                                    var retrieve =
+                                    final var retrieve =
                                             SimpleSoundInstance.forUI(
                                                     SoundEvent.createVariableRangeEvent(
                                                             Identifier.withDefaultNamespace(
                                                                     "entity.fishing_bobber.retrieve")),
                                                     1);
-                                    boolean silent =
+                                    final boolean silent =
                                             retrieve.getOrResolve(client.getSoundManager())
                                                     == SoundManager.INTENTIONALLY_EMPTY_SOUND_EVENT;
                                     observations.add(
                                             "{\"event\":\"entity.fishing_bobber.retrieve\",\"silent\":"
                                                     + silent
                                                     + "}");
-                                    if (!silent)
+                                    if (!silent) {
                                         failures.add(
                                                 "Historical empty rod retrieval emitted a sound");
+                                    }
                                 } catch (IOException | NoSuchAlgorithmException exception) {
                                     throw new AssertionError(
                                             "Could not inspect resolved audio resources",
@@ -114,7 +118,7 @@ public final class LegacyAudioClientGameTest implements FabricClientGameTest {
                                 }
                             });
                 });
-        Path output =
+        final Path output =
                 Path.of(
                         System.getProperty(
                                 "companion.audioEvidence", "build/legacy-audio-parity.jsonl"));
@@ -124,6 +128,8 @@ public final class LegacyAudioClientGameTest implements FabricClientGameTest {
         } catch (IOException exception) {
             throw new UncheckedIOException(exception);
         }
-        if (!failures.isEmpty()) throw new AssertionError(String.join("; ", failures));
+        if (!failures.isEmpty()) {
+            throw new AssertionError(String.join("; ", failures));
+        }
     }
 }

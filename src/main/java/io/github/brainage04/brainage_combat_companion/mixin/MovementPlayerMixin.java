@@ -12,22 +12,31 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(Player.class)
 abstract class MovementPlayerMixin {
-    @Unique private float companion$airSpeed = 0.02F;
+    @Unique private static final float brainage_combat_companion$BASE_AIR_SPEED = 0.02F;
+    @Unique private static final double brainage_combat_companion$SPRINT_AIR_SPEED_BONUS = 0.3;
+
+    @Unique
+    private float brainage_combat_companion$airSpeed = brainage_combat_companion$BASE_AIR_SPEED;
 
     @Inject(method = "aiStep", at = @At("TAIL"))
-    private void companion$rememberAirSpeed(CallbackInfo callback) {
+    private void companion$rememberAirSpeed(final CallbackInfo callback) {
         if ((Object) this instanceof LocalPlayer player) {
-            companion$airSpeed =
-                    player.isSprinting() ? (float) ((double) 0.02F + (double) 0.02F * 0.3) : 0.02F;
+            this.brainage_combat_companion$airSpeed =
+                    player.isSprinting()
+                            ? (float)
+                                    ((double) brainage_combat_companion$BASE_AIR_SPEED
+                                            + (double) brainage_combat_companion$BASE_AIR_SPEED
+                                                    * brainage_combat_companion$SPRINT_AIR_SPEED_BONUS)
+                            : brainage_combat_companion$BASE_AIR_SPEED;
         }
     }
 
     @ModifyReturnValue(method = "getFlyingSpeed", at = @At("RETURN"))
-    private float companion$legacyAirSpeed(float original) {
+    private float companion$legacyAirSpeed(final float original) {
         return (Object) this instanceof LocalPlayer player
                         && CombatCompanion.POLICY.legacy()
                         && !player.getAbilities().flying
-                ? companion$airSpeed
+                ? this.brainage_combat_companion$airSpeed
                 : original;
     }
 }

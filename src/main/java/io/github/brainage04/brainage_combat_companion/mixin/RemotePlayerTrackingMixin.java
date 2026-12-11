@@ -13,35 +13,39 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(RemotePlayer.class)
-abstract class RemotePlayerTrackingMixin implements LegacyRemoteTracking.Access {
+abstract class RemotePlayerTrackingMixin implements LegacyRemoteTracking.TrackingExtension {
     @Shadow private int lerpDeltaMovementSteps;
-    @Unique private LegacyRemoteTracking companion$tracking;
+    @Unique private LegacyRemoteTracking brainage_combat_companion$tracking;
 
     @Override
-    public void companion$track(CombatTrackingPayload payload) {
-        if (companion$tracking == null) {
-            if (payload.kind() != CombatTrackingPayload.INITIAL) return;
-            companion$tracking = new LegacyRemoteTracking();
+    public void brainage_combat_companion$track(final CombatTrackingPayload payload) {
+        if (this.brainage_combat_companion$tracking == null) {
+            if (payload.kind() != CombatTrackingPayload.INITIAL) {
+                return;
+            }
+            this.brainage_combat_companion$tracking = new LegacyRemoteTracking();
         }
-        RemotePlayer player = (RemotePlayer) (Object) this;
-        companion$tracking.apply(player, payload);
-        lerpDeltaMovementSteps = 0;
+        final RemotePlayer player = (RemotePlayer) (Object) this;
+        this.brainage_combat_companion$tracking.apply(player, payload);
+        this.lerpDeltaMovementSteps = 0;
         player.lerpHeadTo(player.getYHeadRot(), 0);
     }
 
     @Override
-    public void companion$nativeTracking() {
-        companion$tracking = null;
+    public void brainage_combat_companion$nativeTracking() {
+        this.brainage_combat_companion$tracking = null;
     }
 
     @Inject(method = "aiStep", at = @At("HEAD"))
-    private void companion$legacyTrackingTick(CallbackInfo callback) {
-        if (companion$tracking == null) return;
-        RemotePlayer player = (RemotePlayer) (Object) this;
-        if (!CombatCompanion.POLICY.legacy() || !LegacySneakShape.enabled(player)) {
-            companion$tracking = null;
+    private void companion$legacyTrackingTick(final CallbackInfo callback) {
+        if (this.brainage_combat_companion$tracking == null) {
             return;
         }
-        companion$tracking.tick(player);
+        final RemotePlayer player = (RemotePlayer) (Object) this;
+        if (!CombatCompanion.POLICY.legacy() || !LegacySneakShape.enabled(player)) {
+            this.brainage_combat_companion$tracking = null;
+            return;
+        }
+        this.brainage_combat_companion$tracking.tick(player);
     }
 }

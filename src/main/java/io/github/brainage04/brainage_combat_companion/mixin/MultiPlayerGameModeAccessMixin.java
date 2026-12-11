@@ -5,8 +5,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
 @Mixin(MultiPlayerGameMode.class)
-public interface MultiPlayerGameModeAccessor {
-    /** The five-tick pause after a block breaks, before the next dig may start. */
+public interface MultiPlayerGameModeAccessMixin {
     @Accessor("destroyDelay")
     int companion$destroyDelay();
 }

@@ -22,15 +22,18 @@ public abstract class SoundAuditMixin {
                             target =
                                     "Lnet/minecraft/client/sounds/SoundManager;getSoundEvent(Lnet/minecraft/resources/Identifier;)Lnet/minecraft/client/sounds/WeighedSoundEvents;"))
     private WeighedSoundEvents companion$auditResolvedEvent(
-            SoundManager manager, Identifier identifier, Operation<WeighedSoundEvents> original) {
+            final SoundManager manager,
+            final Identifier identifier,
+            final Operation<WeighedSoundEvents> original) {
         PacketAudit.lastSound = identifier;
         return original.call(manager, identifier);
     }
 
     @Inject(method = "getOrResolve", at = @At("RETURN"))
     private void companion$auditIntentionalSilence(
-            SoundManager manager, CallbackInfoReturnable<WeighedSoundEvents> result) {
-        if (result.getReturnValue() == SoundManager.INTENTIONALLY_EMPTY_SOUND_EVENT)
+            final SoundManager manager, final CallbackInfoReturnable<WeighedSoundEvents> result) {
+        if (result.getReturnValue() == SoundManager.INTENTIONALLY_EMPTY_SOUND_EVENT) {
             PacketAudit.lastSound = SoundManager.INTENTIONALLY_EMPTY_SOUND_LOCATION;
+        }
     }
 }

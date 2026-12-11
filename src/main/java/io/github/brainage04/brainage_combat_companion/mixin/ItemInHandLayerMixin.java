@@ -2,7 +2,7 @@ package io.github.brainage04.brainage_combat_companion.mixin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.brainage04.brainage_combat_companion.CombatCompanion;
-import io.github.brainage04.brainage_combat_companion.Cosmetic;
+import io.github.brainage04.brainage_combat_companion.EnumCosmetic;
 import io.github.brainage04.brainage_combat_companion.LegacyHandPose;
 import io.github.brainage04.brainage_combat_companion.LegacyHeldItemPose;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -32,23 +32,24 @@ abstract class ItemInHandLayerMixin {
                                             + "Lcom/mojang/blaze3d/vertex/PoseStack;)V",
                             shift = At.Shift.AFTER))
     private void companion$historicalSwordAttachment(
-            ArmedEntityRenderState state,
-            ItemStackRenderState item,
-            ItemStack stack,
-            HumanoidArm arm,
-            PoseStack poses,
-            SubmitNodeCollector collector,
-            int light,
-            CallbackInfo ci) {
+            final ArmedEntityRenderState state,
+            final ItemStackRenderState item,
+            final ItemStack stack,
+            final HumanoidArm arm,
+            final PoseStack poses,
+            final SubmitNodeCollector collector,
+            final int light,
+            final CallbackInfo ci) {
         if (!(state instanceof AvatarRenderState avatar)
-                || !CombatCompanion.style17()
                 || !CombatCompanion.legacyModelAnimations()
                 || arm != avatar.mainArm
                 || !LegacyHandPose.supported(stack)
-                || !stack.is(ItemTags.SWORDS)) return;
+                || !stack.is(ItemTags.SWORDS)) {
+            return;
+        }
         LegacyHeldItemPose.apply(
                 poses,
                 arm == HumanoidArm.LEFT,
-                avatar.isUsingItem && CombatCompanion.enabled(Cosmetic.BLOCK_HIT));
+                avatar.isUsingItem && CombatCompanion.enabled(EnumCosmetic.BLOCK_HIT));
     }
 }

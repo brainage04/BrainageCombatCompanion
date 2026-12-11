@@ -36,7 +36,6 @@ def withVelocity = providers.gradleProperty('withVelocityTests').map(Boolean::pa
 def withMovement = providers.gradleProperty('withMovementTests').map(Boolean::parseBoolean).getOrElse(false)
 def withReach = providers.gradleProperty('withReachTests').map(Boolean::parseBoolean).getOrElse(false)
 def withPrediction = providers.gradleProperty('withPredictionTests').map(Boolean::parseBoolean).getOrElse(false)
-def withSwim = providers.gradleProperty('withSwimTests').map(Boolean::parseBoolean).getOrElse(false)
 def withPhysics = providers.gradleProperty('withPhysicsTests').map(Boolean::parseBoolean).getOrElse(false)
 def withRod = providers.gradleProperty('withRodTests').map(Boolean::parseBoolean).getOrElse(false)
 def withParticles = providers.gradleProperty('withParticleTests').map(Boolean::parseBoolean).getOrElse(false)
@@ -44,7 +43,7 @@ def withParticleSprites = providers.gradleProperty('withParticleSpriteTests').ma
 def withCosmeticParity = providers.gradleProperty('withCosmeticParityTests').map(Boolean::parseBoolean).getOrElse(false)
 def withInputTests = providers.gradleProperty('withInputTests').map(Boolean::parseBoolean).getOrElse(false)
 def withEatSwingBm = providers.gradleProperty('withEatSwingBmTests').map(Boolean::parseBoolean).getOrElse(false)
-def withBm = withSwim || withEatSwingBm || withBotShape || withPhysics || withShape || withPrediction || withReach || withMovement || withVelocity || providers.gradleProperty('withBmTests').map(Boolean::parseBoolean).getOrElse(false)
+def withBm = withEatSwingBm || withBotShape || withPhysics || withShape || withPrediction || withReach || withMovement || withVelocity || providers.gradleProperty('withBmTests').map(Boolean::parseBoolean).getOrElse(false)
 if (withBm) {
     sourceSets.gametest.java.srcDir('src/bmtest/java')
     dependencies {
@@ -95,8 +94,8 @@ if (withBotShape) {
 }
 def withWeaponPoseTests = providers.gradleProperty('withWeaponPoseTests').map(Boolean::parseBoolean).getOrElse(false)
 def withGridlinesTests = providers.gradleProperty('withGridlinesTests').map(Boolean::parseBoolean).getOrElse(false)
-def testProfile = withGridlinesTests ? 'gridlines' : withSwim ? 'swim' : withEatSwingBm ? 'eat-swing-bm' : withBotShape ? 'bot-shape' : withCosmeticParity ? 'cosmetic-parity' : withInputTests ? 'input' : withWeaponPoseTests ? 'weapon-pose' : withParticleSprites ? 'particle-sprites' : withParticles ? 'particles' : withRod ? 'rodline' : withPhysics ? 'physics' : withShape ? 'shape' : withPrediction ? 'prediction' : withReach ? 'reach' : withMovement ? 'movement' : withVelocity ? 'velocity' : withBm ? (providers.gradleProperty('bmRuntimeJar').isPresent() ? 'bm-baseline' : 'bm') : 'nonbm'
-def testEntrypoint = withGridlinesTests ? 'GridlinesClientGameTest' : withSwim ? 'SwimParityClientGameTest' : withEatSwingBm ? 'EatSwingBmClientGameTest' : withBotShape ? 'BotShapeClientGameTest' : withCosmeticParity ? 'LegacyCosmeticParityClientGameTest' : withInputTests ? 'UseWhileMiningClientGameTest' : withWeaponPoseTests ? 'LegacyWeaponPoseClientGameTest' : withParticleSprites ? 'LegacyParticleSpriteClientGameTest' : withParticles ? 'LegacyParticleClientGameTest' : withRod ? 'LegacyRodLineClientGameTest' : withPhysics ? 'PhysicsParityClientGameTest' : withShape ? 'ShapeParityClientGameTest' : withPrediction ? 'PredictionParityClientGameTest' : withReach ? 'ReachParityClientGameTest' : withMovement ? 'MovementParityClientGameTest' : withVelocity ? 'VelocityParityClientGameTest' : withBm ? 'BmClientGameTest' : 'CosmeticOnlyClientGameTest'
+def testProfile = withGridlinesTests ? 'gridlines' : withEatSwingBm ? 'eat-swing-bm' : withBotShape ? 'bot-shape' : withCosmeticParity ? 'cosmetic-parity' : withInputTests ? 'input' : withWeaponPoseTests ? 'weapon-pose' : withParticleSprites ? 'particle-sprites' : withParticles ? 'particles' : withRod ? 'rodline' : withPhysics ? 'physics' : withShape ? 'shape' : withPrediction ? 'prediction' : withReach ? 'reach' : withMovement ? 'movement' : withVelocity ? 'velocity' : withBm ? (providers.gradleProperty('bmRuntimeJar').isPresent() ? 'bm-baseline' : 'bm') : 'nonbm'
+def testEntrypoint = withGridlinesTests ? 'GridlinesClientGameTest' : withEatSwingBm ? 'EatSwingBmClientGameTest' : withBotShape ? 'BotShapeClientGameTest' : withCosmeticParity ? 'LegacyCosmeticParityClientGameTest' : withInputTests ? 'UseWhileMiningClientGameTest' : withWeaponPoseTests ? 'LegacyWeaponPoseClientGameTest' : withParticleSprites ? 'LegacyParticleSpriteClientGameTest' : withParticles ? 'LegacyParticleClientGameTest' : withRod ? 'LegacyRodLineClientGameTest' : withPhysics ? 'PhysicsParityClientGameTest' : withShape ? 'ShapeParityClientGameTest' : withPrediction ? 'PredictionParityClientGameTest' : withReach ? 'ReachParityClientGameTest' : withMovement ? 'MovementParityClientGameTest' : withVelocity ? 'VelocityParityClientGameTest' : withBm ? 'BmClientGameTest' : 'CosmeticOnlyClientGameTest'
 productionGameTests.clientRunDir = layout.buildDirectory.dir("run/${testProfile}")
 productionGameTests.clientJvmArgs.add('-Xmx4G')
 productionGameTests.clientJvmArgs.add("-Dcompanion.evidence=${file('evidence/screenshots').absolutePath}")

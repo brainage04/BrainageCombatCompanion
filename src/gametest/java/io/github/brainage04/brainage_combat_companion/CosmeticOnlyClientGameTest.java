@@ -1,5 +1,7 @@
 package io.github.brainage04.brainage_combat_companion;
 
+import static io.github.brainage04.brainage_combat_companion.GameTestUtil.check;
+
 import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -22,7 +24,7 @@ public final class CosmeticOnlyClientGameTest implements FabricClientGameTest {
     private static final double CURSOR_Y = 77;
 
     @Override
-    public void runTest(ClientGameTestContext context) {
+    public void runTest(final ClientGameTestContext context) {
         check(
                 !FabricLoader.getInstance().isModLoaded("skyport_minigames"),
                 "Non-BM control accidentally loaded BM");
@@ -34,7 +36,7 @@ public final class CosmeticOnlyClientGameTest implements FabricClientGameTest {
                     BoatCollisionClientCheck.run(context, server);
                     server.runOnServer(
                             mc -> {
-                                var player = mc.getPlayerList().getPlayers().getFirst();
+                                final var player = mc.getPlayerList().getPlayers().getFirst();
                                 player.setGameMode(GameType.SURVIVAL);
                                 player.setItemInHand(
                                         InteractionHand.MAIN_HAND, new ItemStack(Items.BOW));
@@ -47,22 +49,25 @@ public final class CosmeticOnlyClientGameTest implements FabricClientGameTest {
                                 check(
                                         !CombatCompanion.POLICY.agreed(),
                                         "Unknown server gained BM authority");
-                                for (Cosmetic feature : Cosmetic.values())
+                                for (EnumCosmetic feature : EnumCosmetic.values()) {
                                     check(
                                             !CombatCompanion.enabled(feature),
                                             "Cosmetics defaulted on");
+                                }
                             });
-                    for (int pass = 0; pass <= Cosmetic.values().length; pass++) {
+                    for (int pass = 0; pass <= EnumCosmetic.values().length; pass++) {
                         final int index = pass;
                         context.runOnClient(
                                 client -> {
                                     CombatCompanion.CONFIG.reset();
-                                    if (index > 0)
-                                        CombatCompanion.CONFIG.toggle(Cosmetic.values()[index - 1]);
+                                    if (index > 0) {
+                                        CombatCompanion.CONFIG.toggle(
+                                                EnumCosmetic.values()[index - 1]);
+                                    }
                                     check(
                                             !CombatCompanion.POLICY.noAttackCooldown(),
                                             "Cosmetic granted gameplay permission");
-                                    ItemStack bow = client.player.getMainHandItem();
+                                    final ItemStack bow = client.player.getMainHandItem();
                                     bow.set(DataComponents.MINIMUM_ATTACK_CHARGE, 1.0F);
                                     client.player.resetAttackStrengthTicker();
                                     check(
@@ -72,7 +77,8 @@ public final class CosmeticOnlyClientGameTest implements FabricClientGameTest {
                                 });
                         verifySoundMapping(
                                 context,
-                                index > 0 && Cosmetic.values()[index - 1] == Cosmetic.SOUNDS);
+                                index > 0
+                                        && EnumCosmetic.values()[index - 1] == EnumCosmetic.SOUNDS);
                         context.getInput().holdKey(options -> options.keyUse);
                         context.waitTicks(3);
                         context.runOnClient(
@@ -113,24 +119,17 @@ public final class CosmeticOnlyClientGameTest implements FabricClientGameTest {
     }
 
     static java.util.Properties localServerProperties() {
-        var properties = ClientGameTestServers.flatServerProperties();
+        final var properties = ClientGameTestServers.flatServerProperties();
         properties.setProperty("server-ip", "127.0.0.1");
         properties.setProperty("online-mode", "false");
         properties.setProperty("enforce-secure-profile", "false");
-        // Fabric's client GameTest server defaults the whitelist on and adds only its own test
-        // client; the peer and bot fixtures connect real second clients, so the whitelist stays
-        // off.
         properties.setProperty("white-list", "false");
         properties.setProperty("enforce-whitelist", "false");
         return properties;
     }
 
-    /**
-     * A server that closes a chest and then opens another, at once or a moment later, leaves the
-     * cursor where it was. Vanilla grabs the mouse while no screen is open and moves the cursor to
-     * the middle of the window.
-     */
-    static void verifyCursorKept(ClientGameTestContext context, TestDedicatedServerContext server) {
+    static void verifyCursorKept(
+            final ClientGameTestContext context, final TestDedicatedServerContext server) {
         server.runOnServer(mc -> openChest(mc, "First"));
         context.waitTicks(5);
         context.runOnClient(
@@ -138,11 +137,9 @@ public final class CosmeticOnlyClientGameTest implements FabricClientGameTest {
         context.getInput().setCursorPos(CURSOR_X, CURSOR_Y);
         context.waitTicks(3);
         checkCursor(context, "First");
-        // ServerPlayer.openMenu closes the open chest with a packet before opening the next.
         server.runOnServer(mc -> openChest(mc, "Second"));
         context.waitTicks(5);
         checkCursor(context, "Second");
-        // As when a server reopens its menu after a sign: the chest is closed for two ticks.
         server.runOnServer(mc -> mc.getPlayerList().getPlayers().getFirst().closeContainer());
         context.waitTicks(2);
         server.runOnServer(mc -> openChest(mc, "Third"));
@@ -152,7 +149,7 @@ public final class CosmeticOnlyClientGameTest implements FabricClientGameTest {
         context.waitTicks(3);
     }
 
-    private static void openChest(MinecraftServer server, String title) {
+    private static void openChest(final MinecraftServer server, final String title) {
         server.getPlayerList()
                 .getPlayers()
                 .getFirst()
@@ -163,15 +160,15 @@ public final class CosmeticOnlyClientGameTest implements FabricClientGameTest {
                                 Component.literal(title)));
     }
 
-    private static void checkCursor(ClientGameTestContext context, String title) {
+    private static void checkCursor(final ClientGameTestContext context, final String title) {
         context.runOnClient(
                 client -> {
                     check(
                             client.gui.screen() != null
                                     && client.gui.screen().getTitle().getString().equals(title),
                             "Expected the " + title + " chest, found " + client.gui.screen());
-                    double x = client.mouseHandler.xpos();
-                    double y = client.mouseHandler.ypos();
+                    final double x = client.mouseHandler.xpos();
+                    final double y = client.mouseHandler.ypos();
                     check(
                             Math.abs(x - CURSOR_X) <= 0.5 && Math.abs(y - CURSOR_Y) <= 0.5,
                             "Expected the cursor at ("
@@ -188,16 +185,16 @@ public final class CosmeticOnlyClientGameTest implements FabricClientGameTest {
                 });
     }
 
-    static void verifySoundMapping(ClientGameTestContext context, boolean legacy) {
+    static void verifySoundMapping(final ClientGameTestContext context, final boolean legacy) {
         context.runOnClient(
                 client -> {
-                    String[] sounds = {
+                    final String[] sounds = {
                         "entity.player.attack.strong",
                         "entity.fishing_bobber.throw",
                         "entity.fishing_bobber.retrieve",
                         "entity.player.hurt"
                     };
-                    boolean cached =
+                    final boolean cached =
                             client.getSoundManager()
                                             .getSoundEvent(
                                                     net.minecraft.resources.Identifier
@@ -205,7 +202,7 @@ public final class CosmeticOnlyClientGameTest implements FabricClientGameTest {
                                                                     "brainage_combat_companion",
                                                                     "legacy_hurt"))
                                     != null;
-                    String[] replacements = {
+                    final String[] replacements = {
                         "intentionally_empty",
                         cached ? "legacy_throw" : "entity.snowball.throw",
                         "intentionally_empty",
@@ -233,9 +230,5 @@ public final class CosmeticOnlyClientGameTest implements FabricClientGameTest {
                                         + sounds[i]);
                     }
                 });
-    }
-
-    static void check(boolean condition, String message) {
-        if (!condition) throw new AssertionError(message);
     }
 }

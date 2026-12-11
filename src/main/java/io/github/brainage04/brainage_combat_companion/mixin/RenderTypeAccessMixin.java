@@ -6,7 +6,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Invoker;
 
 @Mixin(RenderType.class)
-public interface RenderTypeAccess {
+public interface RenderTypeAccessMixin {
     @Invoker("create")
     static RenderType companion$create(String name, RenderSetup setup) {
         throw new AssertionError("RenderType invoker was not transformed");

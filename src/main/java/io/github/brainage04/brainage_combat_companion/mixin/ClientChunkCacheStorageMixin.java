@@ -9,15 +9,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/**
- * Makes the client chunk cache's per-extraction-buffer load tracking last-event-wins.
- *
- * <p>Vanilla records a chunk's removal and its reload in the same buffer without cancelling the
- * opposite event, and {@code SectionOcclusionGraph.updateLoadedChunks} applies additions before
- * removals. A chunk removed and then reloaded between two extractions therefore stays in the cache
- * but is dropped from the render graph for good. Each callback here only cancels the opposite event
- * in the buffer currently being written; events already handed to an earlier extraction are final.
- */
+// updateLoadedChunks adds before removing (SectionOcclusionGraph.java:407), so cancel opposite.
 @Mixin(targets = "net.minecraft.client.multiplayer.ClientChunkCache$Storage")
 abstract class ClientChunkCacheStorageMixin {
     @Shadow @Final private LongOpenHashSet[] addedLoadedChunks;
@@ -25,12 +17,14 @@ abstract class ClientChunkCacheStorageMixin {
     @Shadow private int updatingSetsIndex;
 
     @Inject(method = "onChunkRemoved", at = @At("HEAD"))
-    private void companion$removalCancelsPendingLoad(LevelChunk chunk, CallbackInfo ci) {
-        addedLoadedChunks[updatingSetsIndex].remove(chunk.getPos().pack());
+    private void companion$removalCancelsPendingLoad(
+            final LevelChunk chunk, final CallbackInfo ci) {
+        this.addedLoadedChunks[this.updatingSetsIndex].remove(chunk.getPos().pack());
     }
 
     @Inject(method = "onChunkAdded", at = @At("HEAD"))
-    private void companion$loadCancelsPendingRemoval(LevelChunk chunk, CallbackInfo ci) {
-        removedLoadedChunks[updatingSetsIndex].remove(chunk.getPos().pack());
+    private void companion$loadCancelsPendingRemoval(
+            final LevelChunk chunk, final CallbackInfo ci) {
+        this.removedLoadedChunks[this.updatingSetsIndex].remove(chunk.getPos().pack());
     }
 }

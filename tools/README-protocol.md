@@ -25,7 +25,7 @@ git clone -b port/26.3 ~/agent-work/repos/BrainageCombatProtocol.git ../brainage
 ../brainage-combat-protocol/gradlew -p ../brainage-combat-protocol --no-daemon publish
 ```
 
-The published `1.3.0` jar carries `fabric.mod.json` with `minecraft ~26.3`. The Companion's
+The published `2.0.0` jar carries `fabric.mod.json` with `minecraft ~26.3`. The Companion's
 `protocol_version` (the version it depends on and nests) and `protocol_range` (the version it
 accepts in `fabric.mod.json`) live in `gradle.properties`; `./gradlew check` fails when the nested
 jar is not the version the build depends on or is outside the range.

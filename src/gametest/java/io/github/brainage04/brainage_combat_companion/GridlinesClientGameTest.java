@@ -1,9 +1,9 @@
 package io.github.brainage04.brainage_combat_companion;
 
 import com.google.gson.GsonBuilder;
-import com.mojang.blaze3d.platform.InputConstants;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import com.mojang.blaze3d.platform.InputConstants;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -21,11 +21,6 @@ import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.components.events.ContainerEventHandler;
 import net.minecraft.client.gui.layouts.HeaderAndFooterLayout;
 
-/**
- * Pins the settings screen's column: one width, one left edge, one gap, and every button reachable at two GUI
- * scales. When {@value #DIRECTORY_ENV} names a directory, it also writes the geometry and a screenshot there, so a
- * guide-line overlay can be drawn from the layout the game computed.
- */
 @SuppressWarnings("UnstableApiUsage")
 public final class GridlinesClientGameTest implements FabricClientGameTest {
     public static final String DIRECTORY_ENV = "COMPANION_GRIDLINES_DIR";
@@ -33,34 +28,46 @@ public final class GridlinesClientGameTest implements FabricClientGameTest {
     private static final int CONTROL_GAP = 4;
 
     @Override
-    public void runTest(ClientGameTestContext context) {
-        String directory = System.getenv(DIRECTORY_ENV);
-        String name = directory == null ? "" : directory.strip();
-        Path output = name.isEmpty() ? null : Path.of(name);
+    public void runTest(final ClientGameTestContext context) {
+        final String directory = System.getenv(DIRECTORY_ENV);
+        final String name = directory == null ? "" : directory.strip();
+        final Path output = name.isEmpty() ? null : Path.of(name);
         ClientGameTestServers.withDedicatedServer(
                 context,
                 CosmeticOnlyClientGameTest.localServerProperties(),
                 "Brainage Combat Companion gridlines GameTest",
                 server -> {
                     ClientGameTestServers.assertClientWorldAndPlayerAvailable(context);
-                    int originalScale = context.computeOnClient(
-                            client -> client.options.guiScale().get());
-                    int[] originalWindow = context.computeOnClient(
-                            client -> new int[] {client.getWindow().getWidth(), client.getWindow().getHeight()});
-                    // The Reset step expects its cosmetic row to start OFF.
+                    final int originalScale =
+                            context.computeOnClient(client -> client.options.guiScale().get());
+                    final int[] originalWindow =
+                            context.computeOnClient(
+                                    client ->
+                                            new int[] {
+                                                client.getWindow().getWidth(),
+                                                client.getWindow().getHeight()
+                                            });
                     context.runOnClient(client -> CombatCompanion.CONFIG.reset());
-                    // Window.calculateScale (Window.java:616) caps the scale where the GUI stays at least 320x240,
-                    // so scale 4 needs a 1280x960 window.
+                    // Window.calculateScale caps GUI at 320x240 minimum (Window.java:616).
                     for (int[] pass : new int[][] {{2, 854, 480}, {4, 1280, 960}}) {
-                        int scale = pass[0];
+                        final int scale = pass[0];
                         context.getInput().resizeWindow(pass[1], pass[2]);
                         setGuiScale(context, scale);
-                        int actual = context.computeOnClient(client -> client.getWindow().getGuiScale());
+                        final int actual =
+                                context.computeOnClient(client -> client.getWindow().getGuiScale());
                         if (actual != scale) {
-                            throw new AssertionError("Asked for GUI scale " + scale + " in a " + pass[1] + "x"
-                                    + pass[2] + " window, got " + actual);
+                            throw new AssertionError(
+                                    "Asked for GUI scale "
+                                            + scale
+                                            + " in a "
+                                            + pass[1]
+                                            + "x"
+                                            + pass[2]
+                                            + " window, got "
+                                            + actual);
                         }
-                        context.runOnClient(client -> client.gui.setScreen(new CompanionScreen(null)));
+                        context.runOnClient(
+                                client -> client.gui.setScreen(new CompanionScreen(null)));
                         context.waitForScreen(CompanionScreen.class);
                         context.waitTicks(10);
                         if (output != null && scale == 2) {
@@ -71,7 +78,6 @@ public final class GridlinesClientGameTest implements FabricClientGameTest {
                         assertRowsFollowANarrowerScreen(context);
                         assertTheListOverflows(context);
                         assertTabReachesTheLastButton(context);
-                        // Reset rebuilds the screen, so it runs after the steps that hold a widget reference.
                         assertResetRebuildsOneScreen(context);
                     }
                     context.getInput().resizeWindow(originalWindow[0], originalWindow[1]);
@@ -79,15 +85,16 @@ public final class GridlinesClientGameTest implements FabricClientGameTest {
                 });
     }
 
-    private static void setGuiScale(ClientGameTestContext context, int scale) {
-        context.runOnClient(client -> {
-            client.options.guiScale().set(scale);
-            client.resizeGui();
-        });
+    private static void setGuiScale(final ClientGameTestContext context, final int scale) {
+        context.runOnClient(
+                client -> {
+                    client.options.guiScale().set(scale);
+                    client.resizeGui();
+                });
         context.waitTicks(5);
     }
 
-    private static void capture(ClientGameTestContext context, Path output) {
+    private static void capture(final ClientGameTestContext context, final Path output) {
         try {
             Files.createDirectories(output);
             Files.writeString(
@@ -101,27 +108,38 @@ public final class GridlinesClientGameTest implements FabricClientGameTest {
                         .withDestinationDir(output));
     }
 
-    /** A narrower screen narrows the rows with it, so no row is clipped by the list. */
-    private static void assertRowsFollowANarrowerScreen(ClientGameTestContext context) {
-        int[] original = context.computeOnClient(
-                client -> new int[] {client.getWindow().getWidth(), client.getWindow().getHeight()});
+    private static void assertRowsFollowANarrowerScreen(final ClientGameTestContext context) {
+        final int[] original =
+                context.computeOnClient(
+                        client ->
+                                new int[] {
+                                    client.getWindow().getWidth(), client.getWindow().getHeight()
+                                });
         context.getInput().resizeWindow(320, 240);
         context.waitTicks(5);
         context.runOnClient(
                 client -> {
-                    // The list spans the whole screen, so its bounds cannot catch a row wider than its own row.
-                    ContainerObjectSelectionList<?> list =
+                    final ContainerObjectSelectionList<?> list =
                             (ContainerObjectSelectionList<?>) container(client.gui.screen());
-                    int rowWidth = list.getRowWidth();
-                    // The narrow case only proves anything if the row really narrowed.
+                    final int rowWidth = list.getRowWidth();
                     if (rowWidth >= 360) {
-                        throw new AssertionError("The row is " + rowWidth + " px wide at a "
-                                + client.gui.screen().width + "-unit GUI, so it did not narrow");
+                        throw new AssertionError(
+                                "The row is "
+                                        + rowWidth
+                                        + " px wide at a "
+                                        + client.gui.screen().width
+                                        + "-unit GUI, so it did not narrow");
                     }
                     for (Button row : listButtons(client.gui.screen())) {
                         if (row.getWidth() > rowWidth) {
-                            throw new AssertionError("'" + row.getMessage().getString() + "' is "
-                                    + row.getWidth() + " px wide in a " + rowWidth + " px row");
+                            throw new AssertionError(
+                                    "'"
+                                            + row.getMessage().getString()
+                                            + "' is "
+                                            + row.getWidth()
+                                            + " px wide in a "
+                                            + rowWidth
+                                            + " px row");
                         }
                     }
                 });
@@ -129,18 +147,15 @@ public final class GridlinesClientGameTest implements FabricClientGameTest {
         context.waitTicks(5);
     }
 
-    /**
-     * A click on a cosmetic row turns it ON, and Reset turns it back OFF while rebuilding the screen without
-     * duplicating it: one header, one list, one Done.
-     */
-    private static void assertResetRebuildsOneScreen(ClientGameTestContext context) {
-        Cosmetic feature = Cosmetic.values()[0];
-        String off = feature.label + ": OFF";
-        String on = feature.label + ": ON";
+    private static void assertResetRebuildsOneScreen(final ClientGameTestContext context) {
+        final EnumCosmetic feature = EnumCosmetic.values()[0];
+        final String off = feature.label + ": OFF";
+        final String on = feature.label + ": ON";
         clickRow(context, off);
         context.runOnClient(
                 client -> {
-                    if (!CombatCompanion.CONFIG.enabled(feature) || !hasRow(client.gui.screen(), on)) {
+                    if (!CombatCompanion.CONFIG.enabled(feature)
+                            || !hasRow(client.gui.screen(), on)) {
                         throw new AssertionError("Clicking '" + off + "' did not turn it ON");
                     }
                 });
@@ -162,56 +177,79 @@ public final class GridlinesClientGameTest implements FabricClientGameTest {
                         }
                     }
                     if (headers != 4 || lists != 1 || dones != 1) {
-                        throw new AssertionError("After Reset the screen has " + headers + " header lines, "
-                                + lists + " lists and " + dones + " Done buttons");
+                        throw new AssertionError(
+                                "After Reset the screen has "
+                                        + headers
+                                        + " header lines, "
+                                        + lists
+                                        + " lists and "
+                                        + dones
+                                        + " Done buttons");
                     }
-                    List<Button> rows = listButtons(client.gui.screen());
-                    if (rows.size() != 12) {
-                        throw new AssertionError("After Reset the list has " + rows.size()
-                                + " rows, expected 12");
+                    final List<Button> rows = listButtons(client.gui.screen());
+                    final int expectedRows = EnumCosmetic.values().length + 2;
+                    if (rows.size() != expectedRows) {
+                        throw new AssertionError(
+                                "After Reset the list has "
+                                        + rows.size()
+                                        + " rows, expected "
+                                        + expectedRows);
                     }
-                    if (CombatCompanion.CONFIG.enabled(feature) || !hasRow(client.gui.screen(), off)) {
+                    if (CombatCompanion.CONFIG.enabled(feature)
+                            || !hasRow(client.gui.screen(), off)) {
                         throw new AssertionError("After Reset '" + feature.label + "' is still ON");
                     }
                 });
     }
 
-    private static boolean hasRow(ContainerEventHandler screen, String label) {
-        return listButtons(screen).stream().anyMatch(row -> row.getMessage().getString().equals(label));
+    private static boolean hasRow(final ContainerEventHandler screen, final String label) {
+        return listButtons(screen).stream()
+                .anyMatch(row -> row.getMessage().getString().equals(label));
     }
 
-    /** Scrolls the list row with this label into view and left-clicks it, through the input path a player uses. */
-    private static void clickRow(ClientGameTestContext context, String label) {
-        double[] centre = context.computeOnClient(
-                client -> {
-                    ContainerObjectSelectionList<?> list =
-                            (ContainerObjectSelectionList<?>) container(client.gui.screen());
-                    Button row = listButtons(client.gui.screen()).stream()
-                            .filter(button -> button.getMessage().getString().equals(label))
-                            .findFirst()
-                            .orElseThrow(() -> new AssertionError("No row reads '" + label + "'"));
-                    list.setScrollAmount(list.scrollAmount() + row.getY() - list.getY());
-                    if (row.getY() < list.getY() || row.getBottom() > list.getBottom()) {
-                        throw new AssertionError("'" + label + "' cannot be scrolled into view");
-                    }
-                    // TestInput.setCursorPos takes window pixels, and MouseHandler scales them to GUI units.
-                    var window = client.getWindow();
-                    double scale = (double) window.getScreenWidth() / window.getGuiScaledWidth();
-                    return new double[] {
-                        (row.getX() + row.getWidth() / 2.0) * scale, (row.getY() + row.getHeight() / 2.0) * scale
-                    };
-                });
+    private static void clickRow(final ClientGameTestContext context, final String label) {
+        final double[] centre =
+                context.computeOnClient(
+                        client -> {
+                            final ContainerObjectSelectionList<?> list =
+                                    (ContainerObjectSelectionList<?>)
+                                            container(client.gui.screen());
+                            final Button row =
+                                    listButtons(client.gui.screen()).stream()
+                                            .filter(
+                                                    button ->
+                                                            button.getMessage()
+                                                                    .getString()
+                                                                    .equals(label))
+                                            .findFirst()
+                                            .orElseThrow(
+                                                    () ->
+                                                            new AssertionError(
+                                                                    "No row reads '"
+                                                                            + label
+                                                                            + "'"));
+                            list.setScrollAmount(list.scrollAmount() + row.getY() - list.getY());
+                            if (row.getY() < list.getY() || row.getBottom() > list.getBottom()) {
+                                throw new AssertionError(
+                                        "'" + label + "' cannot be scrolled into view");
+                            }
+                            final var window = client.getWindow();
+                            final double scale =
+                                    (double) window.getScreenWidth() / window.getGuiScaledWidth();
+                            return new double[] {
+                                (row.getX() + row.getWidth() / 2.0) * scale,
+                                (row.getY() + row.getHeight() / 2.0) * scale
+                            };
+                        });
         context.getInput().setCursorPos(centre[0], centre[1]);
-        // 26.3 numbers the left button 1 (InputConstants.java:145), and pressMouse presses and releases it.
         context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
         context.waitTicks(2);
     }
 
-    /** The header lines keep the colours the screen drew them in: status yellow, both notes grey. */
-    private static void assertHeaderKeepsItsColours(ClientGameTestContext context) {
+    private static void assertHeaderKeepsItsColours(final ClientGameTestContext context) {
         context.runOnClient(
                 client -> {
-                    List<AbstractWidget> header = new ArrayList<>();
+                    final List<AbstractWidget> header = new ArrayList<>();
                     for (var listener : client.gui.screen().children()) {
                         if (listener instanceof StringWidget widget) {
                             header.add(widget);
@@ -226,49 +264,75 @@ public final class GridlinesClientGameTest implements FabricClientGameTest {
                 });
     }
 
-    private static void assertColour(AbstractWidget widget, int expected) {
-        String text = widget.getMessage().getString();
-        var style = widget.getMessage().getStyle();
+    private static void assertColour(final AbstractWidget widget, final int expected) {
+        final String text = widget.getMessage().getString();
+        final var style = widget.getMessage().getStyle();
         if (style.getColor() == null || style.getColor().getValue() != expected) {
-            throw new AssertionError("'" + text + "' is drawn in "
-                    + (style.getColor() == null ? "the default colour" : style.getColor().formatValue())
-                    + ", expected " + String.format("#%06X", expected));
+            throw new AssertionError(
+                    "'"
+                            + text
+                            + "' is drawn in "
+                            + (style.getColor() == null
+                                    ? "the default colour"
+                                    : style.getColor().formatValue())
+                            + ", expected "
+                            + String.format("#%06X", expected));
         }
     }
 
-    private static void assertButtonsShareOneColumn(ClientGameTestContext context) {
+    private static void assertButtonsShareOneColumn(final ClientGameTestContext context) {
         context.runOnClient(
                 client -> {
-                    List<Button> buttons = listButtons(client.gui.screen());
+                    final List<Button> buttons = listButtons(client.gui.screen());
                     if (buttons.isEmpty()) {
                         throw new AssertionError("The settings screen placed no list rows");
                     }
-                    Button first = buttons.getFirst();
+                    final Button first = buttons.getFirst();
                     for (Button button : buttons) {
                         if (button.getX() != first.getX()) {
-                            throw new AssertionError("'" + button.getMessage().getString() + "' starts at "
-                                    + button.getX() + " px, the first button at " + first.getX());
+                            throw new AssertionError(
+                                    "'"
+                                            + button.getMessage().getString()
+                                            + "' starts at "
+                                            + button.getX()
+                                            + " px, the first button at "
+                                            + first.getX());
                         }
                         if (button.getWidth() != first.getWidth()) {
-                            throw new AssertionError("'" + button.getMessage().getString() + "' is "
-                                    + button.getWidth() + " px wide, the first button " + first.getWidth());
+                            throw new AssertionError(
+                                    "'"
+                                            + button.getMessage().getString()
+                                            + "' is "
+                                            + button.getWidth()
+                                            + " px wide, the first button "
+                                            + first.getWidth());
                         }
                     }
                     for (int index = 1; index < buttons.size(); index++) {
-                        Button previous = buttons.get(index - 1);
-                        Button current = buttons.get(index);
-                        int gap = current.getY() - (previous.getY() + previous.getHeight());
+                        final Button previous = buttons.get(index - 1);
+                        final Button current = buttons.get(index);
+                        final int gap = current.getY() - (previous.getY() + previous.getHeight());
                         if (gap != CONTROL_GAP) {
-                            throw new AssertionError("Gap before '" + current.getMessage().getString() + "' is "
-                                    + gap + " px, expected " + CONTROL_GAP);
+                            throw new AssertionError(
+                                    "Gap before '"
+                                            + current.getMessage().getString()
+                                            + "' is "
+                                            + gap
+                                            + " px, expected "
+                                            + CONTROL_GAP);
                         }
                     }
-                    // The list fills the band between the header and the footer, edge to edge.
-                    AbstractWidget container = container(client.gui.screen());
-                    int screenWidth = client.gui.screen().width;
+                    final AbstractWidget container = container(client.gui.screen());
+                    final int screenWidth = client.gui.screen().width;
                     if (container.getX() != 0 || container.getWidth() != screenWidth) {
-                        throw new AssertionError("The list spans " + container.getX() + " to "
-                                + container.getRight() + " px, the screen is " + screenWidth + " wide");
+                        throw new AssertionError(
+                                "The list spans "
+                                        + container.getX()
+                                        + " to "
+                                        + container.getRight()
+                                        + " px, the screen is "
+                                        + screenWidth
+                                        + " wide");
                     }
                     int headerBottom = 0;
                     for (var listener : client.gui.screen().children()) {
@@ -277,69 +341,82 @@ public final class GridlinesClientGameTest implements FabricClientGameTest {
                         }
                     }
                     if (container.getY() < headerBottom) {
-                        throw new AssertionError("The list starts at " + container.getY()
-                                + " px, over the header that ends at " + headerBottom);
+                        throw new AssertionError(
+                                "The list starts at "
+                                        + container.getY()
+                                        + " px, over the header that ends at "
+                                        + headerBottom);
                     }
-                    int footerTop =
-                            client.gui.screen().height - HeaderAndFooterLayout.DEFAULT_HEADER_AND_FOOTER_HEIGHT;
+                    final int footerTop =
+                            client.gui.screen().height
+                                    - HeaderAndFooterLayout.DEFAULT_HEADER_AND_FOOTER_HEIGHT;
                     if (container.getBottom() != footerTop) {
-                        throw new AssertionError("The list ends at " + container.getBottom()
-                                + " px, the footer starts at " + footerTop);
+                        throw new AssertionError(
+                                "The list ends at "
+                                        + container.getBottom()
+                                        + " px, the footer starts at "
+                                        + footerTop);
                     }
-                    Button done = doneButton(client.gui.screen());
-                    int doneBottom = done.getY() + done.getHeight();
+                    final Button done = doneButton(client.gui.screen());
+                    final int doneBottom = done.getY() + done.getHeight();
                     if (done.getY() < container.getY() + container.getHeight()) {
-                        throw new AssertionError("Done starts at " + done.getY()
-                                + " px, inside the scrolling list that ends at "
-                                + (container.getY() + container.getHeight()));
+                        throw new AssertionError(
+                                "Done starts at "
+                                        + done.getY()
+                                        + " px, inside the scrolling list that ends at "
+                                        + (container.getY() + container.getHeight()));
                     }
                     if (doneBottom > client.gui.screen().height) {
-                        throw new AssertionError("Done ends at " + doneBottom + " px, past the "
-                                + client.gui.screen().height + " px screen");
+                        throw new AssertionError(
+                                "Done ends at "
+                                        + doneBottom
+                                        + " px, past the "
+                                        + client.gui.screen().height
+                                        + " px screen");
                     }
                 });
     }
 
-    /** The last button starts below the container, so the scroll step below proves something. */
-    private static void assertTheListOverflows(ClientGameTestContext context) {
+    private static void assertTheListOverflows(final ClientGameTestContext context) {
         context.runOnClient(
                 client -> {
-                    AbstractWidget container = container(client.gui.screen());
-                    Button last = listButtons(client.gui.screen()).getLast();
-                    int lastBottom = last.getY() + last.getHeight();
-                    int containerBottom = container.getY() + container.getHeight();
+                    final AbstractWidget container = container(client.gui.screen());
+                    final Button last = listButtons(client.gui.screen()).getLast();
+                    final int lastBottom = last.getY() + last.getHeight();
+                    final int containerBottom = container.getY() + container.getHeight();
                     if (lastBottom <= containerBottom) {
-                        throw new AssertionError("The last button already fits; the scroll step proves nothing");
+                        throw new AssertionError(
+                                "The last button already fits; the scroll step proves nothing");
                     }
                 });
     }
 
-    /** Tab from the first button reaches the last, and the container scrolls to keep it visible. */
-    private static void assertTabReachesTheLastButton(ClientGameTestContext context) {
+    private static void assertTabReachesTheLastButton(final ClientGameTestContext context) {
         context.runOnClient(client -> listButtons(client.gui.screen()).getFirst().setFocused(true));
         context.waitTicks(2);
-        int count = context.computeOnClient(client -> listButtons(client.gui.screen()).size());
+        final int count =
+                context.computeOnClient(client -> listButtons(client.gui.screen()).size());
         for (int step = 1; step < count; step++) {
             context.getInput().pressKey(InputConstants.KEY_TAB);
             context.waitTicks(1);
         }
         context.runOnClient(
                 client -> {
-                    Button last = listButtons(client.gui.screen()).getLast();
+                    final Button last = listButtons(client.gui.screen()).getLast();
                     if (!last.isFocused()) {
                         throw new AssertionError("Tab did not reach the last button");
                     }
-                    AbstractWidget container = container(client.gui.screen());
-                    int lastBottom = last.getY() + last.getHeight();
-                    int containerBottom = container.getY() + container.getHeight();
+                    final AbstractWidget container = container(client.gui.screen());
+                    final int lastBottom = last.getY() + last.getHeight();
+                    final int containerBottom = container.getY() + container.getHeight();
                     if (lastBottom > containerBottom) {
-                        throw new AssertionError("Tab reached the last button but did not scroll it into view");
+                        throw new AssertionError(
+                                "Tab reached the last button but did not scroll it into view");
                     }
                 });
     }
 
-    /** The scrolling list, which is the only container the screen adds besides the header and footer frames. */
-    private static AbstractWidget container(ContainerEventHandler screen) {
+    private static AbstractWidget container(final ContainerEventHandler screen) {
         for (var listener : screen.children()) {
             if (listener instanceof ContainerObjectSelectionList<?> list) {
                 return list;
@@ -348,15 +425,14 @@ public final class GridlinesClientGameTest implements FabricClientGameTest {
         throw new AssertionError("The settings screen has no scrolling list");
     }
 
-    /** The list's rows, in display order. Done is in the footer, so it is not one of them. */
-    private static List<Button> listButtons(ContainerEventHandler screen) {
-        List<AbstractWidget> widgets = new ArrayList<>();
+    private static List<Button> listButtons(final ContainerEventHandler screen) {
+        final List<AbstractWidget> widgets = new ArrayList<>();
         collectList((ContainerObjectSelectionList<?>) container(screen), widgets);
         return widgets.stream().filter(Button.class::isInstance).map(Button.class::cast).toList();
     }
 
-    /** A list's children are its entries, and each entry holds the widgets it draws. */
-    private static void collectList(ContainerObjectSelectionList<?> list, List<AbstractWidget> out) {
+    private static void collectList(
+            final ContainerObjectSelectionList<?> list, final List<AbstractWidget> out) {
         for (var entry : list.children()) {
             for (var listener : entry.children()) {
                 if (listener instanceof AbstractWidget widget) {
@@ -366,16 +442,18 @@ public final class GridlinesClientGameTest implements FabricClientGameTest {
         }
     }
 
-    private static Button doneButton(ContainerEventHandler screen) {
+    private static Button doneButton(final ContainerEventHandler screen) {
         for (var listener : screen.children()) {
-            if (listener instanceof Button button && button.getMessage().getString().equals("Done")) {
+            if (listener instanceof Button button
+                    && button.getMessage().getString().equals("Done")) {
                 return button;
             }
         }
         throw new AssertionError("The settings screen has no Done button in its footer");
     }
 
-    private static void collect(ContainerEventHandler parent, List<AbstractWidget> out) {
+    private static void collect(
+            final ContainerEventHandler parent, final List<AbstractWidget> out) {
         for (var listener : parent.children()) {
             if (listener instanceof AbstractWidget widget) {
                 out.add(widget);
@@ -386,21 +464,23 @@ public final class GridlinesClientGameTest implements FabricClientGameTest {
         }
     }
 
-    private static String geometry(ClientGameTestContext context) {
+    private static String geometry(final ClientGameTestContext context) {
         return context.computeOnClient(
                 client -> {
-                    JsonObject root = new JsonObject();
+                    final JsonObject root = new JsonObject();
                     root.addProperty("guiWidth", client.gui.screen().width);
                     root.addProperty("guiHeight", client.gui.screen().height);
                     root.addProperty("guiScale", client.getWindow().getGuiScale());
                     root.addProperty("windowWidth", client.getWindow().getWidth());
                     root.addProperty("windowHeight", client.getWindow().getHeight());
-                    List<AbstractWidget> widgets = new ArrayList<>();
+                    final List<AbstractWidget> widgets = new ArrayList<>();
                     collect(client.gui.screen(), widgets);
-                    collectList((ContainerObjectSelectionList<?>) container(client.gui.screen()), widgets);
-                    JsonArray array = new JsonArray();
+                    collectList(
+                            (ContainerObjectSelectionList<?>) container(client.gui.screen()),
+                            widgets);
+                    final JsonArray array = new JsonArray();
                     for (AbstractWidget widget : widgets) {
-                        JsonObject entry = new JsonObject();
+                        final JsonObject entry = new JsonObject();
                         entry.addProperty("type", widget.getClass().getSimpleName());
                         entry.addProperty("x", widget.getX());
                         entry.addProperty("y", widget.getY());

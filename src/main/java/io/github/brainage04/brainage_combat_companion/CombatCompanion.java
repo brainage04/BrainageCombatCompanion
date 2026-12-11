@@ -4,7 +4,6 @@ import io.github.brainage04.brainage_combat.protocol.BoatDropSpeedPayload;
 import io.github.brainage04.brainage_combat.protocol.CombatProtocol;
 import io.github.brainage04.brainage_combat.protocol.CombatShapePayload;
 import io.github.brainage04.brainage_combat.protocol.CombatStatePayload;
-import io.github.brainage04.brainage_combat.protocol.CombatSwimPayload;
 import io.github.brainage04.brainage_combat.protocol.CombatTrackingPayload;
 import io.github.brainage04.brainage_combat.protocol.CombatVelocityPayload;
 import net.fabricmc.api.ClientModInitializer;
@@ -23,18 +22,14 @@ public final class CombatCompanion implements ClientModInitializer {
                             .getConfigDir()
                             .resolve("brainage-combat-companion.properties"));
 
-    public static boolean enabled(Cosmetic feature) {
+    public static boolean enabled(final EnumCosmetic feature) {
         return POLICY.enabled(feature, CONFIG);
     }
 
-    public static boolean style17() {
-        return POLICY.style17(CONFIG);
-    }
-
     public static boolean legacyModelAnimations() {
-        return enabled(Cosmetic.ITEM_POSITIONS)
-                || enabled(Cosmetic.BLOCK_HIT)
-                || enabled(Cosmetic.SNEAK);
+        return enabled(EnumCosmetic.ITEM_POSITIONS)
+                || enabled(EnumCosmetic.BLOCK_HIT)
+                || enabled(EnumCosmetic.SNEAK);
     }
 
     public static void resetConnection() {
@@ -52,10 +47,10 @@ public final class CombatCompanion implements ClientModInitializer {
                 CombatStatePayload.TYPE,
                 (payload, context) -> {
                     POLICY.receive(payload);
-                    if (!POLICY.agreed()) LegacySneakShape.reset();
+                    if (!POLICY.agreed()) {
+                        LegacySneakShape.reset();
+                    }
                 });
-        ClientPlayNetworking.registerGlobalReceiver(
-                CombatSwimPayload.TYPE, (payload, context) -> POLICY.receive(payload));
         ClientPlayNetworking.registerGlobalReceiver(
                 CombatShapePayload.TYPE, (payload, context) -> LegacySneakShape.receive(payload));
         ClientPlayNetworking.registerGlobalReceiver(
@@ -72,12 +67,14 @@ public final class CombatCompanion implements ClientModInitializer {
                         context.player().lerpMotion(payload.movement());
                     }
                 });
-        KeyMapping settings = KeyMappingHelper.registerKeyMapping(CompanionKeys.settingsMapping());
+        final KeyMapping settings =
+                KeyMappingHelper.registerKeyMapping(CompanionKeys.settingsMapping());
         ClientTickEvents.END_CLIENT_TICK.register(
                 client -> {
                     LegacySounds.tick(client);
-                    while (settings.consumeClick())
+                    while (settings.consumeClick()) {
                         client.gui.setScreen(new CompanionScreen(client.gui.screen()));
+                    }
                 });
     }
 }

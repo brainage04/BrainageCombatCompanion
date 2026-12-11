@@ -39,13 +39,12 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.SwingAnimation;
 
-/** Fixed-state render mathematics, separate from the paired-client movement measurement. */
 @SuppressWarnings("UnstableApiUsage")
 public final class LegacyCosmeticParityClientGameTest implements FabricClientGameTest {
     @Override
-    public void runTest(ClientGameTestContext context) {
-        var observations = new ArrayList<String>();
-        var failures = new ArrayList<String>();
+    public void runTest(final ClientGameTestContext context) {
+        final var observations = new ArrayList<String>();
+        final var failures = new ArrayList<String>();
         ClientGameTestServers.withDedicatedServer(
                 context,
                 CosmeticOnlyClientGameTest.localServerProperties(),
@@ -56,168 +55,142 @@ public final class LegacyCosmeticParityClientGameTest implements FabricClientGam
                             client -> {
                                 try {
                                     float referencePitch = 0;
-                                    for (boolean old : new boolean[] {false, true}) {
-                                        String mode = old ? "1.7" : "1.8";
-                                        CombatCompanion.POLICY.reset();
-                                        CombatCompanion.CONFIG.reset();
-                                        for (Cosmetic feature : Cosmetic.values()) {
-                                            CombatCompanion.CONFIG.toggle(feature);
+                                    final String mode = "1.7";
+                                    CombatCompanion.POLICY.reset();
+                                    CombatCompanion.CONFIG.reset();
+                                    for (EnumCosmetic feature : EnumCosmetic.values()) {
+                                        CombatCompanion.CONFIG.toggle(feature);
+                                    }
+                                    compare(
+                                            mode + "-player-skin-layout",
+                                            skinLayout(client),
+                                            new float[] {0, 0, 0, 0, 0, 1},
+                                            observations,
+                                            failures);
+                                    compare(
+                                            mode + "-hurt-overlay-alpha",
+                                            new float[] {hurtOverlayAlpha(client)},
+                                            new float[] {255},
+                                            observations,
+                                            failures);
+                                    compare(
+                                            mode + "-post-equipment-red-pass-colour",
+                                            postEquipmentRedPass(client),
+                                            new float[] {2, 0, 0},
+                                            observations,
+                                            failures);
+                                    client.options.keyUse.setDown(true);
+                                    final ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
+                                    for (float swing : new float[] {0, 0.5F}) {
+                                        final PoseStack actual = new PoseStack();
+                                        if (!LegacyHandPose.apply(
+                                                actual,
+                                                client.player.getMainArm() == HumanoidArm.RIGHT
+                                                        ? 1
+                                                        : -1,
+                                                LegacyHandPose.UseState.local(
+                                                        false, InteractionHand.MAIN_HAND, false),
+                                                InteractionHand.MAIN_HAND,
+                                                sword,
+                                                0,
+                                                swing,
+                                                0.25F,
+                                                1,
+                                                0)) {
+                                            throw new AssertionError(
+                                                    "Sword block pose was not selected");
                                         }
-                                        if (old) CombatCompanion.CONFIG.toggleStyle();
+                                        appendModelTransform(client, sword, actual);
                                         compare(
-                                                mode + "-player-skin-layout",
-                                                skinLayout(client),
-                                                old
-                                                        ? new float[] {0, 0, 0, 0, 0, 1}
-                                                        : new float[] {1, 1, 1, 1, 1, 0},
+                                                mode + "-first-person-block-" + swing,
+                                                actual.last().pose().get(new float[16]),
+                                                referenceBlock(swing)
+                                                        .last()
+                                                        .pose()
+                                                        .get(new float[16]),
                                                 observations,
                                                 failures);
+                                    }
+                                    client.options.keyUse.setDown(false);
+                                    for (boolean crouch : new boolean[] {false, true}) {
+                                        final AvatarRenderState state = new AvatarRenderState();
+                                        state.mainArm = HumanoidArm.RIGHT;
+                                        state.currentSwing =
+                                                new LivingEntity.SwingDescription(
+                                                        InteractionHand.MAIN_HAND,
+                                                        SwingAnimation.DEFAULT,
+                                                        6);
+                                        state.rightArmPose = HumanoidModel.ArmPose.BLOCK;
+                                        state.rightHandItemStack = sword;
+                                        state.isUsingItem = true;
+                                        state.useItemHand = InteractionHand.MAIN_HAND;
+                                        state.swingAnimation = 0.5F;
+                                        state.walkAnimationPos = 0.6F;
+                                        state.walkAnimationSpeed = 0.65F;
+                                        state.speedValue = 1;
+                                        state.ageInTicks = 12;
+                                        state.isCrouching = crouch;
+                                        final LayerDefinition mesh =
+                                                LayerDefinition.create(
+                                                        HumanoidModel.createMesh(
+                                                                CubeDeformation.NONE, 0),
+                                                        64,
+                                                        64);
+                                        final HumanoidModel<AvatarRenderState> model =
+                                                new HumanoidModel<>(mesh.bakeRoot());
+                                        model.setupAnim(state);
+                                        final float[] actual = {
+                                            model.rightArm.xRot,
+                                            model.rightArm.yRot,
+                                            model.rightArm.zRot,
+                                            model.rightLeg.yRot,
+                                            model.rightLeg.zRot,
+                                            model.head.y,
+                                            model.body.y,
+                                            model.rightArm.y,
+                                            model.rightLeg.y,
+                                            model.rightLeg.z
+                                        };
                                         compare(
-                                                mode + "-hurt-overlay-alpha",
-                                                new float[] {hurtOverlayAlpha(client)},
-                                                new float[] {old ? 255 : 128},
+                                                mode + "-third-person-block-crouch-" + crouch,
+                                                actual,
+                                                referenceBiped(crouch),
                                                 observations,
                                                 failures);
-                                        // The loader compiles core/entity from this patched text.
-                                        String fragment = LegacyHurtShader.applied();
+                                    }
+                                    measuredIdleSwing(mode, sword, observations, failures);
+                                    for (float hurtTime : new float[] {1, 3.25F, 5, 7.5F, 10}) {
+                                        final PoseStack expected = new PoseStack();
+                                        final float phase = hurtTime / 10;
+                                        final float angle =
+                                                Mth.sin(
+                                                        phase
+                                                                * phase
+                                                                * phase
+                                                                * phase
+                                                                * (float) Math.PI);
+                                        expected.rotate(Axis.ZP.rotationDegrees(-angle * 14));
                                         compare(
-                                                mode + "-entity-overlay-float-compositor",
-                                                new float[] {
-                                                    fragment != null
-                                                                    && fragment.contains(
-                                                                            "companionOverlayAlpha = 0.7")
-                                                            ? 1
-                                                            : 0
-                                                },
-                                                new float[] {1},
+                                                mode + "-hurt-tilt-" + hurtTime,
+                                                hurtMatrix(client, hurtTime),
+                                                expected.last().pose().get(new float[16]),
                                                 observations,
                                                 failures);
+                                    }
+                                    for (double vertical : new double[] {0.31, 0.12, -0.21}) {
+                                        final float targetPitch =
+                                                (float)
+                                                        (Math.atan(-vertical * 0.20000000298023224D)
+                                                                * 15.0D);
+                                        referencePitch += (targetPitch - referencePitch) * 0.8F;
+                                        final PoseStack expected = new PoseStack();
+                                        expected.rotate(Axis.XP.rotationDegrees(referencePitch));
                                         compare(
-                                                mode + "-post-equipment-red-pass-colour",
-                                                postEquipmentRedPass(client),
-                                                new float[] {old ? 2 : 0, 0, 0},
+                                                mode + "-airborne-view-pitch-" + vertical,
+                                                airborneViewMatrix(client, vertical),
+                                                expected.last().pose().get(new float[16]),
                                                 observations,
                                                 failures);
-                                        client.options.keyUse.setDown(true);
-                                        ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
-                                        for (float swing : new float[] {0, 0.5F}) {
-                                            PoseStack actual = new PoseStack();
-                                            if (!LegacyHandPose.apply(
-                                                    actual,
-                                                    client.player.getMainArm() == HumanoidArm.RIGHT
-                                                            ? 1
-                                                            : -1,
-                                                    CombatCompanion.style17(),
-                                                    LegacyHandPose.UseState.local(
-                                                            false,
-                                                            InteractionHand.MAIN_HAND,
-                                                            false),
-                                                    InteractionHand.MAIN_HAND,
-                                                    sword,
-                                                    0,
-                                                    swing,
-                                                    0.25F,
-                                                    1,
-                                                    0)) {
-                                                throw new AssertionError(
-                                                        "Sword block pose was not selected");
-                                            }
-                                            appendModelTransform(client, sword, actual);
-                                            compare(
-                                                    mode + "-first-person-block-" + swing,
-                                                    actual.last().pose().get(new float[16]),
-                                                    referenceBlock(old, swing)
-                                                            .last()
-                                                            .pose()
-                                                            .get(new float[16]),
-                                                    observations,
-                                                    failures);
-                                        }
-                                        client.options.keyUse.setDown(false);
-                                        for (boolean crouch : new boolean[] {false, true}) {
-                                            var state = new AvatarRenderState();
-                                            state.mainArm = HumanoidArm.RIGHT;
-                                            state.currentSwing =
-                                                    new LivingEntity.SwingDescription(
-                                                            InteractionHand.MAIN_HAND,
-                                                            SwingAnimation.DEFAULT,
-                                                            6);
-                                            state.rightArmPose = HumanoidModel.ArmPose.BLOCK;
-                                            state.rightHandItemStack = sword;
-                                            state.isUsingItem = true;
-                                            state.useItemHand = InteractionHand.MAIN_HAND;
-                                            state.swingAnimation = 0.5F;
-                                            state.walkAnimationPos = 0.6F;
-                                            state.walkAnimationSpeed = 0.65F;
-                                            state.speedValue = 1;
-                                            state.ageInTicks = 12;
-                                            state.isCrouching = crouch;
-                                            var mesh =
-                                                    LayerDefinition.create(
-                                                            HumanoidModel.createMesh(
-                                                                    CubeDeformation.NONE, 0),
-                                                            64,
-                                                            64);
-                                            var model =
-                                                    new HumanoidModel<AvatarRenderState>(
-                                                            mesh.bakeRoot());
-                                            model.setupAnim(state);
-                                            float[] actual = {
-                                                model.rightArm.xRot,
-                                                model.rightArm.yRot,
-                                                model.rightArm.zRot,
-                                                model.rightLeg.yRot,
-                                                model.rightLeg.zRot,
-                                                model.head.y,
-                                                model.body.y,
-                                                model.rightArm.y,
-                                                model.rightLeg.y,
-                                                model.rightLeg.z
-                                            };
-                                            compare(
-                                                    mode + "-third-person-block-crouch-" + crouch,
-                                                    actual,
-                                                    referenceBiped(old, crouch),
-                                                    observations,
-                                                    failures);
-                                        }
-                                        measuredIdleSwing(mode, sword, observations, failures);
-                                        for (float hurtTime : new float[] {1, 3.25F, 5, 7.5F, 10}) {
-                                            PoseStack expected = new PoseStack();
-                                            float phase = hurtTime / 10;
-                                            float angle =
-                                                    Mth.sin(
-                                                            phase
-                                                                    * phase
-                                                                    * phase
-                                                                    * phase
-                                                                    * (float) Math.PI);
-                                            expected.rotate(Axis.ZP.rotationDegrees(-angle * 14));
-                                            compare(
-                                                    mode + "-hurt-tilt-" + hurtTime,
-                                                    hurtMatrix(client, hurtTime),
-                                                    expected.last().pose().get(new float[16]),
-                                                    observations,
-                                                    failures);
-                                        }
-                                        for (double vertical : new double[] {0.31, 0.12, -0.21}) {
-                                            float targetPitch =
-                                                    (float)
-                                                            (Math.atan(
-                                                                            -vertical
-                                                                                    * 0.20000000298023224D)
-                                                                    * 15.0D);
-                                            referencePitch += (targetPitch - referencePitch) * 0.8F;
-                                            PoseStack expected = new PoseStack();
-                                            expected.rotate(
-                                                    Axis.XP.rotationDegrees(referencePitch));
-                                            compare(
-                                                    mode + "-airborne-view-pitch-" + vertical,
-                                                    airborneViewMatrix(client, vertical),
-                                                    expected.last().pose().get(new float[16]),
-                                                    observations,
-                                                    failures);
-                                        }
                                     }
                                 } finally {
                                     client.options.keyUse.setDown(false);
@@ -226,7 +199,7 @@ public final class LegacyCosmeticParityClientGameTest implements FabricClientGam
                                 }
                             });
                 });
-        Path output =
+        final Path output =
                 Path.of(
                         System.getProperty(
                                 "companion.numericEvidence", "build/legacy-cosmetic-parity.jsonl"));
@@ -236,32 +209,39 @@ public final class LegacyCosmeticParityClientGameTest implements FabricClientGam
         } catch (IOException exception) {
             throw new UncheckedIOException(exception);
         }
-        if (!failures.isEmpty()) throw new AssertionError(String.join("; ", failures));
+        if (!failures.isEmpty()) {
+            throw new AssertionError(String.join("; ", failures));
+        }
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
-    private static float[] postEquipmentRedPass(Minecraft client) {
-        ItemStack previous = client.player.getItemBySlot(EquipmentSlot.CHEST);
-        ItemStack armour = new ItemStack(Items.DIAMOND_CHESTPLATE);
+    private static float[] postEquipmentRedPass(final Minecraft client) {
+        final ItemStack previous = client.player.getItemBySlot(EquipmentSlot.CHEST);
+        final ItemStack armour = new ItemStack(Items.DIAMOND_CHESTPLATE);
         armour.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
         try {
             client.player.setItemSlot(EquipmentSlot.CHEST, armour);
-            AvatarRenderer renderer =
+            final AvatarRenderer renderer =
                     (AvatarRenderer) client.getEntityRenderDispatcher().getRenderer(client.player);
-            AvatarRenderState state = renderer.createRenderState();
+            final AvatarRenderState state = renderer.createRenderState();
             renderer.extractRenderState(client.player, state, 0);
             state.hasRedOverlay = true;
-            var submits = new SubmitNodeStorage();
+            final var submits = new SubmitNodeStorage();
             renderer.submit(state, new PoseStack(), submits, new CameraRenderState());
-            var last = submits.getSubmitsPerOrder().get(Integer.MAX_VALUE);
-            if (last == null) return new float[3];
-            int[] observed = new int[2];
+            final var last = submits.getSubmitsPerOrder().get(Integer.MAX_VALUE);
+            if (last == null) {
+                return new float[3];
+            }
+            final int[] observed = new int[2];
             last.translucentModels.sortInto(
                     (submit, sorted) -> {
-                        if (!(submit instanceof ModelFeatureRenderer.Submit<?> model))
+                        if (!(submit instanceof ModelFeatureRenderer.Submit<?> model)) {
                             throw new AssertionError("Red pass queued a non-model submission");
+                        }
                         observed[0]++;
-                        if (model.tintedColor() != 0x66FF0000) observed[1]++;
+                        if (model.tintedColor() != 0x66FF0000) {
+                            observed[1]++;
+                        }
                     });
             return new float[] {observed[0], observed[1], last.outline.isEmpty() ? 0 : 1};
         } finally {
@@ -269,14 +249,14 @@ public final class LegacyCosmeticParityClientGameTest implements FabricClientGam
         }
     }
 
-    private static float[] skinLayout(Minecraft client) {
-        var mesh = PlayerModel.createMesh(CubeDeformation.NONE, false);
-        var model = new PlayerModel(LayerDefinition.create(mesh, 64, 64).bakeRoot(), false);
-        var state = new AvatarRenderState();
+    private static float[] skinLayout(final Minecraft client) {
+        final var mesh = PlayerModel.createMesh(CubeDeformation.NONE, false);
+        final var model = new PlayerModel(LayerDefinition.create(mesh, 64, 64).bakeRoot(), false);
+        final var state = new AvatarRenderState();
         state.mainArm = HumanoidArm.RIGHT;
         state.showJacket = state.showLeftPants = state.showRightPants = true;
         state.showLeftSleeve = state.showRightSleeve = true;
-        var skin = client.player.getSkin();
+        final var skin = client.player.getSkin();
         state.skin =
                 new PlayerSkin(
                         skin.body(),
@@ -285,11 +265,12 @@ public final class LegacyCosmeticParityClientGameTest implements FabricClientGam
                         PlayerModelType.SLIM,
                         skin.secure());
         model.setupAnim(state);
-        var dispatcher = client.getEntityRenderDispatcher();
+        final var dispatcher = client.getEntityRenderDispatcher();
         try {
-            Field renderers = dispatcher.getClass().getDeclaredField("playerRenderers");
+            final Field renderers = dispatcher.getClass().getDeclaredField("playerRenderers");
             renderers.setAccessible(true);
-            var wide = ((java.util.Map<?, ?>) renderers.get(dispatcher)).get(PlayerModelType.WIDE);
+            final var wide =
+                    ((java.util.Map<?, ?>) renderers.get(dispatcher)).get(PlayerModelType.WIDE);
             return new float[] {
                 model.leftSleeve.visible ? 1 : 0,
                 model.rightSleeve.visible ? 1 : 0,
@@ -304,28 +285,28 @@ public final class LegacyCosmeticParityClientGameTest implements FabricClientGam
         }
     }
 
-    private static float[] airborneViewMatrix(Minecraft client, double vertical) {
+    private static float[] airborneViewMatrix(final Minecraft client, final double vertical) {
         try {
             client.player.setOnGround(false);
             client.player.setDeltaMovement(0, vertical, 0);
-            Method update =
+            final Method update =
                     net.minecraft.client.player.AbstractClientPlayer.class.getDeclaredMethod(
                             "updateBob");
             update.setAccessible(true);
             update.invoke(client.player);
-            CameraRenderState camera = new CameraRenderState();
-            Field mainCamera = GameRenderer.class.getDeclaredField("mainCamera");
+            final CameraRenderState camera = new CameraRenderState();
+            final Field mainCamera = GameRenderer.class.getDeclaredField("mainCamera");
             mainCamera.setAccessible(true);
             ((net.minecraft.client.Camera) mainCamera.get(client.gameRenderer))
                     .extractRenderState(camera, net.minecraft.client.DeltaTracker.ONE);
             camera.entityRenderState.isPlayer = true;
             camera.entityRenderState.bob = 0;
             camera.entityRenderState.backwardsInterpolatedWalkDistance = 0;
-            Method bob =
+            final Method bob =
                     GameRenderer.class.getDeclaredMethod(
                             "bobView", CameraRenderState.class, PoseStack.class);
             bob.setAccessible(true);
-            PoseStack actual = new PoseStack();
+            final PoseStack actual = new PoseStack();
             bob.invoke(client.gameRenderer, camera, actual);
             return actual.last().pose().get(new float[16]);
         } catch (ReflectiveOperationException exception) {
@@ -333,15 +314,15 @@ public final class LegacyCosmeticParityClientGameTest implements FabricClientGam
         }
     }
 
-    private static int hurtOverlayAlpha(Minecraft client) {
-        var overlay = client.gameRenderer.overlayTexture();
+    private static int hurtOverlayAlpha(final Minecraft client) {
+        final var overlay = client.gameRenderer.overlayTexture();
         overlay.getTextureView();
         try {
-            Field texture =
+            final Field texture =
                     net.minecraft.client.renderer.texture.OverlayTexture.class.getDeclaredField(
                             "texture");
             texture.setAccessible(true);
-            var dynamic =
+            final var dynamic =
                     (net.minecraft.client.renderer.texture.DynamicTexture) texture.get(overlay);
             return dynamic.getPixels().getPixel(0, 3) >>> 24;
         } catch (ReflectiveOperationException exception) {
@@ -350,18 +331,18 @@ public final class LegacyCosmeticParityClientGameTest implements FabricClientGam
         }
     }
 
-    private static float[] hurtMatrix(Minecraft client, float hurtTime) {
-        var camera = new CameraRenderState();
+    private static float[] hurtMatrix(final Minecraft client, final float hurtTime) {
+        final var camera = new CameraRenderState();
         camera.entityRenderState.isLiving = true;
         camera.entityRenderState.hurtTime = hurtTime;
         camera.entityRenderState.hurtDuration = 10;
         camera.entityRenderState.hurtDir = 65;
-        double previous =
+        final double previous =
                 client.gameRenderer.gameRenderState().optionsRenderState.damageTiltStrength;
         client.gameRenderer.gameRenderState().optionsRenderState.damageTiltStrength = 0.5;
         try {
-            PoseStack pose = new PoseStack();
-            Method bobHurt =
+            final PoseStack pose = new PoseStack();
+            final Method bobHurt =
                     GameRenderer.class.getDeclaredMethod(
                             "bobHurt", CameraRenderState.class, PoseStack.class);
             bobHurt.setAccessible(true);
@@ -374,15 +355,16 @@ public final class LegacyCosmeticParityClientGameTest implements FabricClientGam
         }
     }
 
-    private static void appendModelTransform(Minecraft client, ItemStack item, PoseStack poses) {
-        ItemStackRenderState state = new ItemStackRenderState();
+    private static void appendModelTransform(
+            final Minecraft client, final ItemStack item, final PoseStack poses) {
+        final ItemStackRenderState state = new ItemStackRenderState();
         client.getItemModelResolver()
                 .updateForLiving(
                         state, item, ItemDisplayContext.FIRST_PERSON_RIGHT_HAND, client.player);
         try {
-            Field layers = ItemStackRenderState.class.getDeclaredField("layers");
+            final Field layers = ItemStackRenderState.class.getDeclaredField("layers");
             layers.setAccessible(true);
-            Method apply =
+            final Method apply =
                     ItemStackRenderState.LayerRenderState.class.getDeclaredMethod(
                             "applyTransform", PoseStack.Pose.class);
             apply.setAccessible(true);
@@ -394,8 +376,11 @@ public final class LegacyCosmeticParityClientGameTest implements FabricClientGam
     }
 
     private static void measuredIdleSwing(
-            String mode, ItemStack sword, List<String> observations, List<String> failures) {
-        var state = new AvatarRenderState();
+            final String mode,
+            final ItemStack sword,
+            final List<String> observations,
+            final List<String> failures) {
+        final var state = new AvatarRenderState();
         state.mainArm = HumanoidArm.RIGHT;
         state.currentSwing =
                 new LivingEntity.SwingDescription(
@@ -404,11 +389,10 @@ public final class LegacyCosmeticParityClientGameTest implements FabricClientGam
         state.swingAnimation = 0.5F;
         state.ageInTicks = 41;
         state.speedValue = 1;
-        var mesh =
+        final var mesh =
                 LayerDefinition.create(HumanoidModel.createMesh(CubeDeformation.NONE, 0), 64, 64);
-        var model = new HumanoidModel<AvatarRenderState>(mesh.bakeRoot());
+        final var model = new HumanoidModel<AvatarRenderState>(mesh.bakeRoot());
         model.setupAnim(state);
-        // Actual 1.7.10 ModelBiped, synchronized case 1-idle-free, tick 40, partial 0.
         compare(
                 mode + "-measured-idle-swing-41",
                 new float[] {
@@ -419,87 +403,70 @@ public final class LegacyCosmeticParityClientGameTest implements FabricClientGam
                 failures);
     }
 
-    private static PoseStack referenceBlock(boolean old, float swing) {
-        PoseStack pose = new PoseStack();
+    private static PoseStack referenceBlock(final float swing) {
+        final PoseStack pose = new PoseStack();
         pose.translate(0.56F, -0.52F - 0.25F * 0.6F, -0.71999997F);
         pose.rotate(Axis.YP.rotationDegrees(45));
-        if (old) {
-            float squared = Mth.sin(swing * swing * (float) Math.PI);
-            float root = Mth.sin(Mth.sqrt(swing) * (float) Math.PI);
-            pose.rotate(Axis.YP.rotationDegrees(-20 * squared));
-            pose.rotate(Axis.ZP.rotationDegrees(-20 * root));
-            pose.rotate(Axis.XP.rotationDegrees(-80 * root));
-        }
+        final float squared = Mth.sin(swing * swing * (float) Math.PI);
+        final float root = Mth.sin(Mth.sqrt(swing) * (float) Math.PI);
+        pose.rotate(Axis.YP.rotationDegrees(-20 * squared));
+        pose.rotate(Axis.ZP.rotationDegrees(-20 * root));
+        pose.rotate(Axis.XP.rotationDegrees(-80 * root));
         pose.scale(0.4F, 0.4F, 0.4F);
         pose.translate(-0.5F, 0.2F, 0);
         pose.rotate(Axis.YP.rotationDegrees(30));
         pose.rotate(Axis.XP.rotationDegrees(-80));
         pose.rotate(Axis.YP.rotationDegrees(60));
-        if (old) {
-            pose.translate(0, -0.3F, 0);
-            pose.scale(1.5F, 1.5F, 1.5F);
-            pose.rotate(Axis.YP.rotationDegrees(50));
-            pose.rotate(Axis.ZP.rotationDegrees(335));
-            pose.translate(-0.9375F, -0.0625F, -0.53125F);
-            pose.translate(1, 0, 1);
-            pose.scale(-1, 1, -1);
-        } else {
-            pose.translate(0, 0.25F, 0.125F);
-            pose.rotate(Axis.YP.rotationDegrees(-135));
-            pose.rotate(Axis.ZP.rotationDegrees(25));
-            pose.scale(1.7F, 1.7F, 1.7F);
-            pose.translate(-0.5F, -0.5F, -0.5F);
-        }
+        pose.translate(0, -0.3F, 0);
+        pose.scale(1.5F, 1.5F, 1.5F);
+        pose.rotate(Axis.YP.rotationDegrees(50));
+        pose.rotate(Axis.ZP.rotationDegrees(335));
+        pose.translate(-0.9375F, -0.0625F, -0.53125F);
+        pose.translate(1, 0, 1);
+        pose.scale(-1, 1, -1);
         return pose;
     }
 
-    private static float[] referenceBiped(boolean old, boolean crouch) {
-        float swing = 0.5F;
-        float body = historicalSin(Mth.sqrt(swing) * (float) Math.PI * 2) * 0.2F;
+    private static float[] referenceBiped(final boolean crouch) {
+        final float swing = 0.5F;
+        final float body = historicalSin(Mth.sqrt(swing) * (float) Math.PI * 2) * 0.2F;
         float armX = historicalCos(0.6F * 0.6662F + (float) Math.PI) * 0.65F;
         armX = armX * 0.5F - (float) Math.PI / 10 * 3;
         float phase = 1 - swing;
         phase *= phase;
         phase *= phase;
-        float a = historicalSin((1 - phase) * (float) Math.PI);
-        float b = historicalSin(swing * (float) Math.PI) * 0.7F * 0.75F;
+        final float a = historicalSin((1 - phase) * (float) Math.PI);
+        final float b = historicalSin(swing * (float) Math.PI) * 0.7F * 0.75F;
         armX = (float) ((double) armX - ((double) a * 1.2D + b));
-        if (crouch) armX += 0.4F;
+        if (crouch) {
+            armX += 0.4F;
+        }
         armX += historicalSin(12 * 0.067F) * 0.05F;
-        float armZ =
+        final float armZ =
                 historicalSin(swing * (float) Math.PI) * -0.4F
                         + historicalCos(12 * 0.09F) * 0.05F
                         + 0.05F;
         return new float[] {
-            armX,
-            (old ? 0 : -0.5235988F) + body * 3,
-            armZ,
-            0,
-            0,
-            crouch ? 1 : 0,
-            0,
-            2,
-            crouch ? 9 : 12,
-            crouch ? 4 : 0.1F
+            armX, body * 3, armZ, 0, 0, crouch ? 1 : 0, 0, 2, crouch ? 9 : 12, crouch ? 4 : 0.1F
         };
     }
 
-    private static float historicalSin(float angle) {
-        int index = (int) (angle * 10430.378F) & 65535;
+    private static float historicalSin(final float angle) {
+        final int index = (int) (angle * 10430.378F) & 65535;
         return (float) Math.sin((double) index * Math.PI * 2.0D / 65536.0D);
     }
 
-    private static float historicalCos(float angle) {
-        int index = (int) (angle * 10430.378F + 16384.0F) & 65535;
+    private static float historicalCos(final float angle) {
+        final int index = (int) (angle * 10430.378F + 16384.0F) & 65535;
         return (float) Math.sin((double) index * Math.PI * 2.0D / 65536.0D);
     }
 
     private static void compare(
-            String name,
-            float[] actual,
-            float[] expected,
-            List<String> observations,
-            List<String> failures) {
+            final String name,
+            final float[] actual,
+            final float[] expected,
+            final List<String> observations,
+            final List<String> failures) {
         float difference = 0;
         for (int i = 0; i < actual.length; i++) {
             difference = Math.max(difference, Math.abs(actual[i] - expected[i]));
@@ -514,6 +481,8 @@ public final class LegacyCosmeticParityClientGameTest implements FabricClientGam
                         + ",\"maxAbsDelta\":"
                         + difference
                         + "}");
-        if (difference > 0.00001F) failures.add(name + " max delta " + difference);
+        if (difference > 0.00001F) {
+            failures.add(name + " max delta " + difference);
+        }
     }
 }

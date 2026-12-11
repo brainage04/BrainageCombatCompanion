@@ -1,8 +1,8 @@
 package io.github.brainage04.brainage_combat_companion.mixin;
 
 import io.github.brainage04.brainage_combat_companion.CombatCompanion;
-import io.github.brainage04.brainage_combat_companion.Cosmetic;
-import io.github.brainage04.brainage_combat_companion.LegacyCameraMotion;
+import io.github.brainage04.brainage_combat_companion.EnumCosmetic;
+import io.github.brainage04.brainage_combat_companion.LegacyCameraMotionExtension;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.util.Mth;
 import org.spongepowered.asm.mixin.Mixin;
@@ -12,30 +12,37 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(AbstractClientPlayer.class)
-abstract class AbstractClientPlayerMixin implements LegacyCameraMotion {
-    @Unique private float companion$cameraPitch;
-    @Unique private float companion$previousCameraPitch;
+abstract class AbstractClientPlayerMixin implements LegacyCameraMotionExtension {
+    @Unique private static final float brainage_combat_companion$CAMERA_PITCH_DAMPING = 0.8F;
+    @Unique private float brainage_combat_companion$cameraPitch;
+    @Unique private float brainage_combat_companion$previousCameraPitch;
 
     @Inject(method = "updateBob", at = @At("TAIL"))
-    private void companion$airbornePitch(CallbackInfo ci) {
-        if (!CombatCompanion.enabled(Cosmetic.HURT_TILT)) {
-            companion$cameraPitch = 0;
-            companion$previousCameraPitch = 0;
+    private void companion$airbornePitch(final CallbackInfo ci) {
+        if (!CombatCompanion.enabled(EnumCosmetic.HURT_TILT)) {
+            this.brainage_combat_companion$cameraPitch = 0;
+            this.brainage_combat_companion$previousCameraPitch = 0;
             return;
         }
-        AbstractClientPlayer player = (AbstractClientPlayer) (Object) this;
-        companion$previousCameraPitch = companion$cameraPitch;
-        float target =
+        final AbstractClientPlayer player = (AbstractClientPlayer) (Object) this;
+        this.brainage_combat_companion$previousCameraPitch =
+                this.brainage_combat_companion$cameraPitch;
+        final float target =
                 player.onGround() || player.getHealth() <= 0
                         ? 0
                         : (float)
                                 (Math.atan(-player.getDeltaMovement().y * 0.20000000298023224D)
                                         * 15.0D);
-        companion$cameraPitch += (target - companion$cameraPitch) * 0.8F;
+        this.brainage_combat_companion$cameraPitch +=
+                (target - this.brainage_combat_companion$cameraPitch)
+                        * brainage_combat_companion$CAMERA_PITCH_DAMPING;
     }
 
     @Override
-    public float companion$cameraPitch(float partialTick) {
-        return Mth.lerp(partialTick, companion$previousCameraPitch, companion$cameraPitch);
+    public float brainage_combat_companion$cameraPitch(final float partialTick) {
+        return Mth.lerp(
+                partialTick,
+                this.brainage_combat_companion$previousCameraPitch,
+                this.brainage_combat_companion$cameraPitch);
     }
 }
