@@ -3,23 +3,39 @@ package io.github.brainage04.brainage_combat_companion;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.SharedConstants;
+import net.minecraft.util.StringUtil;
 import org.apache.commons.lang3.StringUtils;
 import org.jetbrains.annotations.NotNull;
 
 public final class LongChatSplitter {
     public static final int VANILLA_CHAT_LIMIT = SharedConstants.MAX_CHAT_LENGTH;
     public static final int MAX_CHUNKS = 4;
-    public static final int MAX_CHAT_INPUT_LENGTH = MAX_CHUNKS * (VANILLA_CHAT_LIMIT - 1);
+    // Reserve 1 char for a shout prefix and 1 char for UTF-16 surrogate backoff per chunk boundary.
+    public static final int MAX_CHAT_INPUT_LENGTH = MAX_CHUNKS * (VANILLA_CHAT_LIMIT - 2);
     private static final String SHOUT_PREFIX = "!";
 
     private LongChatSplitter() {}
 
     public static boolean isCommand(final @NotNull String message) {
-        return message.trim().startsWith("/");
+        return normalize(message).startsWith("/");
     }
 
     public static int inputLimitFor(final @NotNull String text) {
         return isCommand(text) ? VANILLA_CHAT_LIMIT : MAX_CHAT_INPUT_LENGTH;
+    }
+
+    public static int prospectiveLimit(
+            final @NotNull String currentValue,
+            final int cursorPos,
+            final int highlightPos,
+            final @NotNull String incoming) {
+        final int length = currentValue.length();
+        final int start = Math.clamp(Math.min(cursorPos, highlightPos), 0, length);
+        final int end = Math.clamp(Math.max(cursorPos, highlightPos), 0, length);
+        final String filtered = StringUtil.filterText(incoming);
+        final String prospective =
+                currentValue.substring(0, start) + filtered + currentValue.substring(end);
+        return inputLimitFor(prospective);
     }
 
     public static @NotNull String normalize(final @NotNull String message) {
@@ -50,7 +66,9 @@ public final class LongChatSplitter {
             }
             final int splitLimit = start + budget;
             final int space = body.lastIndexOf(' ', splitLimit);
-            final int remainingCapacity = Math.max(0, MAX_CHUNKS - 1 - chunks.size()) * budget;
+            final int remainingChunks = MAX_CHUNKS - 1 - chunks.size();
+            final int remainingCapacity =
+                    remainingChunks <= 0 ? 0 : (remainingChunks - 1) * (budget - 1) + budget;
             final int end;
             final int nextStart;
             if (space > start && fitsRemainingBudget(body, length, space + 1, remainingCapacity)) {

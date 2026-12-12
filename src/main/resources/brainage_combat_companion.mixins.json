@@ -37,6 +37,7 @@
     "AbstractSoundInstanceMixin",
     "ClientChunkCacheStorageMixin",
     "ChatScreenMixin",
+    "EditBoxMixin",
     "GuiMixin",
     "MouseHandlerAccessMixin",
     "MultiPlayerGameModeAccessMixin",

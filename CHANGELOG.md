@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Split long non-command chat messages on the client up to 1020 characters into at most 4 signed vanilla chat messages on word boundaries, keeping slash commands at the 256-character vanilla input limit and copying a leading `!` shout prefix onto continuation chunks on combat-protocol servers.
+- Split long non-command chat messages on the client up to 1016 characters into at most 4 signed vanilla chat messages on word boundaries, keeping slash commands at the 256-character vanilla input limit and copying a leading `!` shout prefix onto continuation chunks on combat-protocol servers.
 - Require `useItemHand == InteractionHand.MAIN_HAND` alongside `isUsingItem` in third-person legacy sword blocking (`LegacyBipedPose` and `ItemInHandLayerMixin`), so using an off-hand item while holding a main-hand sword no longer triggers the sword-blocking pose.
 - Put the settings screen's buttons on one column: a fixed 20 px height in a scroll container, one 360 px width and one 4 px gap. At a 427x240 GUI screen the 13 buttons were 12 px tall with no gap between them, because the screen divided the leftover height by the row count.
 

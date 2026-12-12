@@ -2,6 +2,7 @@ package io.github.brainage04.brainage_combat_companion.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import io.github.brainage04.brainage_combat_companion.ChatEditBoxExtension;
 import io.github.brainage04.brainage_combat_companion.CombatCompanion;
 import io.github.brainage04.brainage_combat_companion.LongChatSplitter;
 import java.util.List;
@@ -37,12 +38,26 @@ abstract class ChatScreenMixin extends Screen {
                                     "Lnet/minecraft/client/gui/components/EditBox;setMaxLength(I)V"),
             index = 0)
     private int init$raiseChatLimit(final int maxLength) {
+        ((ChatEditBoxExtension) this.input).brainage_combat_companion$enableDynamicChatLimit();
         return LongChatSplitter.inputLimitFor(this.initial);
     }
 
     @Inject(method = "onEdited", at = @At("HEAD"))
     private void onEdited$syncCommandLimit(final String value, final CallbackInfo ci) {
         brainage_combat_companion$syncInputLimit(this.input, value);
+    }
+
+    @WrapOperation(
+            method = "insertText",
+            at =
+                    @At(
+                            value = "INVOKE",
+                            target =
+                                    "Lnet/minecraft/client/gui/components/EditBox;setValue(Ljava/lang/String;)V"))
+    private void insertText$syncLimitBeforeReplace(
+            final EditBox box, final String value, final Operation<Void> original) {
+        brainage_combat_companion$syncInputLimit(box, value);
+        original.call(box, value);
     }
 
     @WrapOperation(

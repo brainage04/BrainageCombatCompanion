@@ -11,11 +11,13 @@ import org.junit.jupiter.api.Test;
 class LongChatSplitterTest {
     private static final int FUZZ_CASES = 1000;
     private static final long FUZZ_SEED = 0xBCC3L;
+    private static final String EMOJI = "\uD83D\uDE00";
+    private static final String NBSP = "\u00A0";
 
     @Test
     void emptyAndWhitespaceMessagesReturnNoChunks() {
         assertEquals(List.of(), LongChatSplitter.split("", false));
-        assertEquals(List.of(), LongChatSplitter.split("   \t\n  ", true));
+        assertEquals(List.of(), LongChatSplitter.split("   \t\n" + NBSP + "  ", true));
     }
 
     @Test
@@ -37,19 +39,54 @@ class LongChatSplitterTest {
     }
 
     @Test
-    void slashCommandsKeepVanillaInputLimitAndAreLeftUntouched() {
+    void slashCommandsIncludingNbspKeepVanillaInputLimitAndAreLeftUntouched() {
         assertEquals(LongChatSplitter.VANILLA_CHAT_LIMIT, LongChatSplitter.inputLimitFor("/"));
         assertEquals(
                 LongChatSplitter.VANILLA_CHAT_LIMIT, LongChatSplitter.inputLimitFor("  /tell Bob"));
+        assertTrue(LongChatSplitter.isCommand(NBSP + "/tell x"));
+        assertEquals(
+                LongChatSplitter.VANILLA_CHAT_LIMIT,
+                LongChatSplitter.inputLimitFor(NBSP + "/tell x"));
         assertEquals(
                 LongChatSplitter.MAX_CHAT_INPUT_LENGTH,
                 LongChatSplitter.inputLimitFor("hello /world"));
         assertEquals(LongChatSplitter.MAX_CHAT_INPUT_LENGTH, LongChatSplitter.inputLimitFor(""));
 
         assertEquals(List.of("/help"), LongChatSplitter.split("/help", true));
+        assertEquals(List.of("/tell x"), LongChatSplitter.split(NBSP + "/tell x", true));
         final String longCommand = "/msg Alice " + "word ".repeat(70).trim();
         assertTrue(longCommand.length() > LongChatSplitter.VANILLA_CHAT_LIMIT);
         assertEquals(List.of(longCommand), LongChatSplitter.split("  " + longCommand + "  ", true));
+        assertEquals(List.of(longCommand), LongChatSplitter.split(NBSP + longCommand, true));
+    }
+
+    @Test
+    void prospectiveLimitMatchesPostEditCommandState() {
+        final String longText = "a".repeat(600);
+        assertEquals(
+                LongChatSplitter.MAX_CHAT_INPUT_LENGTH,
+                LongChatSplitter.prospectiveLimit("/say hi", 0, 7, longText));
+        assertEquals(
+                LongChatSplitter.MAX_CHAT_INPUT_LENGTH,
+                LongChatSplitter.prospectiveLimit("/say hi", 7, 0, longText));
+        assertEquals(
+                LongChatSplitter.MAX_CHAT_INPUT_LENGTH,
+                LongChatSplitter.prospectiveLimit("/say hi", 0, 1, longText));
+        assertEquals(
+                LongChatSplitter.VANILLA_CHAT_LIMIT,
+                LongChatSplitter.prospectiveLimit("/say ", 5, 5, "hello"));
+        assertEquals(
+                LongChatSplitter.VANILLA_CHAT_LIMIT,
+                LongChatSplitter.prospectiveLimit("hello", 0, 0, "/"));
+        assertEquals(
+                LongChatSplitter.VANILLA_CHAT_LIMIT,
+                LongChatSplitter.prospectiveLimit("hello", 0, 0, NBSP + "/"));
+        assertEquals(
+                LongChatSplitter.VANILLA_CHAT_LIMIT,
+                LongChatSplitter.prospectiveLimit("hello", 0, 5, "\n/cmd"));
+        assertEquals(
+                LongChatSplitter.MAX_CHAT_INPUT_LENGTH,
+                LongChatSplitter.prospectiveLimit("", 0, 0, longText));
     }
 
     @Test
@@ -134,7 +171,10 @@ class LongChatSplitterTest {
     }
 
     @Test
-    void adversarialSpacingNeverExceedsFourChunksOrDropsCharacters() {
+    void adversarialSpacingAndSurrogatesNeverExceedFourChunksOrDropCharacters() {
+        assertChunkInvariants("!" + EMOJI.repeat(509), true);
+        assertChunkInvariants("a " + "b" + EMOJI.repeat(128) + "c".repeat(511), false);
+
         final List<String> adversarial =
                 List.of(
                         "a "
@@ -149,7 +189,8 @@ class LongChatSplitterTest {
                         ("k".repeat(128) + " ").repeat(7).trim(),
                         "!" + ("w".repeat(144) + " ").repeat(7).trim(),
                         "!" + ("k".repeat(128) + " ").repeat(7).trim(),
-                        "!" + "a".repeat(LongChatSplitter.MAX_CHAT_INPUT_LENGTH - 1));
+                        "!" + "a".repeat(LongChatSplitter.MAX_CHAT_INPUT_LENGTH - 1),
+                        EMOJI.repeat(520));
         for (final String input : adversarial) {
             assertChunkInvariants(input, false);
             assertChunkInvariants(input, true);
@@ -163,19 +204,26 @@ class LongChatSplitterTest {
                             + 1
                             + random.nextInt(
                                     LongChatSplitter.MAX_CHAT_INPUT_LENGTH
-                                            - LongChatSplitter.VANILLA_CHAT_LIMIT);
+                                            - LongChatSplitter.VANILLA_CHAT_LIMIT
+                                            + 32);
             final StringBuilder builder = new StringBuilder(targetLen);
             if (shout) {
                 builder.append('!');
             }
             while (builder.length() < targetLen) {
                 final int wordLen = 1 + random.nextInt(254);
+                final boolean useEmoji = random.nextInt(4) == 0;
                 final char letter = (char) ('a' + random.nextInt(26));
                 for (int count = 0; count < wordLen && builder.length() < targetLen; count++) {
-                    builder.append(letter);
+                    if (useEmoji && builder.length() + 2 <= targetLen) {
+                        builder.append(EMOJI);
+                        count++;
+                    } else {
+                        builder.append(letter);
+                    }
                 }
                 if (builder.length() + 1 < targetLen) {
-                    builder.append(' ');
+                    builder.append(random.nextInt(5) == 0 ? NBSP : " ");
                 }
             }
             assertChunkInvariants(builder.toString(), shout);
@@ -184,11 +232,10 @@ class LongChatSplitterTest {
 
     @Test
     void hardSplitDoesNotTearUtf16SurrogatePairs() {
-        final String emoji = "\uD83D\uDE00";
-        final String input = "a".repeat(LongChatSplitter.VANILLA_CHAT_LIMIT - 1) + emoji + "end";
+        final String input = "a".repeat(LongChatSplitter.VANILLA_CHAT_LIMIT - 1) + EMOJI + "end";
         final List<String> chunks = LongChatSplitter.split(input, false);
         assertEquals(
-                List.of("a".repeat(LongChatSplitter.VANILLA_CHAT_LIMIT - 1), emoji + "end"),
+                List.of("a".repeat(LongChatSplitter.VANILLA_CHAT_LIMIT - 1), EMOJI + "end"),
                 chunks);
     }
 
@@ -205,6 +252,7 @@ class LongChatSplitterTest {
             assertTrue(
                     chunk.length() <= LongChatSplitter.VANILLA_CHAT_LIMIT,
                     "chunk too long: " + chunk.length());
+            assertValidSurrogates(chunk);
             if (shout) {
                 assertTrue(chunk.startsWith("!"));
                 assertTrue(chunk.length() > 1);
@@ -217,5 +265,20 @@ class LongChatSplitterTest {
                 normalized.replace(" ", ""),
                 rebuilt.toString().replace(" ", ""),
                 "non-space characters must be preserved for input length=" + normalized.length());
+    }
+
+    private static void assertValidSurrogates(final String text) {
+        for (int index = 0; index < text.length(); index++) {
+            final char ch = text.charAt(index);
+            if (Character.isHighSurrogate(ch)) {
+                assertTrue(
+                        index + 1 < text.length()
+                                && Character.isLowSurrogate(text.charAt(index + 1)),
+                        "unpaired high surrogate at " + index);
+                index++;
+            } else {
+                assertFalse(Character.isLowSurrogate(ch), "unpaired low surrogate at " + index);
+            }
+        }
     }
 }
