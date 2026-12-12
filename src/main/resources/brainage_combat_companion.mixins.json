@@ -36,6 +36,7 @@
     "HumanoidModelMixin",
     "AbstractSoundInstanceMixin",
     "ClientChunkCacheStorageMixin",
+    "ChatScreenMixin",
     "GuiMixin",
     "MouseHandlerAccessMixin",
     "MultiPlayerGameModeAccessMixin",

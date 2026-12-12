@@ -3,6 +3,7 @@ package io.github.brainage04.brainage_combat_companion.mixin;
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.brainage04.brainage_combat_companion.CombatCompanion;
 import io.github.brainage04.brainage_combat_companion.EnumCosmetic;
+import io.github.brainage04.brainage_combat_companion.LegacyBipedPose;
 import io.github.brainage04.brainage_combat_companion.LegacyHandPose;
 import io.github.brainage04.brainage_combat_companion.LegacyHeldItemPose;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -50,6 +51,7 @@ abstract class ItemInHandLayerMixin {
         LegacyHeldItemPose.apply(
                 poses,
                 arm == HumanoidArm.LEFT,
-                avatar.isUsingItem && CombatCompanion.enabled(EnumCosmetic.BLOCK_HIT));
+                LegacyBipedPose.isMainHandBlocking(avatar)
+                        && CombatCompanion.enabled(EnumCosmetic.BLOCK_HIT));
     }
 }
