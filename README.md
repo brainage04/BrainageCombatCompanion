@@ -11,6 +11,8 @@ An original Fabric 26.3 client companion for Skyport Minigames (Skyport).
 
 - Menu cursor – When a server closes a screen and opens another within a second (BM reopening a menu after its sign input, or a server that closes one chest menu before opening the next), the cursor stays where it was instead of moving to the middle of the window. This applies on every server and changes nothing else about input.
 
+- Long chat auto-split – Chat messages accept up to 1020 characters and split on word boundaries into at most 4 signed vanilla chat messages (`<= 256` characters each) on every server. Slash commands stay at Minecraft's 256-character input limit and pass straight through vanilla handling. On servers speaking the combat protocol, a leading `!` shout prefix is copied onto continuation chunks.
+
 ## Getting started
 
 ### Dependencies

@@ -8,17 +8,27 @@ import org.jetbrains.annotations.NotNull;
 
 public final class LongChatSplitter {
     public static final int VANILLA_CHAT_LIMIT = SharedConstants.MAX_CHAT_LENGTH;
-    public static final int MAX_CHAT_INPUT_LENGTH = 1024;
+    public static final int MAX_CHUNKS = 4;
+    public static final int MAX_CHAT_INPUT_LENGTH = MAX_CHUNKS * (VANILLA_CHAT_LIMIT - 1);
     private static final String SHOUT_PREFIX = "!";
 
     private LongChatSplitter() {}
+
+    public static boolean isCommand(final @NotNull String message) {
+        return message.trim().startsWith("/");
+    }
+
+    public static int inputLimitFor(final @NotNull String text) {
+        return isCommand(text) ? VANILLA_CHAT_LIMIT : MAX_CHAT_INPUT_LENGTH;
+    }
 
     public static @NotNull String normalize(final @NotNull String message) {
         final String collapsed = StringUtils.normalizeSpace(message.trim());
         return truncateSafely(collapsed, MAX_CHAT_INPUT_LENGTH).trim();
     }
 
-    public static @NotNull List<String> split(final @NotNull String message) {
+    public static @NotNull List<String> split(
+            final @NotNull String message, final boolean preserveShoutPrefix) {
         final String normalized = normalize(message);
         if (normalized.isEmpty()) {
             return List.of();
@@ -26,11 +36,11 @@ public final class LongChatSplitter {
         if (normalized.startsWith("/") || normalized.length() <= VANILLA_CHAT_LIMIT) {
             return List.of(normalized);
         }
-        final boolean shout = normalized.startsWith(SHOUT_PREFIX);
+        final boolean shout = preserveShoutPrefix && normalized.startsWith(SHOUT_PREFIX);
         final String prefix = shout ? SHOUT_PREFIX : "";
         final String body = shout ? normalized.substring(SHOUT_PREFIX.length()) : normalized;
         final int budget = VANILLA_CHAT_LIMIT - prefix.length();
-        final List<String> chunks = new ArrayList<>();
+        final List<String> chunks = new ArrayList<>(MAX_CHUNKS);
         final int length = body.length();
         int start = 0;
         while (start < length) {
@@ -40,9 +50,10 @@ public final class LongChatSplitter {
             }
             final int splitLimit = start + budget;
             final int space = body.lastIndexOf(' ', splitLimit);
+            final int remainingCapacity = Math.max(0, MAX_CHUNKS - 1 - chunks.size()) * budget;
             final int end;
             final int nextStart;
-            if (space > start) {
+            if (space > start && fitsRemainingBudget(body, length, space + 1, remainingCapacity)) {
                 end = space;
                 nextStart = space + 1;
             } else {
@@ -65,6 +76,18 @@ public final class LongChatSplitter {
             }
         }
         return List.copyOf(chunks);
+    }
+
+    private static boolean fitsRemainingBudget(
+            final @NotNull String body,
+            final int length,
+            final int fromIndex,
+            final int remainingCapacity) {
+        int next = fromIndex;
+        while (next < length && body.charAt(next) == ' ') {
+            next++;
+        }
+        return length - next <= remainingCapacity;
     }
 
     private static @NotNull String truncateSafely(final @NotNull String text, final int maxLength) {

@@ -51,7 +51,7 @@ abstract class ItemInHandLayerMixin {
         LegacyHeldItemPose.apply(
                 poses,
                 arm == HumanoidArm.LEFT,
-                LegacyBipedPose.isMainHandBlocking(avatar)
+                LegacyBipedPose.isUsingMainHand(avatar)
                         && CombatCompanion.enabled(EnumCosmetic.BLOCK_HIT));
     }
 }

@@ -1,5 +1,7 @@
 package io.github.brainage04.brainage_combat_companion;
 
+import java.util.function.BooleanSupplier;
+import java.util.function.Predicate;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
@@ -36,29 +38,32 @@ public final class LegacyBipedPose {
     private static final float IDLE_BOB_PITCH_FREQUENCY = 0.067F;
     private static final float IDLE_BOB_AMPLITUDE = 0.05F;
 
+    private static final Predicate<HumanoidRenderState> MAIN_HAND_SWORD =
+            state -> state.getUseItemStackForArm(state.mainArm).is(ItemTags.SWORDS);
+    private static final BooleanSupplier BLOCK_HIT_ENABLED =
+            () -> CombatCompanion.enabled(EnumCosmetic.BLOCK_HIT);
+    private static final BooleanSupplier SNEAK_ENABLED =
+            () -> CombatCompanion.enabled(EnumCosmetic.SNEAK);
+    private static final BooleanSupplier BOW_ROD_EAT_ENABLED =
+            () -> CombatCompanion.enabled(EnumCosmetic.BOW_ROD_EAT);
+
     private LegacyBipedPose() {}
 
-    public static boolean isMainHandBlocking(final HumanoidRenderState state) {
+    public static boolean isUsingMainHand(final HumanoidRenderState state) {
         return state.isUsingItem && state.useItemHand == InteractionHand.MAIN_HAND;
     }
 
     public static void apply(final HumanoidModel<?> model, final HumanoidRenderState state) {
-        apply(
-                model,
-                state,
-                state.getUseItemStackForArm(state.mainArm).is(ItemTags.SWORDS),
-                CombatCompanion.enabled(EnumCosmetic.BLOCK_HIT),
-                CombatCompanion.enabled(EnumCosmetic.SNEAK),
-                CombatCompanion.enabled(EnumCosmetic.BOW_ROD_EAT));
+        apply(model, state, MAIN_HAND_SWORD, BLOCK_HIT_ENABLED, SNEAK_ENABLED, BOW_ROD_EAT_ENABLED);
     }
 
     static void apply(
             final HumanoidModel<?> model,
             final HumanoidRenderState state,
-            final boolean mainHandSword,
-            final boolean blockHitEnabled,
-            final boolean sneakEnabled,
-            final boolean bowRodEatEnabled) {
+            final Predicate<HumanoidRenderState> mainHandSword,
+            final BooleanSupplier blockHitEnabled,
+            final BooleanSupplier sneakEnabled,
+            final BooleanSupplier bowRodEatEnabled) {
         final boolean left = state.mainArm == HumanoidArm.LEFT;
         final int sign = left ? -1 : 1;
         final ModelPart main = left ? model.leftArm : model.rightArm;
@@ -101,7 +106,10 @@ public final class LegacyBipedPose {
             model.rightLeg.yRot = (float) Math.PI / PASSENGER_LEG_SPREAD_DIVISOR;
             model.leftLeg.yRot = -(float) Math.PI / PASSENGER_LEG_SPREAD_DIVISOR;
         }
-        final boolean blocking = isMainHandBlocking(state) && mainHandSword && blockHitEnabled;
+        final boolean blocking =
+                isUsingMainHand(state)
+                        && mainHandSword.test(state)
+                        && blockHitEnabled.getAsBoolean();
         if (!state.getMainHandItemStack().isEmpty()) {
             main.xRot =
                     main.xRot * HELD_ARM_SWING_DAMPING
@@ -133,7 +141,7 @@ public final class LegacyBipedPose {
             model.rightArm.xRot += CROUCH_ARM_PITCH;
             model.leftArm.xRot += CROUCH_ARM_PITCH;
             model.rightLeg.z = model.leftLeg.z = CROUCH_LEG_PIVOT_Z;
-            if (sneakEnabled) {
+            if (sneakEnabled.getAsBoolean()) {
                 model.rightLeg.y = model.leftLeg.y = LEGACY_CROUCH_LEG_PIVOT_Y;
                 model.head.y = 1;
             } else {
@@ -148,7 +156,7 @@ public final class LegacyBipedPose {
                 state.isUsingItem
                         && (state.rightArmPose == HumanoidModel.ArmPose.BOW_AND_ARROW
                                 || state.leftArmPose == HumanoidModel.ArmPose.BOW_AND_ARROW);
-        if (bow && bowRodEatEnabled) {
+        if (bow && bowRodEatEnabled.getAsBoolean()) {
             model.rightArm.zRot = model.leftArm.zRot = 0;
             model.rightArm.yRot = BOW_RIGHT_ARM_YAW + model.head.yRot;
             model.leftArm.yRot = BOW_LEFT_ARM_YAW + model.head.yRot;
