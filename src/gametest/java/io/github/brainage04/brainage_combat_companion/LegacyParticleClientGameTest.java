@@ -249,6 +249,7 @@ public final class LegacyParticleClientGameTest implements FabricClientGameTest 
             final int guiScale = scale;
             context.runOnClient(
                     client -> {
+                        // film-setting: the test checks the menu at each GUI scale
                         client.options.guiScale().set(guiScale);
                         client.resizeGui();
                         if (client.getWindow().getGuiScale() != guiScale) {
@@ -349,6 +350,7 @@ public final class LegacyParticleClientGameTest implements FabricClientGameTest 
         context.runOnClient(
                 client -> {
                     client.gui.setScreen(null);
+                    // film-setting: put the scale back after the loop
                     client.options.guiScale().set(2);
                     client.resizeGui();
                 });

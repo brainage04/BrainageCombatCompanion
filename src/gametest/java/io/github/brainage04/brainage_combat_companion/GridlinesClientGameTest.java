@@ -88,6 +88,7 @@ public final class GridlinesClientGameTest implements FabricClientGameTest {
     private static void setGuiScale(final ClientGameTestContext context, final int scale) {
         context.runOnClient(
                 client -> {
+                    // film-setting: the test checks the menu at each GUI scale
                     client.options.guiScale().set(scale);
                     client.resizeGui();
                 });

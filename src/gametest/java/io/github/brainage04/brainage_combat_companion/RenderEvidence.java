@@ -168,6 +168,7 @@ public final class RenderEvidence {
     static void prepareCapture(final ClientGameTestContext context) {
         context.runOnClient(
                 client -> {
+                    // film-setting: every compared picture uses the same scale
                     client.options.guiScale().set(2);
                     client.resizeGui();
                     client.gui.hud.clearTitles();
