@@ -86,6 +86,7 @@ public final class LegacyRodLineClientGameTest implements FabricClientGameTest {
                     owner.setShiftKeyDown(crouched);
                     owner.setPose(crouched ? Pose.CROUCHING : Pose.STANDING);
                     for (boolean first : new boolean[] {true, false}) {
+                        // film-setting: the rod line is checked in both views
                         client.options.setCameraType(
                                 first ? CameraType.FIRST_PERSON : CameraType.THIRD_PERSON_BACK);
                         for (float partial : new float[] {0, 0.5F, 1}) {
@@ -133,6 +134,7 @@ public final class LegacyRodLineClientGameTest implements FabricClientGameTest {
         } catch (IOException exception) {
             throw new UncheckedIOException(exception);
         } finally {
+            // film-setting: put the player's view back
             client.options.setCameraType(originalView);
             local.setPos(originalPosition);
             local.xo = originalX;

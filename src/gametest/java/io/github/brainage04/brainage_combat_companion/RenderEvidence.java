@@ -63,9 +63,11 @@ public final class RenderEvidence {
                 });
         context.runOnClient(
                 client -> {
+                    // film-setting: every compared picture starts in first person
                     client.options.setCameraType(CameraType.FIRST_PERSON);
                     client.options
                             .attackIndicator()
+                            // film-setting: every compared picture uses the crosshair indicator
                             .set(net.minecraft.client.AttackIndicatorStatus.CROSSHAIR);
                     client.player.setYRot(0);
                     client.player.setXRot(12);
@@ -125,6 +127,7 @@ public final class RenderEvidence {
         shot(context, prefix + "-sneak-first-tick");
         context.waitTicks(3);
         shot(context, prefix + "-sneak-settled");
+        // film-setting: this picture shows the player from the front
         context.runOnClient(client -> client.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
         shot(context, prefix + "-sneak-body");
         context.getInput().releaseShift();
@@ -139,6 +142,7 @@ public final class RenderEvidence {
                 });
         context.waitTick();
         shot(context, prefix + "-armour-hurt");
+        // film-setting: put the view back
         context.runOnClient(client -> client.options.setCameraType(CameraType.FIRST_PERSON));
         shot(context, prefix + "-hurt-tilt");
         context.waitTicks(15);

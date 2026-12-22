@@ -103,6 +103,7 @@ public final class LegacyWeaponPoseClientGameTest implements FabricClientGameTes
                     });
             context.runOnClient(
                     client -> {
+                        // film-setting: the pose is checked in first person
                         client.options.setCameraType(CameraType.FIRST_PERSON);
                         client.player.setYRot(0);
                         client.player.setXRot(12);
@@ -133,8 +134,10 @@ public final class LegacyWeaponPoseClientGameTest implements FabricClientGameTes
             }
             context.runOnClient(
                     client -> {
+                        // film-setting: the pose is checked from the front
                         client.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
                         if (!client.gui.hud.isHidden()) {
+                            // film-setting: hide the HUD so only the pose is in the picture
                             client.gui.hud.toggle();
                         }
                     });
@@ -145,11 +148,13 @@ public final class LegacyWeaponPoseClientGameTest implements FabricClientGameTes
             context.runOnClient(
                     client -> {
                         if (client.gui.hud.isHidden()) {
+                            // film-setting: show the HUD again
                             client.gui.hud.toggle();
                         }
                     });
             context.waitTicks(12);
         }
+        // film-setting: put the view back
         context.runOnClient(client -> client.options.setCameraType(CameraType.FIRST_PERSON));
         return wrong.toString();
     }
@@ -178,6 +183,7 @@ public final class LegacyWeaponPoseClientGameTest implements FabricClientGameTes
                     check(
                             repository.addPack("file/" + file),
                             "The resource pack did not load: " + file);
+                    // film-setting: the pose is checked with a resource pack
                     client.options.updateResourcePacks(repository);
                 });
         waitForReload(context);
@@ -189,6 +195,7 @@ public final class LegacyWeaponPoseClientGameTest implements FabricClientGameTes
                 client -> {
                     final var repository = client.getResourcePackRepository();
                     repository.removePack(id);
+                    // film-setting: take the test resource pack off again
                     client.options.updateResourcePacks(repository);
                 });
         waitForReload(context);
