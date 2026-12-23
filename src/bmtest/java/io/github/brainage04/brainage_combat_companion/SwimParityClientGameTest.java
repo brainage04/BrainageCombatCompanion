@@ -36,7 +36,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
-@SuppressWarnings({"UnstableApiUsage", "unchecked"})
+@SuppressWarnings({"UnstableApiUsage", "unchecked"}) // the client GameTest API is experimental
 public final class SwimParityClientGameTest implements FabricClientGameTest {
     private static final double START_X = 103.5;
     private static final double START_Y = 62.0;
