@@ -608,7 +608,7 @@ public final class SwimParityClientGameTest implements FabricClientGameTest {
                 });
     }
 
-    @SuppressWarnings("unchecked") // the client GameTest API is experimental
+    @SuppressWarnings("unchecked") // the reflected bot set is generic
     private static void markOpponentBot(final BmClientGameTest fixture) {
         try {
             final Field opponentField = BmClientGameTest.class.getDeclaredField("opponent");
