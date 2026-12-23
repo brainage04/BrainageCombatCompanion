@@ -1,0 +1,19 @@
+# Builds and runs the unit tests for every change. Per-mod settings live in gradle.properties.
+name: build
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    uses: brainage04/MinecraftModConventions/.github/workflows/reusable-mod-build.yml@v3.11.0
+    with:
+      git_ssh_repositories: brainage-combat-protocol
+    secrets:
+      git_ssh_key: ${{ secrets.PROTOCOL_DEPLOY_KEY }}
