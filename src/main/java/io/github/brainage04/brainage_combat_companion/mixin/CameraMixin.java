@@ -22,12 +22,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(Camera.class)
 abstract class CameraMixin {
-    private static final int WATER_GRACE_TICKS = 3;
+    @Unique private static final int brainage_combat_companion$WATER_GRACE_TICKS = 3;
 
     @Shadow private Entity entity;
     @Shadow private float eyeHeight;
     @Shadow private float eyeHeightOld;
-    @Unique private int brainage_combat_companion$lastSwimTick = -WATER_GRACE_TICKS - 1;
+    @Unique private int brainage_combat_companion$lastSwimTick =
+            -brainage_combat_companion$WATER_GRACE_TICKS - 1;
 
     @Unique
     private boolean brainage_combat_companion$vanillaSwim(final LocalPlayer player) {
@@ -35,7 +36,8 @@ abstract class CameraMixin {
             this.brainage_combat_companion$lastSwimTick = player.tickCount;
             return true;
         }
-        return player.tickCount - this.brainage_combat_companion$lastSwimTick <= WATER_GRACE_TICKS;
+        return player.tickCount - this.brainage_combat_companion$lastSwimTick
+                <= brainage_combat_companion$WATER_GRACE_TICKS;
     }
 
     @Inject(method = "tick", at = @At("TAIL"))
