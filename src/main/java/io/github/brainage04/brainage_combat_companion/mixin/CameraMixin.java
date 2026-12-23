@@ -15,21 +15,34 @@ import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.world.entity.Entity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(Camera.class)
 abstract class CameraMixin {
+    private static final int WATER_GRACE_TICKS = 3;
+
     @Shadow private Entity entity;
     @Shadow private float eyeHeight;
     @Shadow private float eyeHeightOld;
+    @Unique private int brainage_combat_companion$lastSwimTick = -WATER_GRACE_TICKS - 1;
+
+    @Unique
+    private boolean brainage_combat_companion$vanillaSwim(final LocalPlayer player) {
+        if (LegacyMovement.vanillaSwim(player)) {
+            this.brainage_combat_companion$lastSwimTick = player.tickCount;
+            return true;
+        }
+        return player.tickCount - this.brainage_combat_companion$lastSwimTick <= WATER_GRACE_TICKS;
+    }
 
     @Inject(method = "tick", at = @At("TAIL"))
     private void companion$renderSneak(final CallbackInfo ci) {
         if (this.entity instanceof LocalPlayer player
                 && CombatCompanion.enabled(EnumCosmetic.SNEAK)
-                && !LegacyMovement.vanillaSwim(player)
+                && !this.brainage_combat_companion$vanillaSwim(player)
                 && (player.isCrouching() || player.onGround())) {
             this.eyeHeight = player.getEyeHeight();
             this.eyeHeightOld = this.eyeHeight;
@@ -46,8 +59,12 @@ abstract class CameraMixin {
             final double z,
             final Operation<Void> original,
             final float partialTick) {
-        final double eyeY =
+        final boolean legacyEye =
                 LegacySneakEyeExtension.brainage_combat_companion$enabled(this.entity)
+                        && !(this.entity instanceof LocalPlayer player
+                                && this.brainage_combat_companion$vanillaSwim(player));
+        final double eyeY =
+                legacyEye
                         ? this.entity.yo
                                 + (this.entity.getY() - this.entity.yo) * partialTick
                                 + ((LegacySneakEyeExtension) this.entity)
