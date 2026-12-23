@@ -2,6 +2,23 @@
   "required": true,
   "package": "io.github.brainage04.brainage_combat_companion.testmixin",
   "compatibilityLevel": "JAVA_25",
-  "client": ["PacketAuditMixin", "SoundAuditMixin", "RenderFrameMixin", "VelocityMotionMixin", "MotionCutoffMixin", "PredictionParticlesMixin", "PredictionSweepMixin", "LivingPushAccessMixin", "TrackingPacketAuditMixin", "SwingStateAccessMixin", "SwingFieldsAccessMixin", "CameraProbeMixin"],
-  "injectors": {"defaultRequire": 1}
+  "client": [
+    "PacketAuditMixin",
+    "SoundAuditMixin",
+    "RenderFrameMixin",
+    "VelocityMotionMixin",
+    "MotionCutoffMixin",
+    "PredictionParticlesMixin",
+    "PredictionSweepMixin",
+    "LivingPushAccessMixin",
+    "TrackingPacketAuditMixin",
+    "SwingStateAccessMixin",
+    "SwingFieldsAccessMixin",
+    "CameraProbeMixin",
+    "BobViewProbeMixin",
+    "CombatCompanionProbeMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
 }
