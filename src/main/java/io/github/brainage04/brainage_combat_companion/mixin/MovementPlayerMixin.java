@@ -3,7 +3,9 @@ package io.github.brainage04.brainage_combat_companion.mixin;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import io.github.brainage04.brainage_combat_companion.CombatCompanion;
 import io.github.brainage04.brainage_combat_companion.LegacyMovement;
+import io.github.brainage04.brainage_combat_companion.LegacySneakShape;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -40,5 +42,15 @@ abstract class MovementPlayerMixin {
                         && !LegacyMovement.vanillaSwim(player)
                 ? this.brainage_combat_companion$airSpeed
                 : original;
+    }
+
+    @Inject(method = "tick", at = @At("TAIL"))
+    private void companion$refreshCrouchInWater(final CallbackInfo callback) {
+        final Player player = (Player) (Object) this;
+        if (player.isCrouching()
+                && LegacySneakShape.enabled(player)
+                && player.getDimensions(Pose.CROUCHING).height() != player.getBbHeight()) {
+            player.refreshDimensions();
+        }
     }
 }

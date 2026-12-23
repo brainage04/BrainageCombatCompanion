@@ -13,6 +13,7 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.world.entity.Entity;
+import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -22,31 +23,30 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(Camera.class)
 abstract class CameraMixin {
-    @Unique private static final int brainage_combat_companion$WATER_GRACE_TICKS = 3;
+    @Unique private static final float brainage_combat_companion$SETTLED_EYE_HEIGHT = 0.01F;
 
     @Shadow private Entity entity;
     @Shadow private float eyeHeight;
     @Shadow private float eyeHeightOld;
 
-    @Unique
-    private int brainage_combat_companion$lastSwimTick =
-            -brainage_combat_companion$WATER_GRACE_TICKS - 1;
-
-    @Unique
-    private boolean brainage_combat_companion$vanillaSwim(final LocalPlayer player) {
-        if (LegacyMovement.vanillaSwim(player)) {
-            this.brainage_combat_companion$lastSwimTick = player.tickCount;
-            return true;
-        }
-        return player.tickCount - this.brainage_combat_companion$lastSwimTick
-                <= brainage_combat_companion$WATER_GRACE_TICKS;
-    }
+    @Unique private @Nullable LocalPlayer brainage_combat_companion$vanillaView;
 
     @Inject(method = "tick", at = @At("TAIL"))
     private void companion$renderSneak(final CallbackInfo ci) {
-        if (this.entity instanceof LocalPlayer player
+        if (!(this.entity instanceof LocalPlayer player)) {
+            this.brainage_combat_companion$vanillaView = null;
+            return;
+        }
+        if (LegacyMovement.vanillaSwim(player)) {
+            this.brainage_combat_companion$vanillaView = player;
+        } else if (this.brainage_combat_companion$vanillaView != player
+                || Math.abs(player.getEyeHeight() - this.eyeHeight)
+                                + Math.abs(this.eyeHeight - this.eyeHeightOld)
+                        < brainage_combat_companion$SETTLED_EYE_HEIGHT) {
+            this.brainage_combat_companion$vanillaView = null;
+        }
+        if (this.brainage_combat_companion$vanillaView == null
                 && CombatCompanion.enabled(EnumCosmetic.SNEAK)
-                && !this.brainage_combat_companion$vanillaSwim(player)
                 && (player.isCrouching() || player.onGround())) {
             this.eyeHeight = player.getEyeHeight();
             this.eyeHeightOld = this.eyeHeight;
@@ -65,8 +65,7 @@ abstract class CameraMixin {
             final float partialTick) {
         final boolean legacyEye =
                 LegacySneakEyeExtension.brainage_combat_companion$enabled(this.entity)
-                        && !(this.entity instanceof LocalPlayer player
-                                && this.brainage_combat_companion$vanillaSwim(player));
+                        && this.brainage_combat_companion$vanillaView != this.entity;
         final double eyeY =
                 legacyEye
                         ? this.entity.yo

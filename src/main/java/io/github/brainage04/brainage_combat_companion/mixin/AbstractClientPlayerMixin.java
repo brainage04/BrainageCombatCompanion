@@ -3,6 +3,7 @@ package io.github.brainage04.brainage_combat_companion.mixin;
 import io.github.brainage04.brainage_combat_companion.CombatCompanion;
 import io.github.brainage04.brainage_combat_companion.EnumCosmetic;
 import io.github.brainage04.brainage_combat_companion.LegacyCameraMotionExtension;
+import io.github.brainage04.brainage_combat_companion.LegacyMovement;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.util.Mth;
 import org.spongepowered.asm.mixin.Mixin;
@@ -27,6 +28,10 @@ abstract class AbstractClientPlayerMixin implements LegacyCameraMotionExtension 
         final AbstractClientPlayer player = (AbstractClientPlayer) (Object) this;
         this.brainage_combat_companion$previousCameraPitch =
                 this.brainage_combat_companion$cameraPitch;
+        if (LegacyMovement.vanillaSwim(player)) {
+            this.brainage_combat_companion$cameraPitch = 0;
+            return;
+        }
         final float target =
                 player.onGround() || player.getHealth() <= 0
                         ? 0
