@@ -27,7 +27,9 @@ abstract class CameraMixin {
     @Shadow private Entity entity;
     @Shadow private float eyeHeight;
     @Shadow private float eyeHeightOld;
-    @Unique private int brainage_combat_companion$lastSwimTick =
+
+    @Unique
+    private int brainage_combat_companion$lastSwimTick =
             -brainage_combat_companion$WATER_GRACE_TICKS - 1;
 
     @Unique
