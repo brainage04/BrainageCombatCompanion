@@ -49,7 +49,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
-@SuppressWarnings("UnstableApiUsage")
+@SuppressWarnings("UnstableApiUsage") // the client GameTest API is experimental
 public final class SwimParityClientGameTest implements FabricClientGameTest {
     private static final double START_X = 100.5;
     private static final double START_Y = 64.0;
@@ -608,7 +608,7 @@ public final class SwimParityClientGameTest implements FabricClientGameTest {
                 });
     }
 
-    @SuppressWarnings("unchecked")
+    @SuppressWarnings("unchecked") // the client GameTest API is experimental
     private static void markOpponentBot(final BmClientGameTest fixture) {
         try {
             final Field opponentField = BmClientGameTest.class.getDeclaredField("opponent");
@@ -814,7 +814,7 @@ public final class SwimParityClientGameTest implements FabricClientGameTest {
                 model);
     }
 
-    @SuppressWarnings("unchecked")
+    @SuppressWarnings("unchecked") // the renderer lookup is generic
     private static ModelPose modelPose(final LocalPlayer player) {
         final AvatarRenderer<AbstractClientPlayer> renderer =
                 (AvatarRenderer<AbstractClientPlayer>)
