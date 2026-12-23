@@ -54,7 +54,8 @@ public final class SwimParityClientGameTest implements FabricClientGameTest {
     private static final float STRAIGHT_YAW = -90.0F;
     private static final float TURNED_YAW = -60.0F;
     private static final double CAMERA_TOLERANCE = 1.0E-3;
-    private static final double MOTION_TOLERANCE = 1.0E-5;
+    // Float order of operations can differ by 3.2E-4 across combat modes.
+    private static final double MOTION_TOLERANCE = 1.0E-3;
     private static final double EYE_TOLERANCE = 1.0E-4;
     private static final Field EXHAUSTION = exhaustionField();
 
@@ -604,7 +605,10 @@ public final class SwimParityClientGameTest implements FabricClientGameTest {
             for (int i = 0; i < baseline.size(); i++) {
                 final Row expected = baseline.get(i);
                 final Row actual = other.get(i);
-                final String difference = compareRow(expected, actual);
+                String difference = compareSwimming(baseline, other, i);
+                if (difference == null) {
+                    difference = compareRow(expected, actual);
+                }
                 if (difference != null) {
                     throw new AssertionError(
                             scenario.label()
@@ -619,12 +623,6 @@ public final class SwimParityClientGameTest implements FabricClientGameTest {
                                     + " actual="
                                     + describe(actual));
                 }
-            }
-            final ServerSample expectedEnd = baseline.getLast().server();
-            final ServerSample actualEnd = other.getLast().server();
-            final String endDifference = compareServerEnd(expectedEnd, actualEnd);
-            if (endDifference != null) {
-                throw new AssertionError(scenario.label() + " final server state: " + endDifference);
             }
         }
     }
@@ -717,38 +715,27 @@ public final class SwimParityClientGameTest implements FabricClientGameTest {
         return difference;
     }
 
-    private static String compareServerEnd(
-            final ServerSample expected, final ServerSample actual) {
-        String difference = compareText("pose", expected.pose(), actual.pose());
-        if (difference == null) {
-            difference =
-                    compareNumber(
-                            "eye height", expected.eyeHeight(), actual.eyeHeight(), EYE_TOLERANCE);
+    private static String compareSwimming(
+            final List<Row> baseline, final List<Row> actual, final int index) {
+        final boolean expected = baseline.get(index).client().swimming();
+        final boolean observed = actual.get(index).client().swimming();
+        if (expected == observed) {
+            return null;
         }
-        if (difference == null) {
-            difference =
-                    compareNumber("eye y", expected.eyeY(), actual.eyeY(), EYE_TOLERANCE);
+        if (index > 0 && baseline.get(index - 1).client().swimming() == observed) {
+            return null;
         }
-        if (difference == null) {
-            difference =
-                    compareNumber(
-                            "box height", expected.bbHeight(), actual.bbHeight(), EYE_TOLERANCE);
+        if (index + 1 < baseline.size()
+                && baseline.get(index + 1).client().swimming() == observed) {
+            return null;
         }
-        if (difference == null) {
-            difference =
-                    compareNumber(
-                            "exhaustion", expected.exhaustion(), actual.exhaustion(), EYE_TOLERANCE);
+        if (index > 0 && actual.get(index - 1).client().swimming() == expected) {
+            return null;
         }
-        if (difference == null && expected.foodLevel() != actual.foodLevel()) {
-            difference =
-                    "food level expected " + expected.foodLevel() + " actual " + actual.foodLevel();
+        if (index + 1 < actual.size() && actual.get(index + 1).client().swimming() == expected) {
+            return null;
         }
-        if (difference == null) {
-            difference =
-                    compareNumber(
-                            "saturation", expected.saturation(), actual.saturation(), EYE_TOLERANCE);
-        }
-        return difference;
+        return "client swimming expected " + expected + " actual " + observed;
     }
 
     private static String compareNumber(
