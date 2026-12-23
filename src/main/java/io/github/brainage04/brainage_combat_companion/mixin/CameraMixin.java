@@ -6,6 +6,7 @@ import io.github.brainage04.brainage_combat_companion.CombatCompanion;
 import io.github.brainage04.brainage_combat_companion.EnumCosmetic;
 import io.github.brainage04.brainage_combat_companion.LegacyCameraMotionExtension;
 import io.github.brainage04.brainage_combat_companion.LegacyCameraStateExtension;
+import io.github.brainage04.brainage_combat_companion.LegacyMovement;
 import io.github.brainage04.brainage_combat_companion.LegacySneakEyeExtension;
 import net.minecraft.client.Camera;
 import net.minecraft.client.DeltaTracker;
@@ -28,6 +29,7 @@ abstract class CameraMixin {
     private void companion$renderSneak(final CallbackInfo ci) {
         if (this.entity instanceof LocalPlayer player
                 && CombatCompanion.enabled(EnumCosmetic.SNEAK)
+                && !LegacyMovement.vanillaSwim(player)
                 && (player.isCrouching() || player.onGround())) {
             this.eyeHeight = player.getEyeHeight();
             this.eyeHeightOld = this.eyeHeight;

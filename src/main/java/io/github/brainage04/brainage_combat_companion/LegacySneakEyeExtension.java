@@ -11,6 +11,7 @@ public interface LegacySneakEyeExtension {
                 && LegacySneakShape.enabled(player)
                 && CombatCompanion.POLICY.legacy()
                 && !player.isPassenger()
-                && !player.isSleeping();
+                && !player.isSleeping()
+                && !LegacyMovement.vanillaSwim(player);
     }
 }

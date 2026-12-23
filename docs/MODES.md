@@ -73,7 +73,7 @@ Native position resynchronization also cancels any unfinished legacy interpolati
 
 ## Swimming
 
-Swimming and crawling use 26.3 behaviour in both 26.3 and 1.7 matches. Sprinting with the head under water enters the `SWIMMING` pose (0.6 × 0.6 box, 0.4 eye height and 26.3 sprint-swim drag) on both client and server.
+Swimming, crawling and gliding use vanilla 26.3 behaviour in both 26.3 and 1.7 matches: pose, box, eye height, camera, input, sprint-swimming, water movement and hunger are vanilla's, with no legacy input, motion cutoff or sneak-eye override.
 
 ## Physical-shape agreement
 

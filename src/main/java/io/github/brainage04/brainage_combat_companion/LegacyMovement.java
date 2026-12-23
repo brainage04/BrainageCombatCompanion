@@ -2,6 +2,7 @@ package io.github.brainage04.brainage_combat_companion;
 
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
@@ -17,6 +18,13 @@ public final class LegacyMovement {
     private static final float SPRINT_JUMP_BOOST = 0.2F;
 
     private LegacyMovement() {}
+
+    public static boolean vanillaSwim(final Entity entity) {
+        return entity.isInWater()
+                || entity.isSwimming()
+                || entity.isVisuallyCrawling()
+                || entity instanceof LivingEntity living && living.isFallFlying();
+    }
 
     public static double cutoff(final double component) {
         return Math.abs(component) < MOTION_CUTOFF ? 0.0 : component;

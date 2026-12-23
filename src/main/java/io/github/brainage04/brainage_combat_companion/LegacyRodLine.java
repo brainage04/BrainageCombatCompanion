@@ -26,12 +26,14 @@ public final class LegacyRodLine {
         final double py = owner.yo + (owner.getY() - owner.yo) * partial;
         final double pz = owner.zo + (owner.getZ() - owner.zo) * partial;
         final double eye =
-                !local
-                        ? (double) 1.82F
-                        : LegacySneakEyeExtension.brainage_combat_companion$enabled(owner)
-                                ? ((LegacySneakEyeExtension) owner)
-                                        .brainage_combat_companion$eyeHeight(partial)
-                                : (double) (owner.isShiftKeyDown() ? 1.54F : 1.62F);
+                LegacyMovement.vanillaSwim(owner)
+                        ? (double) owner.getEyeHeight()
+                        : !local
+                                ? (double) 1.82F
+                                : LegacySneakEyeExtension.brainage_combat_companion$enabled(owner)
+                                        ? ((LegacySneakEyeExtension) owner)
+                                                .brainage_combat_companion$eyeHeight(partial)
+                                        : (double) (owner.isShiftKeyDown() ? 1.54F : 1.62F);
         if (!firstPerson) {
             final float angle =
                     (owner.yBodyRotO + (owner.yBodyRot - owner.yBodyRotO) * partial)

@@ -51,19 +51,21 @@ abstract class LocalPlayerMixin implements LegacySneakEyeExtension {
                                 * partialTick);
     }
 
-    @ModifyReturnValue(
-            method = {"shouldStopRunSprinting", "shouldStopSwimSprinting"},
-            at = @At("RETURN"))
+    @ModifyReturnValue(method = "shouldStopRunSprinting", at = @At("RETURN"))
     private boolean companion$legacyUseStopsSprint(final boolean original) {
+        final LocalPlayer player = (LocalPlayer) (Object) this;
         return original
-                || CombatCompanion.POLICY.legacy() && ((LocalPlayer) (Object) this).isUsingItem();
+                || CombatCompanion.POLICY.legacy()
+                        && !LegacyMovement.vanillaSwim(player)
+                        && player.isUsingItem();
     }
 
     @Inject(method = "modifyInput", at = @At("HEAD"), cancellable = true)
     private void companion$legacyInput(
             final Vec2 input, final CallbackInfoReturnable<Vec2> callback) {
-        if (CombatCompanion.POLICY.legacy()) {
-            callback.setReturnValue(LegacyMovement.input((LocalPlayer) (Object) this));
+        final LocalPlayer player = (LocalPlayer) (Object) this;
+        if (CombatCompanion.POLICY.legacy() && !LegacyMovement.vanillaSwim(player)) {
+            callback.setReturnValue(LegacyMovement.input(player));
         }
     }
 

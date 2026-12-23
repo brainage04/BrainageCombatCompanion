@@ -2,6 +2,7 @@ package io.github.brainage04.brainage_combat_companion.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import io.github.brainage04.brainage_combat.protocol.LegacyPlayerShape;
+import io.github.brainage04.brainage_combat_companion.LegacyMovement;
 import io.github.brainage04.brainage_combat_companion.LegacySneakShape;
 import net.minecraft.world.entity.Avatar;
 import net.minecraft.world.entity.Entity;
@@ -16,7 +17,9 @@ abstract class AvatarMixin {
     private EntityDimensions companion$legacyShape(
             final EntityDimensions original, final Pose pose) {
         final Entity entity = (Entity) (Object) this;
-        return pose == Pose.CROUCHING && LegacySneakShape.enabled(entity)
+        return pose == Pose.CROUCHING
+                        && LegacySneakShape.enabled(entity)
+                        && !LegacyMovement.vanillaSwim(entity)
                 ? LegacyPlayerShape.CROUCHING
                 : original;
     }

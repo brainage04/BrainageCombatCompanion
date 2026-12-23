@@ -17,8 +17,11 @@ abstract class EntityMovementMixin {
             at = @At("HEAD"),
             cancellable = true)
     private void companion$legacyClientCollision(final Entity other, final CallbackInfo callback) {
+        final Entity entity = (Entity) (Object) this;
         if (CombatCompanion.POLICY.legacy()
-                && ((Object) this instanceof LocalPlayer || other instanceof LocalPlayer)) {
+                && (entity instanceof LocalPlayer || other instanceof LocalPlayer)
+                && !LegacyMovement.vanillaSwim(entity)
+                && !LegacyMovement.vanillaSwim(other)) {
             callback.cancel();
         }
     }
@@ -28,6 +31,7 @@ abstract class EntityMovementMixin {
             final float speed, final Vec3 input, final CallbackInfo callback) {
         if ((Object) this instanceof LocalPlayer player
                 && CombatCompanion.POLICY.legacy()
+                && !LegacyMovement.vanillaSwim(player)
                 && input.y == 0.0) {
             LegacyMovement.moveRelative(player, speed, input);
             callback.cancel();

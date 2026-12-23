@@ -26,13 +26,16 @@ abstract class LivingEntityMixin {
         return entity instanceof LocalPlayer player
                         && CombatCompanion.POLICY.legacy()
                         && player.onGround()
+                        && !LegacyMovement.vanillaSwim(player)
                 ? LegacyMovement.groundSpeed(player, friction)
                 : ((LivingMovementAccessMixin) entity).companion$nativeFrictionSpeed(friction);
     }
 
     @Inject(method = "jumpFromGround", at = @At("HEAD"), cancellable = true)
     private void companion$legacyJump(final CallbackInfo callback) {
-        if ((Object) this instanceof LocalPlayer player && CombatCompanion.POLICY.legacy()) {
+        if ((Object) this instanceof LocalPlayer player
+                && CombatCompanion.POLICY.legacy()
+                && !LegacyMovement.vanillaSwim(player)) {
             LegacyMovement.jump(player);
             callback.cancel();
         }
@@ -101,7 +104,9 @@ abstract class LivingEntityMixin {
 
     @Unique
     private double brainage_combat_companion$cutoff(final double component) {
-        return (Object) this instanceof LocalPlayer && CombatCompanion.POLICY.legacy()
+        return (Object) this instanceof LocalPlayer player
+                        && CombatCompanion.POLICY.legacy()
+                        && !LegacyMovement.vanillaSwim(player)
                 ? LegacyMovement.cutoff(component)
                 : component;
     }
