@@ -93,6 +93,7 @@ public final class SwimParityClientGameTest implements FabricClientGameTest {
     private static final float VANILLA_SNEAK_HEIGHT = 1.5F;
     private static final double CAMERA_TOLERANCE = 1.0E-3;
     private static final double HANDOVER_TOLERANCE = 0.0101;
+    private static final Predicate<Row> CROSSED = row -> crouchWalk(row) && row.client().inWater();
     private static final Set<String> RESET_STAGES =
             Set.of("crouch_in", "tunnel_enter", "glide", "respawn_swim", "respawn_sneak");
     // Float order of operations can differ by 3.2E-4 across combat modes.
@@ -951,7 +952,9 @@ public final class SwimParityClientGameTest implements FabricClientGameTest {
             if (!RESET_STAGES.contains(row.stage())
                     || previous.get(previous.size() - 1).stage().equals(row.stage())) {
                 checkVanillaEasing(prefix, last, sample);
-                if (comparedState(sample) || easesSinceWater(previous, row)) {
+                if (comparedState(sample)
+                        || easesSinceWater(previous, row)
+                        || crouchWalk(row) && previous.stream().anyMatch(CROSSED)) {
                     checkEvenCamera(prefix, last, sample);
                 }
             }
