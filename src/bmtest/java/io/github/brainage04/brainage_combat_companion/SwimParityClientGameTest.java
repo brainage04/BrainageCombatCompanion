@@ -92,6 +92,8 @@ public final class SwimParityClientGameTest implements FabricClientGameTest {
     private static final float VANILLA_SNEAK_EYE_HEIGHT = 1.27F;
     private static final float VANILLA_SNEAK_HEIGHT = 1.5F;
     private static final double CAMERA_TOLERANCE = 1.0E-3;
+    private static final double HANDOVER_TOLERANCE = 0.0101;
+    private static final Predicate<Row> CROSSED = row -> crouchWalk(row) && row.client().inWater();
     private static final Set<String> RESET_STAGES =
             Set.of("crouch_in", "tunnel_enter", "glide", "respawn_swim", "respawn_sneak");
     // Float order of operations can differ by 3.2E-4 across combat modes.
@@ -950,8 +952,34 @@ public final class SwimParityClientGameTest implements FabricClientGameTest {
             if (!RESET_STAGES.contains(row.stage())
                     || previous.get(previous.size() - 1).stage().equals(row.stage())) {
                 checkVanillaEasing(prefix, last, sample);
+                if (comparedState(last)
+                        || comparedState(sample)
+                        || crouchWalk(row) && previous.stream().anyMatch(CROSSED)) {
+                    checkEvenCamera(prefix, last, sample);
+                }
             }
         }
+    }
+
+    /** Also holds for the frames in which the 1.7 camera hands over or takes over again. */
+    private static void checkEvenCamera(
+            final String prefix, final ClientSample last, final ClientSample sample) {
+        final double drawn =
+                sample.cameraEyeHeightOld()
+                        + (sample.cameraEyeHeight() - sample.cameraEyeHeightOld())
+                                * sample.cameraPartial();
+        check(
+                Math.abs(sample.cameraEyeHeightOld() - last.cameraEyeHeight()) < HANDOVER_TOLERANCE
+                        && Math.abs(sample.cameraRendered() - drawn) < HANDOVER_TOLERANCE,
+                prefix
+                        + "the camera was at "
+                        + last.cameraEyeHeight()
+                        + ", starts at "
+                        + sample.cameraEyeHeightOld()
+                        + " and is drawn at "
+                        + sample.cameraRendered()
+                        + " instead of "
+                        + drawn);
     }
 
     /** Camera.tick moves half the way to the eye height of the tick before, and frames blend it. */
@@ -1140,22 +1168,25 @@ public final class SwimParityClientGameTest implements FabricClientGameTest {
                                 + " ticks, baseline has "
                                 + baseline.size());
             }
-            compareTransitions(scenario, "swimming", ClientSample::swimming, baseline, other);
-            compareTransitions(scenario, "glide", ClientSample::fallFlying, baseline, other);
+            compareTransitions(scenario, "swimming", ClientSample::swimming, 1, baseline, other);
+            compareTransitions(scenario, "glide", ClientSample::fallFlying, 0, baseline, other);
             checkCrouchShape(scenario, other);
             for (int i = 0; i < baseline.size(); i++) {
                 final Row expected = baseline.get(i);
                 final Row actual = other.get(i);
-                // The server ends a glide, so it may end a tick apart (compareTransitions).
-                if (crouchWalk(actual)
-                        || expected.client().fallFlying() != actual.client().fallFlying()) {
+                if (crouchWalk(actual)) {
                     continue;
                 }
                 final boolean settled =
                         i > 0
                                 && comparedState(baseline.get(i - 1).client())
                                 && comparedState(other.get(i - 1).client());
-                final String difference = compareRows(expected, actual, settled);
+                // The server ends a glide, so its pose may change a tick apart
+                // (compareTransitions).
+                final String difference =
+                        expected.client().fallFlying() == actual.client().fallFlying()
+                                ? compareRows(expected, actual, settled)
+                                : compareMotion(expected.client(), actual.client());
                 if (difference != null) {
                     throw new AssertionError(
                             scenario.label()
@@ -1261,6 +1292,7 @@ public final class SwimParityClientGameTest implements FabricClientGameTest {
             final Scenario scenario,
             final String name,
             final Predicate<ClientSample> state,
+            final int startTolerance,
             final List<Row> baseline,
             final List<Row> actual) {
         final List<Integer> expected = transitions(state, baseline);
@@ -1276,7 +1308,8 @@ public final class SwimParityClientGameTest implements FabricClientGameTest {
                             + observed);
         }
         for (int i = 0; i < expected.size(); i++) {
-            if (Math.abs(expected.get(i) - observed.get(i)) > 1) {
+            final int tolerance = i % 2 == 0 ? startTolerance : 1;
+            if (Math.abs(expected.get(i) - observed.get(i)) > tolerance) {
                 throw new AssertionError(
                         scenario.label()
                                 + ": "
@@ -1413,12 +1446,7 @@ public final class SwimParityClientGameTest implements FabricClientGameTest {
                 || !rows.get(index + 1).stage().equals(rows.get(index).stage());
     }
 
-    private static String compareRows(final Row expected, final Row actual, final boolean settled) {
-        final ClientSample left = expected.client();
-        final ClientSample right = actual.client();
-        if (!comparedState(left) && !comparedState(right)) {
-            return null;
-        }
+    private static String compareMotion(final ClientSample left, final ClientSample right) {
         String difference = compareNumber("client x", left.x(), right.x(), MOTION_TOLERANCE);
         if (difference == null) {
             difference = compareNumber("client y", left.y(), right.y(), MOTION_TOLERANCE);
@@ -1435,6 +1463,16 @@ public final class SwimParityClientGameTest implements FabricClientGameTest {
         if (difference == null) {
             difference = compareNumber("client vz", left.vz(), right.vz(), MOTION_TOLERANCE);
         }
+        return difference;
+    }
+
+    private static String compareRows(final Row expected, final Row actual, final boolean settled) {
+        final ClientSample left = expected.client();
+        final ClientSample right = actual.client();
+        if (!comparedState(left) && !comparedState(right)) {
+            return null;
+        }
+        String difference = compareMotion(left, right);
         if (difference == null) {
             difference = compareNumber("client yaw", left.yaw(), right.yaw(), EYE_TOLERANCE);
         }
