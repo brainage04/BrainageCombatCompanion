@@ -113,7 +113,7 @@ public final class CompanionScreen extends Screen {
 
     private static Component downloadLabel() {
         return Component.literal(
-                "Legacy sound downloads (next start): "
+                "Legacy Sound Downloads (next start): "
                         + (CombatCompanion.CONFIG.downloadLegacySounds() ? "ON" : "OFF"));
     }
 
