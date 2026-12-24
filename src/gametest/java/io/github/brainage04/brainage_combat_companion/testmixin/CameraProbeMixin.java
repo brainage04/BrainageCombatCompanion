@@ -40,6 +40,7 @@ abstract class CameraProbeMixin {
                 companion$easesLikeVanilla(this.position.y - feet, interpolatedEye)
                         ? this.eyeHeight
                         : this.position.y - feet,
+                this.position.y - feet,
                 this.eyeHeight,
                 this.eyeHeightOld,
                 companion$partial,
@@ -47,9 +48,6 @@ abstract class CameraProbeMixin {
                 ++companion$sequence);
     }
 
-    /**
-     * Only vanilla's easing depends on when the frame was drawn, so only it is moved to the tick.
-     */
     @Unique
     private static boolean companion$easesLikeVanilla(
             final double height, final double interpolatedEye) {

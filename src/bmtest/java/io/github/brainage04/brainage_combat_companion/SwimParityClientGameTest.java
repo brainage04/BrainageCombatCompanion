@@ -21,6 +21,8 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.function.Predicate;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
@@ -90,6 +92,8 @@ public final class SwimParityClientGameTest implements FabricClientGameTest {
     private static final float VANILLA_SNEAK_EYE_HEIGHT = 1.27F;
     private static final float VANILLA_SNEAK_HEIGHT = 1.5F;
     private static final double CAMERA_TOLERANCE = 1.0E-3;
+    private static final Set<String> RESET_STAGES =
+            Set.of("crouch_in", "tunnel_enter", "glide", "respawn_swim", "respawn_sneak");
     // Float order of operations can differ by 3.2E-4 across combat modes.
     private static final double MOTION_TOLERANCE = 1.0E-3;
     private static final double EYE_TOLERANCE = 1.0E-4;
@@ -98,7 +102,8 @@ public final class SwimParityClientGameTest implements FabricClientGameTest {
 
     private enum Scenario {
         VANILLA("vanilla 26.3", 0, true, null, false, "unknown", false),
-        MODERN("26.3 agreed", 0, false, null, true, "26.3", false),
+        MODERN("26.3 agreed, sneak off", 0, false, null, true, "26.3", false),
+        MODERN_ON("26.3 agreed, sneak on", 0, false, Boolean.TRUE, true, "26.3", true),
         LEGACY_ON("1.7 agreed, sneak on", 1, false, null, true, "1.7", true),
         LEGACY_OFF("1.7 agreed, sneak off", 1, false, Boolean.FALSE, true, "1.7", false);
 
@@ -204,6 +209,7 @@ public final class SwimParityClientGameTest implements FabricClientGameTest {
             boolean eyeInWater,
             boolean onGround,
             double cameraHeight,
+            double cameraRendered,
             float cameraEyeHeight,
             float cameraEyeHeightOld,
             float cameraPartial,
@@ -795,6 +801,7 @@ public final class SwimParityClientGameTest implements FabricClientGameTest {
                 player.isEyeInFluid(FluidTags.WATER),
                 player.onGround(),
                 camera.height(),
+                camera.rendered(),
                 camera.eyeHeight(),
                 camera.eyeHeightOld(),
                 camera.partial(),
@@ -940,7 +947,37 @@ public final class SwimParityClientGameTest implements FabricClientGameTest {
                                 + " did not advance from "
                                 + last.bobSequence());
             }
+            if (!RESET_STAGES.contains(row.stage())
+                    || previous.get(previous.size() - 1).stage().equals(row.stage())) {
+                checkVanillaEasing(prefix, last, sample);
+            }
         }
+    }
+
+    /** Camera.tick moves half the way to the eye height of the tick before, and frames blend it. */
+    private static void checkVanillaEasing(
+            final String prefix, final ClientSample last, final ClientSample sample) {
+        if (!comparedState(last) || !comparedState(sample)) {
+            return;
+        }
+        final double eased =
+                last.cameraEyeHeight() + (last.eyeHeight() - last.cameraEyeHeight()) / 2.0;
+        final double rendered =
+                last.cameraEyeHeight()
+                        + (sample.cameraEyeHeight() - last.cameraEyeHeight())
+                                * sample.cameraPartial();
+        check(
+                Math.abs(sample.cameraEyeHeight() - eased) < CAMERA_TOLERANCE
+                        && Math.abs(sample.cameraRendered() - rendered) < CAMERA_TOLERANCE,
+                prefix
+                        + "camera eye "
+                        + sample.cameraEyeHeight()
+                        + " drawn at "
+                        + sample.cameraRendered()
+                        + ", vanilla eases to "
+                        + eased
+                        + " and draws "
+                        + rendered);
     }
 
     private static void validateFinite(final String prefix, final ClientSample sample) {
@@ -956,6 +993,7 @@ public final class SwimParityClientGameTest implements FabricClientGameTest {
             sample.eyeY(),
             sample.bbHeight(),
             sample.cameraHeight(),
+            sample.cameraRendered(),
             sample.cameraEyeHeight(),
             sample.cameraEyeHeightOld(),
             sample.cameraPartial(),
@@ -1023,6 +1061,7 @@ public final class SwimParityClientGameTest implements FabricClientGameTest {
         client.addProperty("eye_in_water", sample.eyeInWater());
         client.addProperty("on_ground", sample.onGround());
         client.addProperty("camera_height", sample.cameraHeight());
+        client.addProperty("camera_rendered", sample.cameraRendered());
         client.addProperty("camera_eye_height", sample.cameraEyeHeight());
         client.addProperty("camera_eye_height_old", sample.cameraEyeHeightOld());
         client.addProperty("camera_partial", sample.cameraPartial());
@@ -1101,12 +1140,15 @@ public final class SwimParityClientGameTest implements FabricClientGameTest {
                                 + " ticks, baseline has "
                                 + baseline.size());
             }
-            compareSwimmingTransitions(scenario, baseline, other);
+            compareTransitions(scenario, "swimming", ClientSample::swimming, baseline, other);
+            compareTransitions(scenario, "glide", ClientSample::fallFlying, baseline, other);
             checkCrouchShape(scenario, other);
             for (int i = 0; i < baseline.size(); i++) {
                 final Row expected = baseline.get(i);
                 final Row actual = other.get(i);
-                if (crouchWalk(actual)) {
+                // The server ends a glide, so it may end a tick apart (compareTransitions).
+                if (crouchWalk(actual)
+                        || expected.client().fallFlying() != actual.client().fallFlying()) {
                     continue;
                 }
                 final boolean settled =
@@ -1143,11 +1185,32 @@ public final class SwimParityClientGameTest implements FabricClientGameTest {
     private static void checkCrouchShape(final Scenario scenario, final List<Row> rows) {
         int wet = 0;
         int dry = 0;
+        int dryAgain = 0;
+        ClientSample before = null;
+        final double step =
+                ((scenario.mode() == 1 ? LEGACY_SNEAK_EYE_HEIGHT : LEGACY_STAND_EYE_HEIGHT)
+                                - VANILLA_SNEAK_EYE_HEIGHT)
+                        / 2.0;
         for (final Row row : rows) {
             final ClientSample client = row.client();
             if (!crouchWalk(row) || !client.crouching()) {
                 continue;
             }
+            if (before != null
+                    && Math.abs(client.cameraHeight() - before.cameraHeight())
+                            > step + CAMERA_TOLERANCE) {
+                throw new AssertionError(
+                        scenario.label()
+                                + " tick "
+                                + row.tick()
+                                + " ("
+                                + row.stage()
+                                + "): the camera jumps from "
+                                + before.cameraHeight()
+                                + " to "
+                                + client.cameraHeight());
+            }
+            before = client;
             final boolean legacy = scenario.mode() == 1 && !client.inWater();
             final float height = legacy ? LEGACY_SNEAK_HEIGHT : VANILLA_SNEAK_HEIGHT;
             final float eye = legacy ? LEGACY_SNEAK_EYE_HEIGHT : VANILLA_SNEAK_EYE_HEIGHT;
@@ -1174,30 +1237,40 @@ public final class SwimParityClientGameTest implements FabricClientGameTest {
                 wet++;
             } else if (wet == 0) {
                 dry++;
+            } else {
+                dryAgain++;
             }
         }
         final Row last =
                 rows.stream().filter(SwimParityClientGameTest::crouchWalk).toList().getLast();
-        if (wet == 0 || dry == 0 || last.client().inWater()) {
+        if (wet == 0 || dry == 0 || dryAgain == 0 || last.client().inWater()) {
             throw new AssertionError(
                     scenario.label()
                             + ": the crouched walk had "
                             + dry
-                            + " dry and "
+                            + " dry, "
                             + wet
-                            + " wet ticks and ended "
+                            + " wet and "
+                            + dryAgain
+                            + " dry ticks again and ended "
                             + (last.client().inWater() ? "in water" : "on land"));
         }
     }
 
-    private static void compareSwimmingTransitions(
-            final Scenario scenario, final List<Row> baseline, final List<Row> actual) {
-        final List<Integer> expected = swimmingTransitions(baseline);
-        final List<Integer> observed = swimmingTransitions(actual);
+    private static void compareTransitions(
+            final Scenario scenario,
+            final String name,
+            final Predicate<ClientSample> state,
+            final List<Row> baseline,
+            final List<Row> actual) {
+        final List<Integer> expected = transitions(state, baseline);
+        final List<Integer> observed = transitions(state, actual);
         if (expected.size() != observed.size()) {
             throw new AssertionError(
                     scenario.label()
-                            + ": swimming transitions expected "
+                            + ": "
+                            + name
+                            + " transitions expected "
                             + expected
                             + " actual "
                             + observed);
@@ -1206,7 +1279,9 @@ public final class SwimParityClientGameTest implements FabricClientGameTest {
             if (Math.abs(expected.get(i) - observed.get(i)) > 1) {
                 throw new AssertionError(
                         scenario.label()
-                                + ": swimming transition "
+                                + ": "
+                                + name
+                                + " transition "
                                 + i
                                 + " expected tick "
                                 + expected.get(i)
@@ -1216,11 +1291,12 @@ public final class SwimParityClientGameTest implements FabricClientGameTest {
         }
     }
 
-    private static List<Integer> swimmingTransitions(final List<Row> rows) {
+    private static List<Integer> transitions(
+            final Predicate<ClientSample> state, final List<Row> rows) {
         final List<Integer> transitions = new ArrayList<>();
         boolean previous = false;
         for (final Row row : rows) {
-            final boolean current = row.client().swimming();
+            final boolean current = state.test(row.client());
             if (current != previous) {
                 transitions.add(row.tick());
                 previous = current;
@@ -1663,7 +1739,11 @@ public final class SwimParityClientGameTest implements FabricClientGameTest {
                             && client.pose().equals(Pose.CROUCHING.name());
             if (row.stage().equals("crouch_in") || row.stage().equals("crouch_out")) {
                 crouchInShallow |= client.crouching() && client.inWater();
-                crouchBackOut |= client.crouching() && !client.inWater() && client.onGround();
+                crouchBackOut |=
+                        crouchInShallow
+                                && client.crouching()
+                                && !client.inWater()
+                                && client.onGround();
             }
             crawled |=
                     client.crawling()

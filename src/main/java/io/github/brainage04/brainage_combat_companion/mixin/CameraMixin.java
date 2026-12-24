@@ -53,6 +53,11 @@ abstract class CameraMixin {
         }
     }
 
+    @Inject(method = "reset", at = @At("TAIL"))
+    private void companion$forgetPlayer(final CallbackInfo ci) {
+        this.brainage_combat_companion$vanillaView = null;
+    }
+
     @WrapOperation(
             method = "alignWithEntity",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Camera;setPosition(DDD)V"))
