@@ -104,6 +104,7 @@ public final class SwimParityClientGameTest implements FabricClientGameTest {
 
     private enum Scenario {
         VANILLA("vanilla 26.3", 0, true, null, false, "unknown", false),
+        OTHER_SERVER_ON("no agreement, sneak on", 0, true, Boolean.TRUE, false, "unknown", true),
         MODERN("26.3 agreed, sneak off", 0, false, null, true, "26.3", false),
         MODERN_ON("26.3 agreed, sneak on", 0, false, Boolean.TRUE, true, "26.3", true),
         LEGACY_ON("1.7 agreed, sneak on", 1, false, null, true, "1.7", true),
@@ -1194,7 +1195,7 @@ public final class SwimParityClientGameTest implements FabricClientGameTest {
             for (int i = 0; i < baseline.size(); i++) {
                 final Row expected = baseline.get(i);
                 final Row actual = other.get(i);
-                if (crouchWalk(actual)) {
+                if (scenario.mode() == 1 && crouchWalk(actual)) {
                     continue;
                 }
                 final boolean settled =
