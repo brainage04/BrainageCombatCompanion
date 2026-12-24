@@ -982,7 +982,6 @@ public final class SwimParityClientGameTest implements FabricClientGameTest {
         return false;
     }
 
-    /** Also holds for the frames in which the 1.7 camera hands over or takes over again. */
     private static void checkEvenCamera(
             final String prefix, final ClientSample last, final ClientSample sample) {
         final double drawn =
@@ -1245,9 +1244,12 @@ public final class SwimParityClientGameTest implements FabricClientGameTest {
                         / 2.0;
         for (final Row row : rows) {
             final ClientSample client = row.client();
-            if (!crouchWalk(row) || !client.crouching()) {
+            if (!crouchWalk(row) || before == null && !client.crouching()) {
                 continue;
             }
+            check(
+                    client.crouching(),
+                    scenario.label() + " tick " + row.tick() + ": lost its crouch with Shift held");
             if (before != null
                     && Math.abs(client.cameraHeight() - before.cameraHeight())
                             > step + CAMERA_TOLERANCE) {
