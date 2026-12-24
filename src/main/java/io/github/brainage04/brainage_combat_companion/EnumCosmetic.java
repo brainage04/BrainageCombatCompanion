@@ -1,15 +1,15 @@
 package io.github.brainage04.brainage_combat_companion;
 
 public enum EnumCosmetic {
-    BLOCK_HIT("Block-hit and sword blocking pose"),
-    COOLDOWN_HUD("Hide attack indicator and empty-bar flash"),
-    ITEM_POSITIONS("Item positions and swing"),
-    ARMOUR_TINT("Armour hurt colour"),
-    BOW_ROD_EAT("Bow, rod and eating animations"),
-    SNEAK("Snappy sneak camera and body"),
-    HURT_TILT("Legacy camera tilt and bob"),
-    SOUNDS("Legacy attack and rod sounds"),
-    PARTICLES("Legacy critical and enchantment-hit particles");
+    BLOCK_HIT("Block-Hit and Sword Blocking Pose"),
+    COOLDOWN_HUD("Hide Attack Indicator and Empty-Bar Flash"),
+    ITEM_POSITIONS("Item Positions and Swing"),
+    ARMOUR_TINT("Armour Hurt Colour"),
+    BOW_ROD_EAT("Bow, Rod and Eating Animations"),
+    SNEAK("Snappy Sneak Camera and Body"),
+    HURT_TILT("Legacy Camera Tilt and Bob"),
+    SOUNDS("Legacy Attack and Rod Sounds"),
+    PARTICLES("Legacy Critical and Enchantment-Hit Particles");
 
     public final String label;
 
