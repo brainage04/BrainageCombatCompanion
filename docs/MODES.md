@@ -73,7 +73,7 @@ Native position resynchronization also cancels any unfinished legacy interpolati
 
 ## Swimming
 
-Swimming, crawling and gliding use vanilla 26.3 behaviour in both 26.3 and 1.7 matches: pose, box, eye height, camera, input, sprint-swimming, water movement, hunger and the drawn body are vanilla's, with no legacy input, motion cutoff, sneak-eye override or view tilt. After leaving the water the camera keeps vanilla's easing until it reaches the eye height, and then the 1.7 camera takes over again.
+Swimming, crawling and gliding use vanilla 26.3 behaviour in both 26.3 and 1.7 matches: pose, box, eye height, camera, input, sprint-swimming, water movement, hunger and the swimming, crawling and gliding body poses are vanilla's, with no legacy input, motion cutoff, sneak-eye override or view tilt. After leaving the water the camera keeps vanilla's easing until it reaches the eye height, and then the 1.7 camera takes over again. Entering the water eases the same way from the height the camera had. Three things are not part of swimming and keep the 1.7 look in water too: the tilt when you are hit, the skin layers with the arm width, and the body of a player who only stands in water, so that a sword block stays visible.
 
 ## Physical-shape agreement
 
