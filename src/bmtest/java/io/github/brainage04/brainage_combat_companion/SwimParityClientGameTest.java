@@ -93,7 +93,6 @@ public final class SwimParityClientGameTest implements FabricClientGameTest {
     private static final float VANILLA_SNEAK_HEIGHT = 1.5F;
     private static final double CAMERA_TOLERANCE = 1.0E-3;
     private static final double HANDOVER_TOLERANCE = 0.0101;
-    private static final Predicate<Row> CROSSED = row -> crouchWalk(row) && row.client().inWater();
     private static final Set<String> RESET_STAGES =
             Set.of("crouch_in", "tunnel_enter", "glide", "respawn_swim", "respawn_sneak");
     // Float order of operations can differ by 3.2E-4 across combat modes.
@@ -952,13 +951,32 @@ public final class SwimParityClientGameTest implements FabricClientGameTest {
             if (!RESET_STAGES.contains(row.stage())
                     || previous.get(previous.size() - 1).stage().equals(row.stage())) {
                 checkVanillaEasing(prefix, last, sample);
-                if (comparedState(last)
-                        || comparedState(sample)
-                        || crouchWalk(row) && previous.stream().anyMatch(CROSSED)) {
+                if (comparedState(sample) || easesSinceWater(previous, row)) {
                     checkEvenCamera(prefix, last, sample);
                 }
             }
         }
+    }
+
+    private static boolean easesSinceWater(final List<Row> previous, final Row row) {
+        String stage = row.stage();
+        for (int i = previous.size() - 1; i >= 0; i--) {
+            final Row before = previous.get(i);
+            if (RESET_STAGES.contains(stage) && !before.stage().equals(stage)) {
+                return false;
+            }
+            stage = before.stage();
+            final ClientSample client = before.client();
+            if (comparedState(client)) {
+                return true;
+            }
+            if (Math.abs(client.eyeHeight() - client.cameraEyeHeight())
+                            + Math.abs(client.cameraEyeHeight() - client.cameraEyeHeightOld())
+                    < HANDOVER_TOLERANCE) {
+                return false;
+            }
+        }
+        return false;
     }
 
     /** Also holds for the frames in which the 1.7 camera hands over or takes over again. */
