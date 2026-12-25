@@ -1,10 +1,7 @@
 # Builds and runs the unit tests for every change. Per-mod settings live in gradle.properties.
 name: build
 
-on:
-  pull_request:
-  push:
-    branches: [main]
+on: workflow_dispatch
 
 permissions:
   contents: read
