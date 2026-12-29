@@ -3,6 +3,7 @@ package io.github.brainage04.brainage_combat_companion;
 import static io.github.brainage04.brainage_combat_companion.GameTestUtil.check;
 
 import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
+import io.github.brainage04.minecraftmodconventions.UiChecks;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
@@ -33,6 +34,10 @@ public final class CosmeticOnlyClientGameTest implements FabricClientGameTest {
                 localServerProperties(),
                 "Local non-BM cosmetic isolation",
                 server -> {
+                    UiChecks.forMod("brainage_combat_companion")
+                            .screen("Companion settings", () -> new CompanionScreen(null))
+                            .failOnFindings()
+                            .run(context);
                     BoatCollisionClientCheck.run(context, server);
                     server.runOnServer(
                             mc -> {

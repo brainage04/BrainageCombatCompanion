@@ -3,7 +3,11 @@
   "id": "${mod_id}",
   "version": "${mod_version}",
   "name": "${mod_name}",
-  "description": "Server-agreed classic combat presentation for Skyport Minigames. Other servers are cosmetic-only, off by default.",
+  "description": "Shows 1.7 combat animations in Skyport matches that use them",
+  "contact": {
+    "sources": "https://github.com/brainage04/BrainageCombatCompanion",
+    "issues": "https://github.com/brainage04/BrainageCombatCompanion/issues"
+  },
   "authors": ["brainage04"],
   "license": "MIT",
   "environment": "client",

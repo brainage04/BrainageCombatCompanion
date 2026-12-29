@@ -9,23 +9,21 @@ Companion resolves it from a sibling Maven repository, exactly as the fleet reso
 ```
 
 `build.gradle` declares that directory through `workspaceDependencies.siblingMaven`, filtered to the
-single module, with Maven Central behind it for a real release. Pass
-`-Pbrainage-combat-protocol.localRepository=<dir>` style overrides only through the plugin's own
-properties; a different checkout goes at `../brainage-combat-protocol`.
+single module, with Maven Central behind it for a real release.
 
 ## Making the 26.3 protocol artifact
 
-The protocol has its own repository (`BrainageCombatProtocol`, branch `port/26.3`; for the port it is
-the bare repository `~/agent-work/repos/BrainageCombatProtocol.git`). Skyport Minigames keeps the same
-repository as its git subtree `protocol/` and builds it from that source, so both mods nest the
-identical jar. Check it out beside the Companion and publish:
+Access to the private `brainage04/brainage-combat-protocol` repository is required.
+Build the revision pinned by `ci_prepare_siblings`, not the tip of its default branch. From
+the Companion root, with a fresh sibling checkout and no existing work at that path:
 
 ```sh
-git clone -b port/26.3 ~/agent-work/repos/BrainageCombatProtocol.git ../brainage-combat-protocol
+gh repo clone brainage04/brainage-combat-protocol ../brainage-combat-protocol
+git -C ../brainage-combat-protocol switch --detach "$(sed -n 's/^ci_prepare_siblings=brainage-combat-protocol@//p' gradle.properties)"
 ../brainage-combat-protocol/gradlew -p ../brainage-combat-protocol --no-daemon publish
 ```
 
-The published `2.1.0` jar carries `fabric.mod.json` with `minecraft ~26.3`. The Companion's
+This only publishes to the sibling's local repository. The Companion's
 `protocol_version` (the version it depends on and nests) and `protocol_range` (the version it
 accepts in `fabric.mod.json`) live in `gradle.properties`; `./gradlew check` fails when the nested
 jar is not the version the build depends on or is outside the range.

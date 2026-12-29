@@ -1,0 +1,7 @@
+{
+  "categories": ["utility"],
+  "wiki_url": "https://github.com/brainage04/BrainageCombatCompanion#readme",
+  "dependency_overrides": {
+    "brainage_combat_protocol": {"skip": true}
+  }
+}
