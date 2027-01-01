@@ -8,11 +8,11 @@ plugins {
     id 'io.github.brainage04.workspace-dependencies' version "${minecraftmodconventions_version}"
 }
 // The protocol is its own project with its own Minecraft line, consumed as a locally published
-// artifact exactly as the fleet consumes HudRendererLib: ../brainage-combat-protocol must have run
+// artifact exactly as the fleet consumes HudRendererLib: ../BrainageCombatProtocol must have run
 // `./gradlew publish` for this Minecraft version (tools/README-protocol.md), and Maven Central is
 // only a fallback for a real release.
 workspaceDependencies {
-    siblingMaven('brainage-combat-protocol') {
+    siblingMaven('BrainageCombatProtocol') {
         coordinate = "io.github.brainage04:brainage-combat-protocol:${protocol_version}"
     }
 }
