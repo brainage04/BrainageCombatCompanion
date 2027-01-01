@@ -274,7 +274,7 @@ public final class GridlinesClientGameTest implements FabricClientGameTest {
                             + text
                             + "' is drawn in "
                             + (style.getColor() == null
-                                    ? "the default colour"
+                                    ? "the default color"
                                     : style.getColor().formatValue())
                             + ", expected "
                             + String.format("#%06X", expected));

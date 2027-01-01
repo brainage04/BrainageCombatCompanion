@@ -338,7 +338,7 @@ public final class LegacyParticleClientGameTest implements FabricClientGameTest 
                                             + done.getX()
                                             + " to "
                                             + done.getRight()
-                                            + " px, not centred on the "
+                                            + " px, not centered on the "
                                             + screen.width
                                             + " px screen");
                         }

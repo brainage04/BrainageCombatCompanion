@@ -4,7 +4,7 @@ public enum EnumCosmetic {
     BLOCK_HIT("Block-Hit and Sword Blocking Pose"),
     COOLDOWN_HUD("Hide Attack Indicator and Empty-Bar Flash"),
     ITEM_POSITIONS("Item Positions and Swing"),
-    ARMOUR_TINT("Armour Hurt Colour"),
+    ARMOUR_TINT("Armor Hurt Color"),
     BOW_ROD_EAT("Bow, Rod and Eating Animations"),
     SNEAK("Snappy Sneak Camera and Body"),
     HURT_TILT("Legacy Camera Tilt and Bob"),
