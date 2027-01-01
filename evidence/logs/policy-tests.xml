@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="io.github.brainage04.brainage_combat_companion.CombatPolicyTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-10-18T07:44:39.457Z" hostname="thomas-pc" time="0.105">
+  <properties/>
+  <testcase name="modernModeOverridesEveryManualCosmetic()" classname="io.github.brainage04.brainage_combat_companion.CombatPolicyTest" time="0.084"/>
+  <testcase name="legacyCapabilitiesAreExplicitAndConnectionScoped()" classname="io.github.brainage04.brainage_combat_companion.CombatPolicyTest" time="0.002"/>
+  <testcase name="unsupportedOrInconsistentPayloadRevokesAuthority()" classname="io.github.brainage04.brainage_combat_companion.CombatPolicyTest" time="0.001"/>
+  <testcase name="allCosmeticsDefaultOffAndNeverGrantInputPermission()" classname="io.github.brainage04.brainage_combat_companion.CombatPolicyTest" time="0.006"/>
+  <testcase name="cosmeticSwingNeverNeedsAnEntity()" classname="io.github.brainage04.brainage_combat_companion.CombatPolicyTest" time="0.002"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

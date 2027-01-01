@@ -1,0 +1,125 @@
+package io.github.brainage04.brainage_combat_companion;
+
+import static io.github.brainage04.brainage_combat_companion.GameTestUtil.check;
+import static io.github.brainage04.brainage_combat_companion.GameTestUtil.vector;
+
+import com.google.gson.JsonObject;
+import io.github.brainage04.brainage_combat.protocol.CombatProtocol;
+import io.github.brainage04.brainage_combat.protocol.CombatVelocityPayload;
+import io.netty.buffer.Unpooled;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
+import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
+import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.phys.Vec3;
+
+@SuppressWarnings("UnstableApiUsage")
+public final class VelocityParityClientGameTest implements FabricClientGameTest {
+    private static final Vec3[] INPUTS = {
+        new Vec3(0.0, 0.4, 0.5),
+        new Vec3(-0.0001249, 0.000125, -0.000125),
+        new Vec3(0.123456789, -0.987654321, 0.999999999),
+        new Vec3(0.4, 0.5, -0.4)
+    };
+
+    @Override
+    public void runTest(final ClientGameTestContext context) {
+        BmParityHarnessUtil.runModes(
+                context,
+                "Legacy velocity transport",
+                "legacy-velocity.jsonl",
+                BmParityHarnessUtil.AGREED_MODES,
+                null,
+                (server, fixture, trace, mode, name, legacy) -> {
+                    final Vec3 origin =
+                            server.computeOnServer(
+                                    mc -> mc.getPlayerList().getPlayers().getFirst().position());
+                    for (final Vec3 input : INPUTS) {
+                        reset(context, server, origin);
+                        context.runOnClient(client -> VelocityMotionCapture.arm());
+                        server.runOnServer(
+                                mc -> {
+                                    final ServerPlayer player =
+                                            mc.getPlayerList().getPlayers().getFirst();
+                                    player.connection.send(
+                                            new ClientboundSetEntityMotionPacket(
+                                                    player.getId(), input));
+                                });
+                        context.waitFor(client -> VelocityMotionCapture.movement != null);
+                        final Vec3 observed =
+                                context.computeOnClient(client -> VelocityMotionCapture.movement);
+                        final Vec3 expected = mode == 0 ? nativeCodec(input) : historical(input);
+                        final JsonObject row = new JsonObject();
+                        row.addProperty("mode", name);
+                        row.add("input", vector(input));
+                        row.add("expected", vector(expected));
+                        row.add("observed", vector(observed));
+                        trace.println(row);
+                        trace.flush();
+                        check(
+                                expected.equals(observed),
+                                "Historical signed-short velocity was not applied exactly: " + row);
+                        server.runOnServer(mc -> fixture.checkVanillaMotion(input));
+                    }
+                    reset(context, server, origin);
+                    context.runOnClient(client -> VelocityMotionCapture.arm());
+                    server.runOnServer(
+                            mc -> {
+                                final ServerPlayer player =
+                                        mc.getPlayerList().getPlayers().getFirst();
+                                player.connection.send(
+                                        new ClientboundCustomPayloadPacket(
+                                                new CombatVelocityPayload(
+                                                        mode == 0
+                                                                ? CombatProtocol.VERSION
+                                                                : CombatProtocol.VERSION + 1,
+                                                        player.getId(),
+                                                        (short) 1600,
+                                                        (short) 3200,
+                                                        (short) 4000)));
+                            });
+                    context.waitTicks(3);
+                    context.runOnClient(
+                            client ->
+                                    check(
+                                            VelocityMotionCapture.movement == null,
+                                            "Motion payload bypassed mode/version permission"));
+                });
+    }
+
+    private static void reset(
+            final ClientGameTestContext context,
+            final TestDedicatedServerContext server,
+            final Vec3 origin) {
+        server.runOnServer(
+                mc -> {
+                    final var player = mc.getPlayerList().getPlayers().getFirst();
+                    player.teleportTo(origin.x, origin.y, origin.z);
+                    player.setDeltaMovement(Vec3.ZERO);
+                    player.connection.send(
+                            new ClientboundSetEntityMotionPacket(player.getId(), Vec3.ZERO));
+                });
+        context.waitTicks(4);
+    }
+
+    private static Vec3 nativeCodec(final Vec3 movement) {
+        final var buffer = Unpooled.buffer();
+        try {
+            ClientboundSetEntityMotionPacket.STREAM_CODEC.encode(
+                    buffer, new ClientboundSetEntityMotionPacket(1, movement));
+            return ClientboundSetEntityMotionPacket.STREAM_CODEC.decode(buffer).movement();
+        } finally {
+            buffer.release();
+        }
+    }
+
+    private static Vec3 historical(final Vec3 movement) {
+        return new Vec3(shortValue(movement.x), shortValue(movement.y), shortValue(movement.z));
+    }
+
+    private static double shortValue(final double value) {
+        return (int) (Math.clamp(value, -3.9, 3.9) * 8000.0) / 8000.0;
+    }
+}

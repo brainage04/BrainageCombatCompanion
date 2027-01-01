@@ -1,0 +1,36 @@
+pluginManagement {
+    repositories {
+        if (providers.gradleProperty('useLocalConventions').map { it.toBoolean() }.getOrElse(false)
+                && !providers.gradleProperty('fabricTestLane').isPresent()) {
+            maven { url = uri('../MinecraftModConventions/build/local-repo') }
+        }
+        maven { url = 'https://maven.fabricmc.net/' }
+        maven { url = 'https://maven.architectury.dev/' }
+        mavenCentral()
+        gradlePluginPortal()
+    }
+    resolutionStrategy.eachPlugin {
+        def modules = [
+            'io.github.brainage04.fabric-mod-conventions': 'fabric-mod-conventions-gradle',
+            'io.github.brainage04.production-gametests': 'production-gametests-gradle',
+            'io.github.brainage04.client-gametest-recorder': 'client-gametest-recorder-gradle',
+            'io.github.brainage04.java-quality-conventions': 'java-quality-conventions-gradle',
+            'io.github.brainage04.workspace-dependencies': 'workspace-dependencies-gradle'
+        ]
+        if (modules[requested.id.id]) {
+            useModule("io.github.brainage04:${modules[requested.id.id]}:${requested.version}")
+        }
+    }
+}
+rootProject.name = 'BrainageCombatCompanion'
+// The protocol is consumed as a locally published artifact (workspaceDependencies in build.gradle).
+// Brainage Minigames itself is only needed by the bmtest lane, which needs BM on the same Minecraft
+// line; pass -PbmCheckout=<path to a BM checkout> to substitute its sources for that lane.
+def bmCheckout = providers.gradleProperty('bmCheckout')
+if (bmCheckout.isPresent()) {
+    includeBuild(bmCheckout.get()) {
+        dependencySubstitution {
+            substitute module('io.github.brainage04.skyport_minigames:skyport_minigames') using project(':fabric')
+        }
+    }
+}

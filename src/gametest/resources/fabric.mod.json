@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "${mod_id}-gametest",
+  "version": "${mod_version}",
+  "name": "${mod_name} GameTests",
+  "environment": "client",
+  "entrypoints": {"fabric-client-gametest": ["io.github.brainage04.brainage_combat_companion.${testEntrypoint}"]},
+  "mixins": ["brainage_combat_companion.test.mixins.json"]
+}

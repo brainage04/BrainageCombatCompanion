@@ -1,0 +1,121 @@
+package io.github.brainage04.brainage_combat_companion;
+
+import static io.github.brainage04.brainage_combat_companion.GameTestUtil.vector;
+
+import com.google.gson.JsonObject;
+import java.io.PrintWriter;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.minecraft.world.phys.Vec3;
+
+@SuppressWarnings("UnstableApiUsage")
+public final class MovementParityClientGameTest implements FabricClientGameTest {
+    private static final Vec3[] INPUTS = {
+        new Vec3(0.004, 0.004, 0.004),
+        new Vec3(-0.004, -0.004, -0.004),
+        new Vec3(0.005, 0.005, 0.005),
+        new Vec3(-0.005, -0.005, -0.005),
+        new Vec3(0.0025, 0.004, 0.0025),
+        new Vec3(0.004, -0.004, 0.0)
+    };
+
+    @Override
+    public void runTest(final ClientGameTestContext context) {
+        final String selected = System.getProperty("cp55.movement.case", "all");
+        BmParityHarnessUtil.runModes(
+                context,
+                "Legacy motion cutoff",
+                "legacy-motion-cutoff.jsonl",
+                BmParityHarnessUtil.ALL_MODES,
+                () -> {
+                    MotionCutoffCapture.armed = false;
+                    MotionCutoffCapture.sneakArmed = false;
+                },
+                (server, fixture, trace, mode, name, legacy) -> {
+                    if (!selected.equals("cutoff")) {
+                        observeSneakOnset(context, trace, name, legacy);
+                    }
+                    if (selected.equals("sneak")) {
+                        return;
+                    }
+                    for (final Vec3 input : INPUTS) {
+                        context.runOnClient(
+                                client -> {
+                                    MotionCutoffCapture.movement = null;
+                                    client.player.setDeltaMovement(input);
+                                    MotionCutoffCapture.armed = true;
+                                });
+                        context.waitTick();
+                        final Vec3 observed =
+                                context.computeOnClient(client -> MotionCutoffCapture.movement);
+                        final Vec3 expected = expected(input, legacy);
+                        final JsonObject row = new JsonObject();
+                        row.addProperty("mode", name);
+                        row.add("input", vector(input));
+                        row.add("expected", vector(expected));
+                        row.add("observed", observed == null ? null : vector(observed));
+                        trace.println(row);
+                        trace.flush();
+                        if (!expected.equals(observed)) {
+                            throw new AssertionError("Historical movement cutoff differs: " + row);
+                        }
+                    }
+                });
+    }
+
+    private static void observeSneakOnset(
+            final ClientGameTestContext context,
+            final PrintWriter trace,
+            final String mode,
+            final boolean legacy) {
+        context.runOnClient(
+                client -> {
+                    client.player.closeContainer();
+                    client.gui.setScreen(null);
+                });
+        context.getInput().releaseKey(options -> options.keyUp);
+        context.getInput().releaseKey(options -> options.keyShift);
+        context.waitFor(
+                client ->
+                        !client.player.input.keyPresses.shift()
+                                && !client.player.input.keyPresses.forward()
+                                && !client.player.isCrouching());
+        context.runOnClient(
+                client -> {
+                    MotionCutoffCapture.sneakForward = null;
+                    MotionCutoffCapture.sneakArmed = true;
+                });
+        context.getInput().holdKey(options -> options.keyUp);
+        context.getInput().holdKey(options -> options.keyShift);
+        context.waitFor(client -> MotionCutoffCapture.sneakForward != null);
+        final float observed = context.computeOnClient(client -> MotionCutoffCapture.sneakForward);
+        final float expected = legacy ? 0.98F * 0.3F : 0.98F;
+        context.getInput().releaseKey(options -> options.keyUp);
+        context.getInput().releaseKey(options -> options.keyShift);
+        final var row = new JsonObject();
+        row.addProperty("event", "sneak_onset");
+        row.addProperty("mode", mode);
+        row.addProperty("expected", expected);
+        row.addProperty("observed", observed);
+        trace.println(row);
+        trace.flush();
+        if (Float.floatToIntBits(expected) != Float.floatToIntBits(observed)) {
+            throw new AssertionError("Historical sneak onset differs: " + row);
+        }
+        context.waitTicks(2);
+    }
+
+    private static Vec3 expected(final Vec3 input, final boolean legacy) {
+        if (legacy) {
+            return new Vec3(
+                    Math.abs(input.x) < 0.005 ? 0 : input.x,
+                    Math.abs(input.y) < 0.005 ? 0 : input.y,
+                    Math.abs(input.z) < 0.005 ? 0 : input.z);
+        }
+        final boolean horizontal = input.horizontalDistanceSqr() < 9.0E-6;
+        return new Vec3(
+                horizontal ? 0 : input.x,
+                Math.abs(input.y) < 0.003 ? 0 : input.y,
+                horizontal ? 0 : input.z);
+    }
+}

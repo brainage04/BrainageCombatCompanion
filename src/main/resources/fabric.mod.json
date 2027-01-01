@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "${mod_id}",
+  "version": "${mod_version}",
+  "name": "${mod_name}",
+  "description": "Shows 1.7 combat animations in Skyport matches that use them",
+  "contact": {
+    "sources": "https://github.com/brainage04/BrainageCombatCompanion",
+    "issues": "https://github.com/brainage04/BrainageCombatCompanion/issues"
+  },
+  "authors": ["brainage04"],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["io.github.brainage04.brainage_combat_companion.CombatCompanion"],
+    "modmenu": ["io.github.brainage04.brainage_combat_companion.CompanionModMenu"]
+  },
+  "mixins": ["brainage_combat_companion.mixins.json"],
+  "depends": {"fabricloader": ">=0.19.5", "minecraft": "~${minecraft_version}", "java": ">=${java_version}", "fabric-api": "*", "brainage_combat_protocol": "${protocol_range}"},
+  "suggests": {"modmenu": "*"}
+}
