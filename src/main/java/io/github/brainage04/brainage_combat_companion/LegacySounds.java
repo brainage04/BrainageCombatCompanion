@@ -70,9 +70,10 @@ public final class LegacySounds {
         }
         if (failure != null && client.player != null && NOTICE.claim()) {
             client.player.sendSystemMessage(
-                    Component.literal(
-                            "Brainage Combat Companion: historical audio is unavailable; using modern samples. "
-                                    + failure));
+                    CombatCompanion.error(
+                            Component.literal(
+                                    "Historical audio is unavailable; using modern samples. "
+                                            + failure)));
         }
     }
 

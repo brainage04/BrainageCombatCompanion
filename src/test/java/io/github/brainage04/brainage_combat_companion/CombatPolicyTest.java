@@ -103,6 +103,8 @@ class CombatPolicyTest {
         final CombatPolicy policy = new CombatPolicy();
         for (CombatStatePayload invalid :
                 new CombatStatePayload[] {
+                    null,
+                    new CombatStatePayload(CombatProtocol.VERSION, null, true, true),
                     new CombatStatePayload(1, "1.7", true, true),
                     new CombatStatePayload(CombatProtocol.VERSION + 1, "1.7", true, true),
                     new CombatStatePayload(CombatProtocol.VERSION, "1.8", true, true),

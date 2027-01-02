@@ -12,7 +12,9 @@ import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.network.chat.Component;
 
 public final class CombatCompanion implements ClientModInitializer {
     public static final CombatPolicy POLICY = new CombatPolicy();
@@ -32,6 +34,12 @@ public final class CombatCompanion implements ClientModInitializer {
                 || enabled(EnumCosmetic.SNEAK);
     }
 
+    static Component error(final Component message) {
+        return Component.literal("[Brainage Combat Companion] ")
+                .withStyle(ChatFormatting.GRAY)
+                .append(message.copy().withStyle(ChatFormatting.RED));
+    }
+
     public static void resetConnection() {
         POLICY.reset();
         LegacySneakShape.reset();
@@ -41,7 +49,13 @@ public final class CombatCompanion implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         CONFIG.load();
-        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> resetConnection());
+        ClientPlayConnectionEvents.JOIN.register(
+                (handler, sender, client) -> {
+                    resetConnection();
+                    if (!CONFIG.readable() && client.player != null) {
+                        client.player.sendSystemMessage(error(CONFIG.unreadableMessage()));
+                    }
+                });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> resetConnection());
         ClientPlayNetworking.registerGlobalReceiver(
                 CombatStatePayload.TYPE,
