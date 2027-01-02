@@ -1,0 +1,7 @@
+// The shared multi-loader build workflow runs the production client GameTest at this project path;
+// this single-project Fabric build owns the task in the root project.
+tasks.register('runProductionClientGameTest') {
+    group = 'verification'
+    description = 'Delegates to the root project runProductionClientGameTest.'
+    dependsOn rootProject.tasks.named('runProductionClientGameTest')
+}

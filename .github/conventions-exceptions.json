@@ -1,4 +1,0 @@
-{
-  ".github/workflows/build.yml": "fetches the private protocol repo with a deploy key, and has no GameTest jobs because those need Skyport Minigames beside it",
-  ".github/workflows/release.yml": "the mod stays private and is not published"
-}

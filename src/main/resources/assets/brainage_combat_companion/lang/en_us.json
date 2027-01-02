@@ -1,4 +1,5 @@
 {
   "key.brainage_combat_companion.settings": "Open Combat Companion Settings",
-  "key.category.brainage_combat_companion.settings": "Brainage Combat Companion"
+  "key.category.brainage_combat_companion.settings": "Brainage Combat Companion",
+  "message.brainage_combat_companion.settings_unreadable": "Could not read %s. Changes will not be saved. Fix or move the file and restart."
 }

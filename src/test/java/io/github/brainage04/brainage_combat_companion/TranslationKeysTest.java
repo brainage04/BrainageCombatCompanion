@@ -11,6 +11,7 @@ import java.io.InputStreamReader;
 import java.io.Reader;
 import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.TreeMap;
@@ -64,6 +65,8 @@ final class TranslationKeysTest {
                 used.putIfAbsent(key, "screen text");
             }
         }
+        final CompanionConfig config = new CompanionConfig(Path.of("companion.properties"));
+        used.put(translationKey(config.unreadableMessage()), "chat message");
         return used;
     }
 
