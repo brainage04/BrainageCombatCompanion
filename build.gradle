@@ -135,3 +135,13 @@ tasks.register('verifyNestedProtocol', JavaExec) {
     argumentProviders.add({ [jarFile.get().asFile.absolutePath, expectedVersion.get()] } as CommandLineArgumentProvider)
 }
 tasks.named('check') { dependsOn tasks.named('verifyNestedProtocol') }
+
+// The shared build workflow runs the production GameTest aggregate by this name. The client run is
+// reached through :fabric:runProductionClientGameTest so the workflow's -x exclusion skips it when
+// the client-gametests job runs it separately.
+tasks.register('runAllGameTests') {
+    group = 'verification'
+    description = 'Verifies the release jar and runs every configured production GameTest.'
+    dependsOn tasks.named('verifyNestedProtocol')
+    dependsOn ':fabric:runProductionClientGameTest'
+}

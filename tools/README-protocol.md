@@ -13,14 +13,13 @@ single module, with Maven Central behind it for a real release.
 
 ## Making the 26.3 protocol artifact
 
-Access to the private `brainage04/BrainageCombatProtocol` repository is required.
-Build the revision pinned by `ci_prepare_siblings`, not the tip of its default branch. From
+Build the public `brainage04/BrainageCombatProtocol` revision pinned by `ci_prepare_siblings`, not the tip of its default branch. From
 the Companion root, with a fresh sibling checkout and no existing work at that path:
 
 ```sh
 gh repo clone brainage04/BrainageCombatProtocol ../BrainageCombatProtocol
 git -C ../BrainageCombatProtocol switch --detach "$(sed -n 's/^ci_prepare_siblings=BrainageCombatProtocol@//p' gradle.properties)"
-../BrainageCombatProtocol/gradlew -p ../BrainageCombatProtocol --no-daemon publish
+../BrainageCombatProtocol/gradlew -p ../BrainageCombatProtocol --no-daemon publishAllPublicationsToLocalRepository
 ```
 
 This only publishes to the sibling's local repository. The Companion's

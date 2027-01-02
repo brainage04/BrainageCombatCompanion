@@ -23,6 +23,8 @@ pluginManagement {
     }
 }
 rootProject.name = 'BrainageCombatCompanion'
+// The shared build workflow runs the production client GameTest in the fabric project; see fabric/build.gradle.
+include 'fabric'
 // The protocol is consumed as a locally published artifact (workspaceDependencies in build.gradle).
 // Brainage Minigames itself is only needed by the bmtest lane, which needs BM on the same Minecraft
 // line; pass -PbmCheckout=<path to a BM checkout> to substitute its sources for that lane.
