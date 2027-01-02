@@ -28,7 +28,9 @@ abstract class RemotePlayerTrackingMixin implements LegacyRemoteTracking.Trackin
         final RemotePlayer player = (RemotePlayer) (Object) this;
         this.brainage_combat_companion$tracking.apply(player, payload);
         this.lerpDeltaMovementSteps = 0;
-        player.lerpHeadTo(player.getYHeadRot(), 0);
+        final LivingMovementAccessMixin head = (LivingMovementAccessMixin) player;
+        head.companion$setLerpYHeadRot(player.getYHeadRot());
+        head.companion$setLerpHeadSteps(0);
     }
 
     @Override

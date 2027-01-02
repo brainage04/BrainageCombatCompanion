@@ -4,7 +4,6 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.SingleQuadParticle;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.Direction;
-import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -153,7 +152,7 @@ public final class LegacyCritParticle extends SingleQuadParticle {
     @Override
     public float getQuadSize(final float partialTick) {
         return this.quadSize
-                * Mth.clamp((this.age + partialTick) / this.lifetime * GROWTH_RATE, 0.0F, 1.0F);
+                * Math.clamp((this.age + partialTick) / this.lifetime * GROWTH_RATE, 0.0F, 1.0F);
     }
 
     @Override

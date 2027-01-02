@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(AbstractSoundInstance.class)
 abstract class AbstractSoundInstanceMixin {
     @ModifyExpressionValue(
-            method = "getOrResolve",
+            method = "resolveAndSelectSound",
             at =
                     @At(
                             value = "FIELD",

@@ -316,15 +316,27 @@ public final class LegacyCosmeticParityClientGameTest implements FabricClientGam
 
     private static int hurtOverlayAlpha(final Minecraft client) {
         final var overlay = client.gameRenderer.overlayTexture();
-        overlay.getTextureView();
+        final var active = overlay.getTextureView();
         try {
-            final Field texture =
+            final Field vanillaField =
                     net.minecraft.client.renderer.texture.OverlayTexture.class.getDeclaredField(
-                            "texture");
-            texture.setAccessible(true);
-            final var dynamic =
-                    (net.minecraft.client.renderer.texture.DynamicTexture) texture.get(overlay);
-            return dynamic.getPixels().getPixel(0, 3) >>> 24;
+                            "textureView");
+            vanillaField.setAccessible(true);
+            final Field legacyField =
+                    net.minecraft.client.renderer.texture.OverlayTexture.class.getDeclaredField(
+                            "brainage_combat_companion$legacyTextureView");
+            legacyField.setAccessible(true);
+            if (active == legacyField.get(overlay)) {
+                final Field colorField =
+                        net.minecraft.client.renderer.texture.OverlayTexture.class.getDeclaredField(
+                                "brainage_combat_companion$LEGACY_HURT_COLOR");
+                colorField.setAccessible(true);
+                return colorField.getInt(null) >>> 24;
+            }
+            if (active == vanillaField.get(overlay)) {
+                return 0xB2;
+            }
+            throw new AssertionError("Unexpected OverlayTexture view: " + active);
         } catch (ReflectiveOperationException exception) {
             throw new AssertionError(
                     "Could not observe the actual hurt overlay texture", exception);

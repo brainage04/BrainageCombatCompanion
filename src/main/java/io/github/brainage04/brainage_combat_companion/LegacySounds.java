@@ -8,7 +8,6 @@ import java.util.Optional;
 import java.util.stream.Stream;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.PackLocationInfo;
@@ -153,6 +152,9 @@ public final class LegacySounds {
         }
     }
 
+    public static final Identifier INTENTIONALLY_EMPTY =
+            Identifier.withDefaultNamespace("intentionally_empty");
+
     public static Identifier resolve(final Identifier original) {
         if (!CombatCompanion.enabled(EnumCosmetic.SOUNDS)
                 || !original.getNamespace().equals("minecraft")) {
@@ -161,7 +163,7 @@ public final class LegacySounds {
         final String path = original.getPath();
         if (path.startsWith("entity.player.attack.")
                 || path.equals("entity.fishing_bobber.retrieve")) {
-            return SoundManager.INTENTIONALLY_EMPTY_SOUND_LOCATION;
+            return INTENTIONALLY_EMPTY;
         }
         if (path.equals("entity.fishing_bobber.throw")) {
             return ready ? THROW : MODERN_THROW;

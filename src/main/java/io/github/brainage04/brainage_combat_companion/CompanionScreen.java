@@ -201,13 +201,8 @@ public final class CompanionScreen extends Screen {
             }
 
             @Override
-            public void extractContent(
-                    final GuiGraphicsExtractor graphics,
-                    final int mouseX,
-                    final int mouseY,
-                    final boolean hovered,
-                    final float a) {
-                this.button.extractRenderState(graphics, mouseX, mouseY, a);
+            public void extractContent(final GuiGraphicsExtractor graphics, final boolean hovered) {
+                this.button.extractRenderState(graphics);
             }
 
             @Override

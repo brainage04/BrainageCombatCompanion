@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArgs;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import org.spongepowered.asm.mixin.injection.invoke.arg.Args;
 
 @Mixin(EquipmentLayerRenderer.class)
@@ -24,10 +24,10 @@ abstract class EquipmentLayerRendererMixin {
                     "renderLayers(Lnet/minecraft/client/resources/model/EquipmentClientInfo$LayerType;"
                             + "Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/client/model/Model;Ljava/lang/Object;"
                             + "Lnet/minecraft/world/item/ItemStack;Lcom/mojang/blaze3d/vertex/PoseStack;"
-                            + "Lnet/minecraft/client/renderer/SubmitNodeCollector;ILnet/minecraft/resources/Identifier;II)V",
+                            + "Lnet/minecraft/client/renderer/SubmitNodeCollector;ILnet/minecraft/resources/Identifier;II)I",
             at = @At("HEAD"),
             require = 0)
-    private void companion$beginEquipment(final CallbackInfo ci) {
+    private void companion$beginEquipment(final CallbackInfoReturnable<Integer> cir) {
         this.brainage_combat_companion$hurtQueued = false;
     }
 
@@ -37,7 +37,7 @@ abstract class EquipmentLayerRendererMixin {
                     "renderLayers(Lnet/minecraft/client/resources/model/EquipmentClientInfo$LayerType;"
                             + "Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/client/model/Model;Ljava/lang/Object;"
                             + "Lnet/minecraft/world/item/ItemStack;Lcom/mojang/blaze3d/vertex/PoseStack;"
-                            + "Lnet/minecraft/client/renderer/SubmitNodeCollector;ILnet/minecraft/resources/Identifier;II)V",
+                            + "Lnet/minecraft/client/renderer/SubmitNodeCollector;ILnet/minecraft/resources/Identifier;II)I",
             at =
                     @At(
                             value = "INVOKE",

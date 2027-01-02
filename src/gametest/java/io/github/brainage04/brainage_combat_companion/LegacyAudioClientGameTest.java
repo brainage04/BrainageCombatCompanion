@@ -14,7 +14,6 @@ import java.util.Set;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
-import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 
@@ -61,11 +60,15 @@ public final class LegacyAudioClientGameTest implements FabricClientGameTest {
                                     for (var entry : expected.entrySet()) {
                                         final var sound =
                                                 SimpleSoundInstance.forUI(
-                                                        SoundEvent.createVariableRangeEvent(
-                                                                Identifier.withDefaultNamespace(
-                                                                        entry.getKey())),
-                                                        1);
-                                        sound.getOrResolve(client.getSoundManager());
+                                                        net.minecraft.core.Holder.direct(
+                                                                SoundEvent.createVariableRangeEvent(
+                                                                        Identifier
+                                                                                .withDefaultNamespace(
+                                                                                        entry
+                                                                                                .getKey()))),
+                                                        1.0F,
+                                                        1.0F);
+                                        sound.resolveAndSelectSound(client.getSoundManager());
                                         final Identifier resource = sound.getSound().getPath();
                                         final byte[] bytes;
                                         try (var input =
@@ -93,13 +96,15 @@ public final class LegacyAudioClientGameTest implements FabricClientGameTest {
                                     }
                                     final var retrieve =
                                             SimpleSoundInstance.forUI(
-                                                    SoundEvent.createVariableRangeEvent(
-                                                            Identifier.withDefaultNamespace(
-                                                                    "entity.fishing_bobber.retrieve")),
-                                                    1);
+                                                    net.minecraft.core.Holder.direct(
+                                                            SoundEvent.createVariableRangeEvent(
+                                                                    Identifier.withDefaultNamespace(
+                                                                            "entity.fishing_bobber.retrieve"))),
+                                                    1.0F,
+                                                    1.0F);
                                     final boolean silent =
-                                            retrieve.getOrResolve(client.getSoundManager())
-                                                    == SoundManager.INTENTIONALLY_EMPTY_SOUND_EVENT;
+                                            !retrieve.resolveAndSelectSound(
+                                                    client.getSoundManager());
                                     observations.add(
                                             "{\"event\":\"entity.fishing_bobber.retrieve\",\"silent\":"
                                                     + silent

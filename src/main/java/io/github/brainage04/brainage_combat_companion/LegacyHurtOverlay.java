@@ -1,5 +1,6 @@
 package io.github.brainage04.brainage_combat_companion;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.renderpearl.api.pipeline.BlendFunction;
@@ -7,7 +8,6 @@ import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.CompareOp;
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import io.github.brainage04.brainage_combat_companion.mixin.RenderTypeAccessMixin;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.renderer.BindGroupLayouts;
@@ -23,7 +23,7 @@ public final class LegacyHurtOverlay {
     private static final RenderType TYPE =
             RenderTypeAccessMixin.companion$create(
                     "brainage_legacy_hurt_overlay",
-                    RenderSetup.builder(
+                    RenderSetup.nonOitBuilder(
                                     RenderPipeline.builder()
                                             .withLocation(
                                                     Identifier.fromNamespaceAndPath(

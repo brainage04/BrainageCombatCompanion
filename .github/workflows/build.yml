@@ -19,11 +19,11 @@ permissions:
 
 jobs:
   config:
-    uses: brainage04/MinecraftModConventions/.github/workflows/reusable-config.yml@v3.16.1
+    uses: brainage04/MinecraftModConventions/.github/workflows/reusable-config.yml@v3.17.0
 
   build:
     needs: config
-    uses: brainage04/MinecraftModConventions/.github/workflows/reusable-mod-build.yml@v3.16.1
+    uses: brainage04/MinecraftModConventions/.github/workflows/reusable-mod-build.yml@v3.17.0
     with:
       settings: ${{ needs.config.outputs.settings }}
       # runAllGameTests in the production-gametests job includes them.

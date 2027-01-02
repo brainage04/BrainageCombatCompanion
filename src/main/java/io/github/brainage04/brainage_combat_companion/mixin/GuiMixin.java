@@ -2,7 +2,6 @@ package io.github.brainage04.brainage_combat_companion.mixin;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.MouseHandler;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.util.Util;
@@ -36,9 +35,10 @@ abstract class GuiMixin {
     @Inject(method = "setScreen", at = @At("HEAD"))
     private void companion$rememberCursor(final @Nullable Screen next, final CallbackInfo ci) {
         if (this.screen != null && next == null) {
-            final MouseHandler mouse = this.minecraft.mouseHandler;
-            this.brainage_combat_companion$closedX = mouse.xpos();
-            this.brainage_combat_companion$closedY = mouse.ypos();
+            final MouseHandlerAccessMixin mouse =
+                    (MouseHandlerAccessMixin) this.minecraft.mouseHandler;
+            this.brainage_combat_companion$closedX = mouse.companion$xpos();
+            this.brainage_combat_companion$closedY = mouse.companion$ypos();
             this.brainage_combat_companion$closedAt = Util.getMillis();
             this.brainage_combat_companion$closed = true;
             this.brainage_combat_companion$releasedWhileGrabbed = false;
