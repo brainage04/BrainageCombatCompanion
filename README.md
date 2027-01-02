@@ -1,6 +1,6 @@
 # Brainage Combat Companion
 
-An original Fabric 26.3 client companion for Skyport Minigames (Skyport).
+An original Fabric 26.4.1 client companion for Skyport Minigames (Skyport).
 
 ## Features
 
@@ -17,8 +17,8 @@ An original Fabric 26.3 client companion for Skyport Minigames (Skyport).
 
 ### Dependencies
 
-- Minecraft 26.3
-- Fabric Loader 0.19.5 or newer with Fabric API
+- Minecraft 26.4.1
+- Fabric Loader 0.20.0 or newer with Fabric API
 - Java 25 or newer
 - Skyport Minigames on the server for automatic BM modes (optional on other servers).
 

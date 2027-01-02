@@ -172,8 +172,12 @@ public final class CosmeticOnlyClientGameTest implements FabricClientGameTest {
                             client.gui.screen() != null
                                     && client.gui.screen().getTitle().getString().equals(title),
                             "Expected the " + title + " chest, found " + client.gui.screen());
-                    final double x = client.mouseHandler.xpos();
-                    final double y = client.mouseHandler.ypos();
+                    final var mouse =
+                            (io.github.brainage04.brainage_combat_companion.mixin
+                                            .MouseHandlerAccessMixin)
+                                    client.mouseHandler;
+                    final double x = mouse.companion$xpos();
+                    final double y = mouse.companion$ypos();
                     check(
                             Math.abs(x - CURSOR_X) <= 0.5 && Math.abs(y - CURSOR_Y) <= 0.5,
                             "Expected the cursor at ("
@@ -219,13 +223,17 @@ public final class CosmeticOnlyClientGameTest implements FabricClientGameTest {
                                 .play(
                                         net.minecraft.client.resources.sounds.SimpleSoundInstance
                                                 .forUI(
-                                                        net.minecraft.sounds.SoundEvent
-                                                                .createVariableRangeEvent(
-                                                                        net.minecraft.resources
-                                                                                .Identifier
-                                                                                .withDefaultNamespace(
-                                                                                        sounds[i])),
-                                                        1));
+                                                        net.minecraft.core.Holder.direct(
+                                                                net.minecraft.sounds.SoundEvent
+                                                                        .createVariableRangeEvent(
+                                                                                net.minecraft
+                                                                                        .resources
+                                                                                        .Identifier
+                                                                                        .withDefaultNamespace(
+                                                                                                sounds[
+                                                                                                        i]))),
+                                                        1.0F,
+                                                        1.0F));
                         check(
                                 PacketAudit.lastSound != null
                                         && PacketAudit.lastSound
